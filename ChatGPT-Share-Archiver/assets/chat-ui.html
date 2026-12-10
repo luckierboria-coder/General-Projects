@@ -39,6 +39,7 @@
     aside h2 { margin: 0 0 12px; font-size: 17px; }
     .export { background: #176e57; color: #fff; width: 100%; margin: 18px 0 10px; }
     #json-download[hidden] { display: none !important; }
+    .archive-static>.archive-text,.archive-static div>.archive-text{display:block;margin:.4em 0}.archive-static li .archive-text,.archive-static td .archive-text,.archive-static th .archive-text{display:inline}.archive-control{padding:4px 8px;border:1px solid #aaa;border-radius:6px}.archive-image{margin:8px 0}.archive-image img{max-width:100%}.archive-cite{font-size:12px}
     .status { min-height: 70px; line-height: 1.55; overflow-wrap: anywhere; color: #52675e; font-size: 13px; }
     .status.error { color: #ad3535; }
     .fact { border-top: 1px solid #e6ede9; padding: 14px 0; font-size: 13px; line-height: 1.5; }
@@ -50,11 +51,13 @@
 <body>
   <div class="app">
     <header>
-      <h1>ChatGPT 聊天记录查看器 <small>v2.0.4</small></h1>
+      <h1>ChatGPT 聊天记录查看器 <small>v2.0.5</small></h1>
       <form class="address" id="load-form">
         <input id="share-url" type="url" inputmode="url" autocomplete="url" required placeholder="粘贴 /share/UUID 或 /s/cx_... 公开分享链接" aria-label="ChatGPT 分享链接">
         <button class="load" id="load-button" type="submit">打开聊天记录</button>
       </form>
+      <div class="project-row"><label for="backup-file">打开历史 JSON</label><input id="backup-file" type="file" accept=".json,application/json"></div>
+      <div class="project-row"><label><input id="embed-images" type="checkbox" checked> 尝试联网下载公开图片</label></div>
       <div class="project-row"><label for="project-name">项目名称</label><input id="project-name" maxlength="80" placeholder="导出前填写，例如 Ximaira Gateway" aria-label="项目名称"></div>
     </header>
     <div class="workspace">
@@ -84,6 +87,27 @@
     const jsonDownload = document.getElementById('json-download');
     let loadedId = null;
     let partial = false;
+    const backupFile = document.getElementById('backup-file');
+    const embedImages = document.getElementById('embed-images');
+    backupFile.addEventListener('change', async () => {
+      const file = backupFile.files[0];
+      if (!file) return;
+      if (file.size > 60 * 1024 * 1024) { setStatus('JSON 超过 60 MiB。', true); return; }
+      loadedId = null; partial = false; exportButton.disabled = true; loadButton.disabled = true;
+      jsonDownload.hidden = true; embedImages.checked = false;
+      setStatus('正在本地导入历史 JSON，不访问原分享页…');
+      try {
+        const response = await fetch('/api/import', {method:'POST', headers:{'Content-Type':'application/json','X-Local-Token':token}, body:file});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || '导入失败');
+        loadedId = result.id; partial = result.partial === true;
+        if (result.project_name) projectInput.value = result.project_name;
+        render(result);
+        exportButton.disabled = false;
+        setStatus('已导入 '+result.message_count+' 条消息，可重新导出。默认不联网。', partial);
+      } catch (error) { setStatus(error.message, true); }
+      finally { loadButton.disabled = false; backupFile.value = ''; }
+    });
 
     function setStatus(message, error = false) {
       status.textContent = message;
@@ -158,6 +182,8 @@
       document.getElementById('rendered-count').textContent = '—';
       exportButton.disabled = true;
       loadButton.disabled = true;
+      backupFile.disabled = true;
+      embedImages.checked = true;
       loadButton.textContent = '正在读取…';
       setStatus('正在获取公开分享数据，请稍候。');
       try {
@@ -173,6 +199,7 @@
         setStatus(error.message, true);
       } finally {
         loadButton.disabled = false;
+        backupFile.disabled = false;
         loadButton.textContent = '打开聊天记录';
       }
     });
@@ -189,7 +216,7 @@
       jsonDownload.hidden = true;
       setStatus('正在保存 HTML 和 JSON…');
       try {
-        const result = await api('/api/export', {id: loadedId, project});
+        const result = await api('/api/export', {id: loadedId, project, embed_images: embedImages.checked});
         localStorage.setItem('chatgpt-share-project', project);
         setStatus((partial ? '部分归档已保存：' : 'HTML 已保存：') + result.saved_path + '\nJSON 备份：' + result.backup_path, partial);
         jsonDownload.href = result.backup_download_url;

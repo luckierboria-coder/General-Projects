@@ -16,7 +16,8 @@ import xml.etree.ElementTree as ET
 from export_shares import (add_share_conversation, add_payload_conversation, add_dom_conversation, ShareParser, add_codex_conversation, fetch_codex_snapshot,
                            fetch_rendered, is_codex_share, validated_url, embedded_share_data)
 from html_export import build_html, backup_json, render_markdown
-from rich_archive import rich_index, render_rich, integrity_stats
+from rich_archive import rich_index, render_rich, integrity_stats, static_message
+from archive_import import read_backup, MAX_BACKUP_BYTES
 
 
 def xml_archive():
@@ -104,13 +105,16 @@ class AppHandler(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if size < 1 or size > 8192:
+            limit = MAX_BACKUP_BYTES if self.path == "/api/import" else 8192
+            if size < 1 or size > limit:
                 raise ValueError("请求长度无效")
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):
                 raise ValueError("请求格式无效")
             if self.path == "/api/load":
                 self.load_chat(data)
+            elif self.path == "/api/import":
+                self.import_chat(data)
             elif self.path == "/api/export":
                 self.export_chat(data)
             else:
@@ -138,25 +142,46 @@ class AppHandler(BaseHTTPRequestHandler):
                 parser.feed(html)
                 raw_source = {"kind": "chatgpt_rendered_dom_partial", "complete": False,
                               "messages": [m for m in parser.messages if m["text"] or m["images"]]}
+        self.present_chat(root, raw_source, imported=False)
+
+    def import_chat(self, data):
+        root, raw_source = read_backup(data)
+        if len(root.findall("conversation")) != 1:
+            raise ValueError("界面仅支持单会话 JSON；多会话备份请使用命令行")
+        self.present_chat(root, raw_source, imported=True)
+
+    def present_chat(self, root, raw_source, imported=False):
         conv = root.find("conversation")
+        url = conv.get("source_url")
+        count = len(conv.findall("message"))
+        missing = int(conv.get("unembedded_attachment_count") or 0)
+        nodes = int(conv.get("payload_node_count") or 0)
+        rendered = int(conv.get("rendered_message_count") or 0)
         key = secrets.token_urlsafe(24)
         messages = []
         rich = rich_index(raw_source)
         message_rich = rich.get(conv.get("share_id"), {})
         for message in conv.findall("message"):
+            record = message_rich.get(message.get("id"))
+            static = static_message(record)
+            body = render_markdown(message.findtext("text") or "")
+            if static:
+                body = '<div class="archive-static">'+static[0]+'</div><details><summary>完整正文</summary>'+body+'</details>'+render_rich(record, static_used=static[1])
+            else:
+                body += render_rich(record)
             messages.append({
                 "index": int(message.get("index")),
                 "role": message.get("role"),
                 "channel": message.get("channel"),
                 "created_at_utc": message.get("created_at_utc"),
                 "text": message.findtext("text") or "",
-                "html": render_markdown(message.findtext("text") or "") + render_rich(message_rich.get(message.get("id"))),
+                "html": body,
                 "attachments": [attachment.get("name") or attachment.get("mime_type") or "文件" for attachment in message.findall("./attachments/attachment")],
                 "nontext_count": len(message.findall("nontext_part")),
             })
         with self.server.lock:
             self.server.sessions[key] = {"root": root, "raw_source": raw_source,
-                                         "file": None, "backup": None, "exports": {}}
+                                         "file": None, "backup": None, "exports": {}, "imported": imported}
             if len(self.server.sessions) > 10:
                 oldest = next(iter(self.server.sessions))
                 if oldest != key:
@@ -167,7 +192,7 @@ class AppHandler(BaseHTTPRequestHandler):
             "payload_node_count": nodes, "rendered_message_count": rendered,
             "source_type": "codex" if is_codex_share(url) else "chatgpt",
             "partial": conv.get("status") == "partial_rendered_dom",
-            "messages": messages,
+            "messages": messages, "project_name": conv.get("project_name"), "imported": imported,
             "rich_stats": integrity_stats(rich),
         })
 
@@ -179,14 +204,16 @@ class AppHandler(BaseHTTPRequestHandler):
         if not record:
             self.send_json(404, {"error": "聊天已从内存中清除，请重新加载分享链接。"})
             return
-        if project not in record["exports"]:
+        embed = data.get("embed_images", not record.get("imported", False)) is True
+        export_key = (project, embed)
+        if export_key not in record["exports"]:
             root = record["root"]
             conversation = root.find("conversation")
             title = filename_part(conversation.get("title") or "未命名聊天记录", 100)
             conversation.set("project_name", str(data.get("project", "")).strip())
             stem = f"{project}-{title}"
             self.server.archive_dir.mkdir(parents=True, exist_ok=True)
-            html = build_html(root, record.get("raw_source"), embed_images=True,
+            html = build_html(root, record.get("raw_source"), embed_images=embed,
                               proxy=getattr(self.server, "proxy", None)).encode("utf-8")
             backup = backup_json(root, record.get("raw_source")).encode("utf-8")
             for number in range(1, 10000):
@@ -212,10 +239,10 @@ class AppHandler(BaseHTTPRequestHandler):
             with self.server.lock:
                 record["file"] = html_file
                 record["backup"] = json_file
-                record["exports"][project] = (html_file, json_file)
+                record["exports"][export_key] = (html_file, json_file)
         else:
             with self.server.lock:
-                record["file"], record["backup"] = record["exports"][project]
+                record["file"], record["backup"] = record["exports"][export_key]
         self.send_json(200, {
             "saved_path": str(record["file"]),
             "backup_path": str(record["backup"]),

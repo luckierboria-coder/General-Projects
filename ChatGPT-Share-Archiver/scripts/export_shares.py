@@ -785,6 +785,7 @@ def main():
     ap.add_argument("--allow-dom-fallback", action="store_true", help="Export visibly rendered messages when the full payload is absent; marks the result partial")
     ap.add_argument("--browser", help="Chrome/Chromium/Edge executable")
     ap.add_argument("--proxy", help="Optional browser proxy URL")
+    ap.add_argument("--embed-images", action="store_true", help="Enable public image retrieval for offline JSON re-export")
     ap.add_argument("--timeout", type=int, default=90, help="Seconds per page")
     ap.add_argument("--virtual-time", type=int, default=12000, help="Browser page settling time in ms")
     args = ap.parse_args()
@@ -810,6 +811,13 @@ def main():
             url = validated_url(supplied)[0] if supplied else None
             if json_file or (url and is_codex_share(url)):
                 payload = json.loads(json_file.read_text(encoding="utf-8-sig")) if json_file else fetch_codex_snapshot(url, args.proxy, args.timeout)
+                if json_file and isinstance(payload, dict) and payload.get("format") == "chatgpt-share-archiver":
+                    from archive_import import read_backup
+                    recovered, saved = read_backup(payload)
+                    root.extend(list(recovered))
+                    raw_sources.extend(saved if isinstance(saved,list) else [saved] if saved is not None else [])
+                    print(f"OK {json_file}: historical archive imported", file=sys.stderr)
+                    continue
                 codex_url = url or args.source_url or payload.get("source_url") or payload.get("url")
                 if not codex_url:
                     raise ValueError("--json-file 需要 --source-url 参数指定原始 /s/cx_... 链接")
@@ -852,7 +860,7 @@ def main():
             args.output.write_text(data, encoding="utf-8")
         else:
             if root.findall("conversation"):
-                args.output.write_text(build_html(root, raw_sources, embed_images=True, proxy=args.proxy), encoding="utf-8")
+                args.output.write_text(build_html(root, raw_sources, embed_images=(args.embed_images or bool(args.urls or args.html_file)), proxy=args.proxy), encoding="utf-8")
             else:
                 print("No conversations parsed; wrote failure details to JSON", file=sys.stderr)
             json_path.write_text(data, encoding="utf-8")

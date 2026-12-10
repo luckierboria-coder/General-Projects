@@ -45,7 +45,8 @@ class RichTests(unittest.TestCase):
         index = rich_index(fixture())
         with patch("rich_archive._download_image", return_value=("image/png", b"example")) as fetch:
             cache = embed_public_images(index)
-        fetch.assert_called_once_with(IMG, None)
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(fetch.call_args.args[:2], (IMG, None))
         self.assertIn("data:image/png;base64,", render_rich(index[SID]["m"], cache))
         self.assertEqual(integrity_stats(index, cache)["embedded"], 1)
         for url in ["http://images.openai.com/static-rsc-4/a", "https://images.openai.com.evil.test/static-rsc-4/a",

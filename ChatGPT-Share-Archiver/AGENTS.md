@@ -181,6 +181,8 @@ python scripts/export_shares.py --json-file sample.json --source-url https://cha
 
 ## 10. 当前限制与下一步工作
 
+**2026-12-10 v2.0.5 更新：** 静态展示树仅解析限定的字面量及组件，不执行代码。无法解释的消息回退完整 Markdown；所有消息保留原始 Markdown 与 JSON。历史 JSON 导入默认不联网，图片请求有明确域名、大小和重定向限制，诊断不泄露完整 URL。仅使用合成测试数据入库。
+
 **2026-12-10 v2.0.4 更新：** 新增 `scripts/rich_archive.py`，以已解析的公开展示元数据为依据，补充静态链接、引用、图片、公开思考摘要及可识别的清单；不执行站点脚本或回调。图片限量下载且仅允许公开图片 CDN、不跟随重定向；失败保留引用。正文和原始 JSON 不变。界面与导出共用静态渲染，离线统计不等同于原页面逐像素复原。
 
 **2026-12-10 v2.0.3 更新：** 真实样本确认 Octane/Web Mobile 协议 2；新增独立 JSON 解析器，优先处理完整 conversation.messages，交叉核对 transcript.rows、canonicalPath、sharedSource、最后消息与用户计数。不要使用虚拟化 DOM 推断完整记录。测试只使用合成 fixture；真实样本不入库。

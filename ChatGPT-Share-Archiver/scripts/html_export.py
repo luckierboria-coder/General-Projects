@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 import bleach
 import markdown
 from latex2mathml.converter import convert as mathml_convert
-from rich_archive import rich_index, render_rich, embed_public_images, integrity_stats
+from rich_archive import rich_index, render_rich, embed_public_images, integrity_stats, static_message
 
 TAGS = ["p","br","hr","h1","h2","h3","h4","h5","h6","strong","b","em","i","del","s",
         "blockquote","pre","code","ol","ul","li","table","thead","tbody","tr","th","td",
@@ -115,6 +115,7 @@ header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:36p
 .body pre,.raw pre{background:#f6f8f6;border:1px solid var(--line);border-radius:10px;padding:13px 15px;max-width:100%;overflow-x:auto;white-space:pre;tab-size:4;font:13px/1.6 Consolas,monospace}
 .body code:not(pre code){background:#f0f3f0;border-radius:4px;padding:2px 5px;font:.93em Consolas,monospace}
 .body pre code{font:inherit;background:none;padding:0}.body img{max-width:100%;height:auto;border-radius:8px}
+.archive-static>.archive-text{display:block;margin:.65em 0}.archive-static li .archive-text{display:inline}.archive-static td .archive-text,.archive-static th .archive-text{display:inline}.archive-static div>.archive-text{display:block;margin:.3em 0}.archive-control{border:1px solid var(--line);border-radius:6px;padding:5px 9px;margin:4px 0}.archive-cite{font-size:12px;color:var(--muted)}.archive-badge{font-size:12px;border:1px solid var(--line);border-radius:5px;padding:1px 4px}.archive-image{margin:10px 0}.archive-image img{max-width:100%;max-height:480px}.archive-image small{display:block;color:var(--muted)}
 .rich-images figure{margin:12px 0}.rich-images img{display:block;max-width:100%;max-height:480px;height:auto}.rich-images figcaption{overflow-wrap:anywhere}.extra a{overflow-wrap:anywhere}
 .body table{max-width:100%;display:block;overflow-x:auto;border-collapse:collapse;margin:1em 0;font-size:14px}
 .body th,.body td{border:1px solid var(--line);padding:8px 12px;text-align:left}.body th{background:#f5f7f5}
@@ -132,7 +133,8 @@ footer{border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:va
 
 def build_html(root, raw_source=None, embed_images=False, proxy=None):
     rich = rich_index(raw_source)
-    cache = embed_public_images(rich, proxy) if embed_images else {}
+    diagnostics = {}
+    cache = embed_public_images(rich, proxy, diagnostics) if embed_images else {}
     convs = root.findall("conversation")
     if not convs: raise ValueError("没有可导出的聊天记录")
     title = convs[0].get("title") or "未命名聊天记录"
@@ -154,6 +156,8 @@ def build_html(root, raw_source=None, embed_images=False, proxy=None):
         message_rich = rich.get(conv.get("share_id"), {})
         if message_rich:
             stat = integrity_stats({conv.get("share_id"): message_rich}, cache)
+            positioned = sum(static_message(message_rich.get(x.get("id"))) is not None for x in items)
+            p.append('<p class="warning">原位静态还原 '+str(positioned)+' 条；其余采用完整 Markdown 及附属资料。图片未嵌入时保留链接。</p>')
             p.append('<p class="warning">归档统计：正文 '+str(len(items))+' 条；结构化消息 '+str(stat["structured"])+' 条；链接 '+str(stat["links"])+' 项；引用 '+str(stat["citations"])+' 项；图片 '+str(stat["images"])+' 项（离线嵌入 '+str(stat["embedded"])+'）；公开思考摘要 '+str(stat["summaries"])+' 条；静态交互消息 '+str(stat["controls"])+' 条。部分展示数据仅在 JSON 中保留。</p>')
         missing = conv.get("unembedded_attachment_count")
         if missing and missing!="0":
@@ -165,9 +169,21 @@ def build_html(root, raw_source=None, embed_images=False, proxy=None):
             extra = (" · "+escape(item.get("channel"))) if item.get("channel") else ""
             when = (" · "+escape(item.get("created_at_utc"))) if item.get("created_at_utc") else ""
             p.append('<div class="role">'+("你" if user else "ChatGPT")+" · #"+escape(item.get("index") or "")+extra+when+"</div>")
+            record = message_rich.get(item.get("id"))
+            static = static_message(record, cache, diagnostics) if not partial else None
+            # Keep the original full Markdown body, even when a static
+            # presentation is available. It is the authoritative text fallback.
             body = '<div style="white-space:pre-wrap">'+escape(source)+'</div>' if partial else render_markdown(source)
-            p.append('<div class="body">'+body+"</div>")
-            p.append(render_rich(message_rich.get(item.get("id")), cache))
+            if static:
+                p.append('<div class="body archive-static">'+static[0]+'</div>')
+                p.append('<details class="raw"><summary>查看完整 Markdown 渲染正文</summary><div class="body">'+body+'</div></details>')
+                p.append(render_rich(record, cache, diagnostics, static[1]))
+            else:
+                p.append('<div class="body">'+body+"</div>")
+                p.append(render_rich(record, cache, diagnostics))
+            # A historical sandbox file is an unavailable reference, not a live link.
+            for match in re.finditer(r'\[([^\]\n]+)\]\((sandbox:/[^)\s]+)\)',source):
+                p.append('<p class="warning">历史附件不可恢复：'+escape(match.group(1))+' — '+escape(match.group(2))+'</p>')
             attachments = item.findall("./attachments/attachment")
             images = item.findall("./attachments/image")
             nontext = item.findall("nontext_part")
