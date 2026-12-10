@@ -209,12 +209,15 @@ def _download_image(url, proxy=None, diagnostics=None):
     except (URLError, OSError, HTTPException, ValueError, TypeError) as exc:
         return fail(type(exc).__name__)
 
-def embed_public_images(index, proxy=None, diagnostics=None):
+def embed_public_images(index, proxy=None, diagnostics=None, existing_cache=None, additional_urls=()):
     """Bounded retrieval: public CDN, thumbnail, then allowlisted original image."""
     targets = {}
+    existing_cache=existing_cache or {}
     for messages in index.values():
         for rich in messages.values():
             for image in rich["images"]:
+                if image["urls"][0] in existing_cache:
+                    continue
                 candidates = [u for u in image["urls"] if image_url_allowed(u)]
                 if candidates and image["urls"][0] not in targets and len(targets) < MAX_IMAGES:
                     targets[image["urls"][0]] = candidates[:3]
@@ -222,6 +225,13 @@ def embed_public_images(index, proxy=None, diagnostics=None):
                     diagnostics[image["urls"][0]] = ["无许可的图片下载地址"]
                 elif diagnostics is not None and image["urls"][0] not in targets:
                     diagnostics[image["urls"][0]] = ["超过图片数量限制"]
+    for url in sorted(additional_urls):
+        if url in existing_cache or url in targets:
+            continue
+        if image_url_allowed(url) and len(targets)<MAX_IMAGES:
+            targets[url]=[url]
+        elif diagnostics is not None and url not in diagnostics:
+            diagnostics[url]=["无许可的下载地址或超过图片数量限制"]
     def fetch(entry):
         key, urls = entry
         notes = []
@@ -241,13 +251,20 @@ def embed_public_images(index, proxy=None, diagnostics=None):
                 if not any(x.startswith(("IncompleteRead", "RemoteDisconnected", "TimeoutError", "ConnectionResetError")) for x in reason):
                     break
         return key, None, notes
-    cache, total = {}, 0
+    from archive_integrity import resource_store
+    from hashlib import sha256
+    saved=resource_store(existing_cache)
+    cache,total={},sum(x["byte_length"] for x in saved["objects"].values())
+    seen_hashes=set(saved["objects"])
     with ThreadPoolExecutor(max_workers=4) as pool:
         for key, response, notes in pool.map(fetch, targets.items()):
             if response:
                 mime, data = response
-                if total + len(data) <= MAX_TOTAL_BYTES:
-                    total += len(data)
+                digest=sha256(data).hexdigest()
+                size=0 if digest in seen_hashes else len(data)
+                if total + size <= MAX_TOTAL_BYTES:
+                    total += size
+                    seen_hashes.add(digest)
                     cache[key] = "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
                 else:
                     notes.append("超过归档图片总大小限制")

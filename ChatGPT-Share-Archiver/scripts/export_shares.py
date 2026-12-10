@@ -832,15 +832,28 @@ def main():
     })
     failures = 0
     raw_sources = []
+    cached_resources = {}
     sources = [(url, None, None) for url in args.urls] + [(None, file, None) for file in args.html_file] + [(None, None, file) for file in args.json_file]
     for supplied, file, json_file in sources:
         try:
             url = validated_url(supplied)[0] if supplied else None
             if json_file or (url and is_codex_share(url)):
+                if json_file:
+                    from archive_integrity import MAX_BACKUP_BYTES
+                    if json_file.stat().st_size > MAX_BACKUP_BYTES:
+                        raise ValueError("JSON 文件超过导入大小限制")
                 payload = json.loads(json_file.read_text(encoding="utf-8-sig")) if json_file else fetch_codex_snapshot(url, args.proxy, args.timeout)
                 if json_file and isinstance(payload, dict) and payload.get("format") == "chatgpt-share-archiver":
                     from archive_import import read_backup
-                    recovered, saved = read_backup(payload)
+                    recovered, saved, cached = read_backup(payload, include_resources=True)
+                    from archive_integrity import resource_store
+                    merged = dict(cached_resources)
+                    for k,v in cached.items():
+                        if k in merged and merged[k]!=v:
+                            raise ValueError("同一图片引用内容不一致，请分别导出")
+                        merged[k]=v
+                    resource_store(merged)
+                    cached_resources=merged
                     root.extend(list(recovered))
                     raw_sources.extend(saved if isinstance(saved,list) else [saved] if saved is not None else [])
                     print(f"OK {json_file}: historical archive imported", file=sys.stderr)
@@ -876,22 +889,26 @@ def main():
     if args.format == "xml":
         tree = ET.ElementTree(root)
         ET.indent(tree, space="  ")
-        tree.write(args.output, encoding="utf-8", xml_declaration=True)
+        with args.output.open("xb") as out:
+            tree.write(out, encoding="utf-8", xml_declaration=True)
     else:
-        from html_export import build_html, backup_json
+        from html_export import export_bundle
         json_path = args.output if args.format == "json" else args.output.with_suffix(".json")
         if json_path.exists() and json_path != args.output:
             raise FileExistsError(f"JSON backup already exists; refusing to overwrite: {json_path}")
-        data = backup_json(root, raw_sources)
-        if args.format == "json":
-            args.output.write_text(data, encoding="utf-8")
-        else:
-            if root.findall("conversation"):
-                args.output.write_text(build_html(root, raw_sources, embed_images=(args.embed_images or bool(args.urls or args.html_file)), proxy=args.proxy), encoding="utf-8")
-            else:
-                print("No conversations parsed; wrote failure details to JSON", file=sys.stderr)
-            json_path.write_text(data, encoding="utf-8")
-            print(f"JSON backup: {json_path}")
+        page,data,report,_=export_bundle(root,raw_sources,cached_resources,
+            embed_images=(args.embed_images or bool(args.urls or args.html_file)),proxy=args.proxy,
+            html=args.format=="html" and bool(root.findall("conversation")))
+        if page is not None:
+            with args.output.open("x",encoding="utf-8",newline="") as out: out.write(page)
+        try:
+            with json_path.open("x",encoding="utf-8",newline="") as out: out.write(data)
+        except Exception:
+            if page is not None: args.output.unlink(missing_ok=True)
+            raise
+        if page is None and args.format=="html":
+            print("No conversations parsed; wrote failure details to JSON",file=sys.stderr)
+        print(f"JSON backup: {json_path}; integrity={report['status']}")
     print(f"Wrote {args.output} ({len(root.findall('conversation'))} conversations; {failures} failures)")
     return 1 if failures else 0
 

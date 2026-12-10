@@ -9,11 +9,11 @@
 | 项目 | ChatGPT Share Archiver（ChatGPT 聊天记录查看器） |
 | 仓库 | `luckierboria-coder/General-Projects` |
 | 子目录 | `ChatGPT-Share-Archiver/` |
-| 当前代码版本 | v1.1.1（Codex 快照 + PyInstaller onefile 后台进程独立启动修复） |
-| 用途 | 本地查看**公开分享**的 ChatGPT 对话 / Codex 任务记录，并保存为可检索的 XML |
+| 当前代码版本 | v2.1.0（JSON v3 自包含资源 + SHA-256 完整性报告） |
+| 用途 | 本地查看**公开分享**的 ChatGPT 对话 / Codex 任务记录，并保存为可离线读取的 HTML 与自包含 JSON |
 | 实现 | Python 3 标准库、原生 HTML/CSS/JavaScript、Chrome/Edge（传统分享）、PyInstaller（Windows EXE） |
 | 用户界面 | `http://127.0.0.1:8791/`，只在回环地址开放 |
-| 持久化 | `chat_archives/*.xml`，用户本地保存；**不能提交到公共仓库** |
+| 持久化 | `chat_archives/*.html` / `chat_archives/*.json`，用户本地保存；**不能提交到公共仓库** |
 | 许可证 | 仓库根目录 `../LICENSE`（MIT）；非 OpenAI 官方产品 |
 | 主要状态 | v1.1.1 增加独立后台进程补丁与 Windows EXE 运行时冒烟测试；线上 Codex 快照端到端验证**仍待补足** |
 
@@ -180,6 +180,8 @@ python scripts/export_shares.py --json-file sample.json --source-url https://cha
 - 对已有档案保持前向可读与不覆盖。更改提取规则必须覆盖传统分享和 Codex 两条路径。
 
 ## 10. 当前限制与下一步工作
+
+**2026-12-10 v2.1.0 更新：** 冻结八项需求，新增 `archive_integrity.py`，JSON v3 以 SHA-256 去重、保存图片二进制；导入校验归档、源数据、资源与消息清单，复用缓存离线导出。HTML 与 JSON 共用资源缓存，校验 HTML 原始消息序列，报告区分不可验证源及资源缺失。兼容 v2，历史文件不覆盖。静态控件支持字面量选项和值，不执行动态代码。真实用户样本不得入库。
 
 **2026-12-10 v2.0.6 更新：** HTTPException/IncompleteRead 在公开分享和 Codex 请求中进行有限重试；检查 Content-Length，拒绝截断数据。图片异常按单资源隔离，保留失败原因并继续归档。回归覆盖真实异常类型与模拟短响应，不将用户页面入库。
 

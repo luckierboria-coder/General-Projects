@@ -1,4 +1,4 @@
-# ChatGPT Share Archiver v2.0.6 — HTML 优先，高保真离线归档
+# ChatGPT Share Archiver v2.1.0 — HTML 优先，高保真离线归档
 
 本项目支持普通 ChatGPT 公开分享链接和 Codex 共享快照。**默认导出可双击离线打开的 HTML，而不是 XML**；同时将可获取的源数据保存为同名 JSON 文件。软件不属于 OpenAI 官方产品。
 
@@ -24,6 +24,15 @@
 python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-0123-456789abcdef
 
 默认生成 HTML 与 JSON。若需要旧 XML 兼容格式，可使用 --format xml。使用 --format json 则仅保存 JSON 结构备份。
+
+## v2.1.0 无损归档基础架构（冻结需求）
+
+- JSON v3 保存原始公开源数据、归档树、SHA-256 清单、资源对象和 URL 引用映射；相同图片二进制只保存一次。历史文件不覆盖。
+- HTML 和 JSON 在同一次导出共用校验后的缓存。导入 v3 默认完全离线，不重复下载；可勾选联网补齐缺失图片。旧 v2 JSON 可读取，但未保存的图片仍需补下载。
+- 核对消息顺序、数量、角色、ID（缺失 ID 单列）、正文哈希与实际 HTML 原始正文；Octane 公开源存在时比对 ID、角色与正文。其他旧源格式未实现独立语义比对，报告标为不可验证。
+- HTML 和 JSON 均包含完整性报告，区分缺失图片、原附件限制、未验证源和实际错误。SHA-256 检测损坏，不是身份认证签名。
+- 新增静态选项、控件值、表单、表格分组等支持；不执行脚本或推断未知动态状态。未知组件继续使用 Markdown/附属资料回退。
+- 图片上限单张 2 MiB、去重资源总量 12 MiB，JSON 导入上限 128 MiB。验证 Base64、长度、MIME 文件签名与 SHA-256，不宣称像素级解码或原图精度校验。
 
 ## 历史修复
 

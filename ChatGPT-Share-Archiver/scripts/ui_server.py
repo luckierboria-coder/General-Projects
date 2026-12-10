@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 from export_shares import (add_share_conversation, add_payload_conversation, add_dom_conversation, ShareParser, add_codex_conversation, fetch_codex_snapshot,
                            fetch_rendered, is_codex_share, validated_url, embedded_share_data)
-from html_export import build_html, backup_json, render_markdown
+from html_export import build_html, backup_json, render_markdown, offline_markdown, export_bundle
 from rich_archive import rich_index, render_rich, integrity_stats, static_message
 from archive_import import read_backup, MAX_BACKUP_BYTES
 
@@ -148,12 +148,13 @@ class AppHandler(BaseHTTPRequestHandler):
         self.present_chat(root, raw_source, imported=False)
 
     def import_chat(self, data):
-        root, raw_source = read_backup(data)
+        root, raw_source, cached = read_backup(data, include_resources=True)
         if len(root.findall("conversation")) != 1:
             raise ValueError("界面仅支持单会话 JSON；多会话备份请使用命令行")
-        self.present_chat(root, raw_source, imported=True)
+        self.present_chat(root, raw_source, imported=True, cached=cached)
 
-    def present_chat(self, root, raw_source, imported=False):
+    def present_chat(self, root, raw_source, imported=False, cached=None):
+        cached=cached or {}
         conv = root.find("conversation")
         url = conv.get("source_url")
         count = len(conv.findall("message"))
@@ -166,12 +167,12 @@ class AppHandler(BaseHTTPRequestHandler):
         message_rich = rich.get(conv.get("share_id"), {})
         for message in conv.findall("message"):
             record = message_rich.get(message.get("id"))
-            static = static_message(record)
-            body = render_markdown(message.findtext("text") or "")
+            static = static_message(record,cached)
+            body = offline_markdown(message.findtext("text") or "",cached)
             if static:
-                body = '<div class="archive-static">'+static[0]+'</div><details><summary>完整正文</summary>'+body+'</details>'+render_rich(record, static_used=static[1])
+                body = '<div class="archive-static">'+static[0]+'</div><details><summary>完整正文</summary>'+body+'</details>'+render_rich(record,cached,static_used=static[1])
             else:
-                body += render_rich(record)
+                body += render_rich(record,cached)
             messages.append({
                 "index": int(message.get("index")),
                 "role": message.get("role"),
@@ -184,7 +185,7 @@ class AppHandler(BaseHTTPRequestHandler):
             })
         with self.server.lock:
             self.server.sessions[key] = {"root": root, "raw_source": raw_source,
-                                         "file": None, "backup": None, "exports": {}, "imported": imported}
+                                         "file": None, "backup": None, "exports": {}, "imported": imported, "cached":cached, "reports":{}}
             if len(self.server.sessions) > 10:
                 oldest = next(iter(self.server.sessions))
                 if oldest != key:
@@ -196,7 +197,7 @@ class AppHandler(BaseHTTPRequestHandler):
             "source_type": "codex" if is_codex_share(url) else "chatgpt",
             "partial": conv.get("status") == "partial_rendered_dom",
             "messages": messages, "project_name": conv.get("project_name"), "imported": imported,
-            "rich_stats": integrity_stats(rich),
+            "rich_stats": integrity_stats(rich,cached), "cached_images":len(cached),
         })
 
     def export_chat(self, data):
@@ -216,9 +217,10 @@ class AppHandler(BaseHTTPRequestHandler):
             conversation.set("project_name", str(data.get("project", "")).strip())
             stem = f"{project}-{title}"
             self.server.archive_dir.mkdir(parents=True, exist_ok=True)
-            html = build_html(root, record.get("raw_source"), embed_images=embed,
-                              proxy=getattr(self.server, "proxy", None)).encode("utf-8")
-            backup = backup_json(root, record.get("raw_source")).encode("utf-8")
+            page, data_json, report, cache=export_bundle(root,record.get("raw_source"),
+                record.get("cached"),embed,getattr(self.server,"proxy",None))
+            html=page.encode("utf-8")
+            backup=data_json.encode("utf-8")
             for number in range(1, 10000):
                 suffix = "" if number == 1 else f"-{number}"
                 html_file = self.server.archive_dir / f"{stem}{suffix}.html"
@@ -243,6 +245,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 record["file"] = html_file
                 record["backup"] = json_file
                 record["exports"][export_key] = (html_file, json_file)
+                record["cached"]=cache
+                record.setdefault("reports",{})[export_key]=report
         else:
             with self.server.lock:
                 record["file"], record["backup"] = record["exports"][export_key]
@@ -251,6 +255,7 @@ class AppHandler(BaseHTTPRequestHandler):
             "backup_path": str(record["backup"]),
             "download_url": f"/api/download?id={key}&format=html",
             "backup_download_url": f"/api/download?id={key}&format=json",
+            "integrity_report":record.get("reports",{}).get(export_key),
         })
 
 

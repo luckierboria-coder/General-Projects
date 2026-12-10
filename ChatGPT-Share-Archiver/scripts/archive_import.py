@@ -2,12 +2,11 @@
 import json
 import xml.etree.ElementTree as ET
 from export_shares import validated_url
+from archive_integrity import MAX_BACKUP_BYTES, FORMAT_VERSION, check_manifest, restore_resources, source_audit
 
-MAX_BACKUP_BYTES = 60 * 1024 * 1024
-
-def read_backup(payload):
-    if not isinstance(payload,dict) or payload.get("format")!="chatgpt-share-archiver" or payload.get("version")!=2:
-        raise ValueError("不是受支持的 ChatGPT Share Archiver v2 JSON 备份")
+def read_backup(payload, include_resources=False):
+    if not isinstance(payload,dict) or payload.get("format")!="chatgpt-share-archiver" or payload.get("version") not in (2,FORMAT_VERSION):
+        raise ValueError("不是受支持的 ChatGPT Share Archiver v2/v3 JSON 备份")
     count = [0]
     def read(node, depth=0):
         count[0]+=1
@@ -25,6 +24,10 @@ def read_backup(payload):
             result.append(read(child,depth+1))
         return result
     root=read(payload.get("archive"))
+    cache={}
+    if payload["version"]==FORMAT_VERSION:
+        cache=restore_resources(payload.get("resources"))
+        check_manifest(payload,root)
     convs=root.findall("conversation")
     if root.tag!="chatgpt_share_archive" or not convs:
         raise ValueError("备份不包含聊天记录")
@@ -48,4 +51,7 @@ def read_backup(payload):
                 raise ValueError("备份包含重复消息 ID")
             if mid: ids.add(mid)
         conv.set("message_count",str(len(msgs)))
-    return root,payload.get("source_data")
+    raw=payload.get("source_data")
+    if source_audit(root,raw)["mismatched_conversations"]:
+        raise ValueError("归档正文与保存的源会话不一致")
+    return (root,raw,cache) if include_resources else (root,raw)

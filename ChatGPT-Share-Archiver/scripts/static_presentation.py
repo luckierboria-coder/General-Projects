@@ -144,8 +144,30 @@ def render_static(presentation, component_renderer, checklist=()):
             if name == "fragment":
                 return children
             if name in ("checkbox","radio","button","radio-group"):
-                mark = {"checkbox":"☐ ","radio":"○ ","button":"按钮：","radio-group":""}[name]
+                if name=="checkbox":
+                    mark="☑ " if p.get("checked") is True or ("checked" not in p and p.get("defaultChecked") is True) else "☐ "
+                else: mark={"radio":"○ ","button":"按钮：","radio-group":""}[name]
+                label=p.get("label")
+                if not children and isinstance(label,str): children=escape(label)
                 return '<div class="archive-control">'+mark+children+"</div>"
+            if name in ("select","segmented-control"):
+                options=p.get("options")
+                if not isinstance(options,list): raise Unsupported("dynamic options")
+                value=p.get("value",p.get("defaultValue"))
+                parts=[]
+                for opt in options:
+                    if isinstance(opt,str): label,ov=opt,opt
+                    elif isinstance(opt,dict) and isinstance(opt.get("label"),str):
+                        label,ov=opt["label"],opt.get("value")
+                    else: raise Unsupported("dynamic option")
+                    parts.append('<li>'+("● " if value is not None and ov==value else "○ ")+escape(label)+'</li>')
+                return '<div class="archive-control">'+children+'<ul>'+"".join(parts)+'</ul></div>'
+            if name in ("input","textarea","date-picker","slider"):
+                value=p.get("value",p.get("defaultValue"))
+                label=p.get("placeholder",p.get("label",""))
+                return '<div class="archive-control">'+children+escape(str(label or ""))+'：'+escape(str(value) if isinstance(value,(str,int,float)) else "未保存值")+'</div>'
+            if name=="form":
+                return '<section class="archive-control">'+children+'</section>'
             if name == "math":
                 value = p.get("value")
                 if isinstance(value,str):
@@ -161,7 +183,8 @@ def render_static(presentation, component_renderer, checklist=()):
                        "strikethrough":"s","table":"table","table-row":"tr","list-item":"li",
                        "box":"div","card":"div","row":"div","col":"div","grid":"div",
                        "grid-item":"div","flow":"div","flow-item":"div","blockquote":"blockquote",
-                       "pressable":"div"}.get(name)
+                       "pressable":"div","table-section":"tbody","carousel":"div","carousel-item":"div",
+                       "popover":"div","popover-trigger":"div","popover-content":"div"}.get(name)
             if tag is None:
                 raise Unsupported("unknown element")
             # Text nodes are inline by default; top-level block spacing is

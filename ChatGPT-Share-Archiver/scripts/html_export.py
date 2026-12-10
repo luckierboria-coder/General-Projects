@@ -1,6 +1,7 @@
 """Offline HTML export and JSON backup for publicly shared ChatGPT chats."""
 from datetime import datetime, timezone
 from html import escape
+from html.parser import HTMLParser
 import json
 import re
 from urllib.parse import urlparse
@@ -8,7 +9,9 @@ from urllib.parse import urlparse
 import bleach
 import markdown
 from latex2mathml.converter import convert as mathml_convert
-from rich_archive import rich_index, render_rich, embed_public_images, integrity_stats, static_message
+from rich_archive import rich_index, render_rich, embed_public_images, integrity_stats, static_message, safe_web_url
+from archive_integrity import (FORMAT_VERSION, element_record, resource_store, manifest_for,
+                               integrity_report, verify_html)
 
 TAGS = ["p","br","hr","h1","h2","h3","h4","h5","h6","strong","b","em","i","del","s",
         "blockquote","pre","code","ol","ul","li","table","thead","tbody","tr","th","td",
@@ -80,19 +83,78 @@ def safe_url(value):
     return None
 
 
-def element_record(node):
-    value = {"tag":node.tag,"attributes":dict(node.attrib)}
-    if node.text is not None: value["text"] = node.text
-    if list(node): value["children"] = [element_record(x) for x in node]
-    return value
+class ImageRefs(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.urls=set()
+    def handle_starttag(self,tag,attrs):
+        if tag=="img":
+            url=safe_web_url(dict(attrs).get("src"))
+            if url: self.urls.add(url)
 
+def collect_image_urls(root,rich):
+    urls={im["urls"][0] for rows in rich.values() for row in rows.values() for im in row["images"]}
+    for msg in root.findall("conversation/message"):
+        p=ImageRefs(); p.feed(render_markdown(msg.findtext("text") or ""))
+        urls.update(p.urls)
+        urls.update(url for x in msg.findall("./attachments/image") if (url:=safe_web_url(x.get("src"))))
+    return urls
 
-def backup_json(root, raw_source=None):
-    output = {"format":"chatgpt-share-archiver","version":2,
-              "exported_at_utc":datetime.now(timezone.utc).isoformat(),
-              "archive":element_record(root)}
-    if raw_source is not None: output["source_data"] = raw_source
+def offline_markdown(source,cache):
+    body=render_markdown(source)
+    def replace(match):
+        class Attr(HTMLParser):
+            attrs={}
+            def handle_starttag(self,tag,attrs): self.attrs=dict(attrs)
+        p=Attr(); p.feed(match.group(0))
+        url=safe_web_url(p.attrs.get("src"))
+        alt=escape(p.attrs.get("alt") or "图片",quote=True)
+        if url and url in cache:
+            return '<img src="'+cache[url]+'" alt="'+alt+'">'
+        if url:
+            return '<a href="'+escape(url,quote=True)+'" rel="noopener noreferrer">'+alt+'（未离线嵌入）</a>'
+        return '<span>'+alt+'（图片不可恢复）</span>'
+    return re.sub(r'<img\b[^>]*>',replace,body,flags=re.I)
+
+def prepare_resources(root,raw_source,cached=None,embed_images=False,proxy=None):
+    rich=rich_index(raw_source)
+    urls=collect_image_urls(root,rich)
+    cache={url:value for url,value in (cached or {}).items() if url in urls}
+    resource_store(cache)
+    diagnostics={}
+    if embed_images:
+        new=embed_public_images(rich,proxy,diagnostics,existing_cache=cache,additional_urls=urls)
+        for url,value in new.items():
+            try:
+                candidate=dict(cache); candidate[url]=value
+                resource_store(candidate)
+                cache[url]=value
+            except ValueError:
+                diagnostics.setdefault(url,[]).append("资源格式或总大小校验失败")
+    return cache,diagnostics,urls
+
+def backup_json(root,raw_source=None,resource_cache=None,report=None):
+    resources=resource_store(resource_cache)
+    if report is None:
+        report=integrity_report(root,raw_source,resources,collect_image_urls(root,rich_index(raw_source)))
+    output={"format":"chatgpt-share-archiver","version":FORMAT_VERSION,
+            "exported_at_utc":datetime.now(timezone.utc).isoformat(),
+            "archive":element_record(root),"resources":resources,
+            "manifest":manifest_for(root,raw_source,resources),"integrity_report":report}
+    if raw_source is not None: output["source_data"]=raw_source
     return json.dumps(output,ensure_ascii=False,indent=2)
+
+def export_bundle(root,raw_source=None,cached=None,embed_images=False,proxy=None,html=True):
+    cache,diagnostics,urls=prepare_resources(root,raw_source,cached,embed_images,proxy)
+    resources=resource_store(cache)
+    report=integrity_report(root,raw_source,resources,urls,diagnostics)
+    page=None
+    if html:
+        page=build_html(root,raw_source,resource_cache=cache,resource_diagnostics=diagnostics)
+        report["html"]=verify_html(page,root,resources)
+        block='<section class="extra"><details><summary>归档完整性报告（SHA-256）</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+escape(json.dumps(report,ensure_ascii=False,indent=2))+'</pre></details></section>'
+        page=page.replace("<!--ARCHIVE_INTEGRITY_REPORT-->",block,1)
+    return page,backup_json(root,raw_source,cache,report),report,cache
 
 
 STYLE = """
@@ -131,18 +193,24 @@ footer{border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:va
 """
 
 
-def build_html(root, raw_source=None, embed_images=False, proxy=None):
+def build_html(root, raw_source=None, embed_images=False, proxy=None, resource_cache=None, resource_diagnostics=None):
     rich = rich_index(raw_source)
-    diagnostics = {}
-    cache = embed_public_images(rich, proxy, diagnostics) if embed_images else {}
+    diagnostics = resource_diagnostics if resource_diagnostics is not None else {}
+    if resource_cache is not None:
+        cache = resource_cache
+    elif embed_images:
+        cache, diagnostics, _ = prepare_resources(root,raw_source,embed_images=True,proxy=proxy)
+    else:
+        cache = {}
     convs = root.findall("conversation")
     if not convs: raise ValueError("没有可导出的聊天记录")
     title = convs[0].get("title") or "未命名聊天记录"
     p = ['<!doctype html>','<html lang="zh-CN"><head><meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width,initial-scale=1">',
-         '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src https: data:; object-src &#39;none&#39;; base-uri &#39;none&#39;">',
+         '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src data:; object-src &#39;none&#39;; base-uri &#39;none&#39;">',
          "<title>"+escape(title)+" — ChatGPT 归档</title>","<style>"+STYLE+"</style></head><body><main>"]
-    for conv in convs:
+    p.append("<!--ARCHIVE_INTEGRITY_REPORT-->")
+    for ci, conv in enumerate(convs,1):
         items = conv.findall("message")
         p.append('<header><h1 class="title">'+escape(conv.get("title") or "未命名聊天记录")+'</h1><div class="meta">')
         p.append('<p>项目：'+escape(conv.get("project_name") or "未分类")+
@@ -165,7 +233,10 @@ def build_html(root, raw_source=None, embed_images=False, proxy=None):
         for item in items:
             user = item.get("role")=="user"
             source = item.findtext("text") or ""
-            p.append('<article class="message '+("user" if user else "assistant")+'"><div class="avatar">'+("你" if user else "AI")+'</div><div class="message-content">')
+            attrs={"archive-message":"1","conversation":str(ci),"share-id":conv.get("share_id") or "",
+                   "index":item.get("index") or "","message-id":item.get("id") or "","role":item.get("role") or ""}
+            meta="".join(' data-'+k+'="'+escape(v,quote=True)+'"' for k,v in attrs.items())
+            p.append('<article class="message '+("user" if user else "assistant")+'"'+meta+'><div class="avatar">'+("你" if user else "AI")+'</div><div class="message-content">')
             extra = (" · "+escape(item.get("channel"))) if item.get("channel") else ""
             when = (" · "+escape(item.get("created_at_utc"))) if item.get("created_at_utc") else ""
             p.append('<div class="role">'+("你" if user else "ChatGPT")+" · #"+escape(item.get("index") or "")+extra+when+"</div>")
@@ -173,7 +244,7 @@ def build_html(root, raw_source=None, embed_images=False, proxy=None):
             static = static_message(record, cache, diagnostics) if not partial else None
             # Keep the original full Markdown body, even when a static
             # presentation is available. It is the authoritative text fallback.
-            body = '<div style="white-space:pre-wrap">'+escape(source)+'</div>' if partial else render_markdown(source)
+            body = '<div style="white-space:pre-wrap">'+escape(source)+'</div>' if partial else offline_markdown(source,cache)
             if static:
                 p.append('<div class="body archive-static">'+static[0]+'</div>')
                 p.append('<details class="raw"><summary>查看完整 Markdown 渲染正文</summary><div class="body">'+body+'</div></details>')
@@ -198,13 +269,17 @@ def build_html(root, raw_source=None, embed_images=False, proxy=None):
                     label = escape(x.get("alt") or "图片")
                     link = safe_url(x.get("src"))
                     if link: label = '<a href="'+escape(link,quote=True)+'" rel="noopener noreferrer">'+label+"</a>"
-                    p.append("<li>图片："+label+"（可能需要联网）</li>")
+                    embedded=cache.get(link) if link else None
+                    if embedded:
+                        p.append('<li>图片：'+label+'<br><img src="'+embedded+'" alt="附件图片" style="max-width:100%;height:auto"></li>')
+                    else:
+                        p.append("<li>图片："+label+"（未离线嵌入）</li>")
                 for x in nontext:
                     p.append('<li>非文本部分 #'+escape(x.get("index") or "")+
                              '：<details class="raw"><summary>查看原始内容</summary><pre>'+escape(x.text or "")+"</pre></details></li>")
                 p.append("</ul></section>")
             label = "查看提取的可见文本" if partial else "查看原始 Markdown"
-            p.append('<details class="raw"><summary>'+label+'</summary><pre>'+escape(source)+"</pre></details></div></article>")
+            p.append('<details class="raw"><summary>'+label+'</summary><pre data-archive-raw="1">'+escape(source)+"</pre></details></div></article>")
     for x in root.findall("failure"):
         p.append('<p class="warning">读取失败：'+escape(x.get("source_url") or "")+"："+escape(x.get("reason") or "")+"</p>")
     p.append("<footer>ChatGPT Share Archiver · 独立 HTML 文件无需联网加载脚本。公开分享中未提供的原附件无法自动补全；详见同名 JSON 备份。</footer>")
