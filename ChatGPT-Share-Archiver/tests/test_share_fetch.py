@@ -62,15 +62,52 @@ class TestShareFetch(unittest.TestCase):
 
     def test_empty_headless_stdout_retries_with_simple_mode(self):
         first = subprocess.CompletedProcess([], 0, b"", b"")
-        second = subprocess.CompletedProcess([], 0, b"<html>retry worked</html>", b"")
+        second = subprocess.CompletedProcess([], 0, embedded_fixture().encode("utf-8"), b"")
         with patch("export_shares._fetch_public_share_html", return_value=None), \
              patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
              patch("export_shares.subprocess.run", side_effect=[first, second]) as runner:
             html = fetch_rendered(URL, None, None, 30, 1000)
-        self.assertIn("retry worked", html)
+        self.assertEqual(embedded_fixture(), html)
         self.assertIn("--headless=new", runner.call_args_list[0].args[0])
         self.assertIn("--headless", runner.call_args_list[1].args[0])
         self.assertFalse(any(x.startswith("--virtual-time-budget") for x in runner.call_args_list[1].args[0]))
+
+    def test_nonempty_partial_html_retries(self):
+        first = subprocess.CompletedProcess([], 0, b"<html>loading</html>", b"")
+        second = subprocess.CompletedProcess([], 0, embedded_fixture().encode("utf-8"), b"")
+        with patch("export_shares._fetch_public_share_html", return_value=None), \
+             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
+             patch("export_shares.subprocess.run", side_effect=[first, second]) as runner:
+            self.assertEqual(fetch_rendered(URL, None, None, 30, 1000), embedded_fixture())
+            self.assertEqual(runner.call_count, 2)
+
+    def test_nonempty_partial_html_does_not_report_complete(self):
+        partial = subprocess.CompletedProcess([], 0, b"<html>loading</html>", b"")
+        with patch("export_shares._fetch_public_share_html", return_value=None), \
+             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
+             patch("export_shares.subprocess.run", return_value=partial):
+            with self.assertRaisesRegex(RuntimeError, "stream chunks=0"):
+                fetch_rendered(URL, None, None, 30, 1000)
+
+    def test_stream_without_share_route_is_rejected(self):
+        values = [{"_1": 2}, "loaderData", {}]
+        html = "<script>window.__reactRouterContext.streamController.enqueue(" + json.dumps(json.dumps(values)) + ");</script>"
+        with self.assertRaisesRegex(RuntimeError, "complete conversation payload absent"):
+            embedded_share_data(html)
+
+    def test_stream_spacing_and_global_this(self):
+        html = embedded_fixture().replace("window.__reactRouterContext.streamController.enqueue(", 
+                                          "globalThis . __reactRouterContext . streamController . enqueue ( ")
+        self.assertEqual(embedded_share_data(html)[3], [])
+
+    def test_wrong_browser_share_id_is_rejected(self):
+        wrong = embedded_fixture().replace(SHARE_ID, "11234567-89ab-cdef-0123-456789abcdef")
+        first = subprocess.CompletedProcess([], 0, wrong.encode("utf-8"), b"")
+        second = subprocess.CompletedProcess([], 0, embedded_fixture().encode("utf-8"), b"")
+        with patch("export_shares._fetch_public_share_html", return_value=None), \
+             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
+             patch("export_shares.subprocess.run", side_effect=[first, second]):
+            self.assertEqual(fetch_rendered(URL, None, None, 30, 1000), embedded_fixture())
 
     def test_all_browser_attempts_empty_gives_clear_error(self):
         empty = subprocess.CompletedProcess([], 0, b"", b"")

@@ -271,13 +271,15 @@ def _fetch_public_share_html(url, proxy, timeout):
     return None
 
 
-def fetch_rendered(url, browser, proxy, timeout, virtual_time):
+def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=False):
+    url, expected_id = validated_url(url)
     direct = _fetch_public_share_html(url, proxy, timeout)
     if direct is not None:
         return direct
 
     browser = find_browser(browser)
     diagnostics = []
+    partial = None
     # The simpler retry avoids --virtual-time-budget and changes the
     # headless switch, which can matter for certain Chrome/Edge versions.
     for mode, settle in (("--headless=new", virtual_time), ("--headless", None)):
@@ -306,12 +308,36 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time):
                 diagnostics.append(f"{mode}: 超时 {timeout}s")
                 continue
             if result.returncode == 0 and result.stdout.strip():
-                return result.stdout.decode("utf-8", errors="replace")
-            error = result.stderr.decode("utf-8", errors="replace")[-300:].strip()
-            diagnostics.append(f"{mode}: 退出码 {result.returncode}，HTML 0 字节，错误输出：{error or '空'}")
+                html = result.stdout.decode("utf-8", errors="replace")
+                try:
+                    view, route, _, _ = embedded_share_data(html)
+                    if view.scalar(route["sharedConversationId"]) != expected_id:
+                        diagnostics.append(f"{mode}: HTML {len(result.stdout)} 字节，分享 ID 不匹配")
+                        continue
+                    return html
+                except (RuntimeError, KeyError, IndexError, TypeError, ValueError):
+                    diagnostics.append(
+                        f"{mode}: HTML {len(result.stdout)} 字节，"
+                        f"React Router stream chunks={len(STREAM_CHUNK.findall(html))}，未找到完整对话"
+                    )
+                    # Only retain a partial DOM for an explicitly requested CLI
+                    # fallback, and only when it identifies the requested share.
+                    if allow_partial:
+                        parser = ShareParser()
+                        parser.feed(html)
+                        try:
+                            if validated_url(parser.canonical)[1] == expected_id and parser.messages:
+                                if partial is None or len(parser.messages) > partial[0]:
+                                    partial = (len(parser.messages), html)
+                        except (ValueError, TypeError, AttributeError):
+                            pass
+                    continue
+            diagnostics.append(f"{mode}: 退出码 {result.returncode}，HTML {len(result.stdout)} 字节")
+    if partial is not None:
+        return partial[1]
     raise RuntimeError(
-        "未能读取分享页：直接请求未获得完整聊天数据，Chrome/Edge 也未输出 HTML。"
-        "请确认该分享链接可以在本机浏览器中公开打开，并检查系统代理或浏览器安全策略。"
+        "未能读取分享页：直接请求与 Chrome/Edge 均未获得完整对话数据。"
+        "请确认分享链接可公开打开，并检查代理；若页面可打开，可能是网站数据格式变更。"
         "浏览器诊断：" + "；".join(diagnostics)
     )
 
@@ -425,7 +451,7 @@ def add_dom_conversation(root, url, share_id, html):
 
 
 STREAM_CHUNK = re.compile(
-    r'window\.__reactRouterContext\.streamController\.enqueue\(("(?:\\.|[^"\\])*")\)',
+    r'(?:(?:window|globalThis)\s*\.\s*)?__reactRouterContext\s*\.\s*streamController\s*\.\s*enqueue\s*\(\s*("(?:\\.|[^"\\])*")\s*\)',
     re.DOTALL,
 )
 
@@ -476,21 +502,31 @@ def embedded_share_data(html):
             continue
     # Accept both one complete enqueue chunk and a payload split across
     # multiple chunks; don't mistake incomplete chunks for missing content.
-    for chunk in chunks + (["".join(chunks)] if len(chunks) > 1 else []):
+    for chunk in (["".join(chunks)] if len(chunks) > 1 else []) + chunks:
         try:
             values = json.loads(chunk)
             if not isinstance(values, list):
                 continue
             view = RefView(values)
             loader = view.obj(view.obj(0)["loaderData"])
-            route_ref = next(value for key, value in loader.items() if key.startswith("routes/share"))
-            route = view.obj(route_ref)
-            server = view.obj(route["serverResponse"])
-            data = view.obj(server["data"])
-            nodes = view.scalar(data["linear_conversation"])
-            if isinstance(nodes, list):
-                return view, route, data, nodes
-        except (KeyError, IndexError, ValueError, TypeError, json.JSONDecodeError):
+            # Do not assume that the first share route contains the payload.
+            # Layout routes may precede the actual conversation loader.
+            for key, route_ref in loader.items():
+                if not isinstance(key, str) or not key.startswith("routes/share"):
+                    continue
+                try:
+                    route = view.obj(route_ref)
+                    share_id = view.scalar(route["sharedConversationId"])
+                    if not isinstance(share_id, str):
+                        continue
+                    server = view.obj(route["serverResponse"])
+                    data = view.obj(server["data"])
+                    nodes = view.scalar(data["linear_conversation"])
+                    if isinstance(nodes, list):
+                        return view, route, data, nodes
+                except (KeyError, IndexError, ValueError, TypeError):
+                    continue
+        except (KeyError, IndexError, ValueError, TypeError):
             continue
     raise RuntimeError("complete conversation payload absent; page may be partial or the site format changed")
 
@@ -640,7 +676,7 @@ def main():
                 raw_sources.append({"url": codex_url, "kind": "codex_snapshot", "data": payload})
                 print(f"OK {codex_url}: {count} visible messages, {nodes} snapshot items; original JSON preserved", file=sys.stderr)
                 continue
-            html = fetch_rendered(url, browser, args.proxy, args.timeout, args.virtual_time) if url else file.read_text(encoding="utf-8")
+            html = fetch_rendered(url, browser, args.proxy, args.timeout, args.virtual_time, allow_partial=args.allow_dom_fallback) if url else file.read_text(encoding="utf-8")
             try:
                 count, missing, nodes, rendered = add_payload_conversation(root, url, html)
                 view, _, _, _ = embedded_share_data(html)

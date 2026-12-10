@@ -181,6 +181,8 @@ python scripts/export_shares.py --json-file sample.json --source-url https://cha
 
 ## 10. 当前限制与下一步工作
 
+**2026-12-10 v2.0.1 更新（以 README 和源码为准）：** v2.0 默认 HTML + JSON。直接 HTTPS 未命中完整 payload 时使用 Chrome/Edge 两种模式；每次非空 HTML 都要经过解析及分享 ID 校验，否则继续重试。仅 CLI 显式 `--allow-dom-fallback` 时保留匹配分享 ID 的部分 DOM。解析器遍历 share 路由并容忍 enqueue 空白、globalThis 写法。离线测试覆盖部分 HTML、错误 ID、缺失路由及流格式差异；真实在线失败样本仍待验证。
+
 截至 **2026-10-17** 可确认：
 - v1.1 已推入 GitHub；原有 6 项离线回归测试通过；Windows Actions 已成功创建 EXE artifact。
 - v1.1.1 针对 `base_library.zip` 失踪增加了冻结 EXE 的独立后台实例修复、launcher 回归测试与 Windows 二进制冒烟测试。此项的 GitHub Actions 结果以最新构建记录为准。
