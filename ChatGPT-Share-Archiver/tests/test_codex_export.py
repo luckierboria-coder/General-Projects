@@ -98,6 +98,7 @@ class TestCodex(unittest.TestCase):
     def test_fetch_api_uses_pinned_endpoint(self):
         data = fixture()
         class FakeResponse:
+            headers = {"Content-Type": "application/json", "Content-Length": str(len(json.dumps(data).encode()))}
             url = 'https://chatgpt.com/backend-api/wham/shared_threads/' + COD_URL.rsplit('/', 1)[-1]
             def __enter__(self): return self
             def __exit__(self, *args): pass
