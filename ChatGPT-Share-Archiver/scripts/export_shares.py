@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime, timezone
 from html.parser import HTMLParser
+from http.client import HTTPException, IncompleteRead
 from pathlib import Path
 import json
 import re
@@ -19,6 +20,21 @@ import xml.etree.ElementTree as ET
 SHARE_PATH = re.compile(r"^/share/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})/?$")
 CODEX_PATH = re.compile(r"^/s/(cx_[0-9a-fA-F]{32})/?$")
 MAX_SNAPSHOT_BYTES = 60 * 1024 * 1024
+NETWORK_READ_ATTEMPTS = 3
+
+
+def read_bounded_response(response, limit):
+    """Discard truncated responses, including silent Content-Length mismatches."""
+    raw = response.read(limit + 1)
+    declared = response.headers.get("Content-Length")
+    if declared and not response.headers.get("Transfer-Encoding"):
+        try:
+            expected = int(declared)
+        except (TypeError, ValueError):
+            expected = None
+        if expected is not None and len(raw) <= limit and len(raw) < expected:
+            raise IncompleteRead(raw, expected - len(raw))
+    return raw
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 BLOCK = {"p", "br", "li", "pre", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "tr"}
 SKIP = {"svg", "button", "script", "style"}
@@ -60,18 +76,24 @@ def fetch_codex_snapshot(url, proxy=None, timeout=90):
         "Referer": canonical,
     })
     try:
-        with opener.open(req, timeout=timeout) as response:
-            if not response.url.startswith("https://chatgpt.com/"):
-                raise RuntimeError("JSON 接口跳转到了非 ChatGPT 地址，已拒绝读取")
-            raw = response.read(MAX_SNAPSHOT_BYTES + 1)
+        for attempt in range(NETWORK_READ_ATTEMPTS):
+            try:
+                with opener.open(req, timeout=timeout) as response:
+                    if not response.url.startswith("https://chatgpt.com/"):
+                        raise RuntimeError("JSON 接口跳转到了非 ChatGPT 地址，已拒绝读取")
+                    raw = read_bounded_response(response, MAX_SNAPSHOT_BYTES)
+                break
+            except (HTTPException, TimeoutError, ConnectionError):
+                if attempt + 1 == NETWORK_READ_ATTEMPTS:
+                    raise
     except HTTPError as exc:
         if exc.code in (401, 403):
             raise RuntimeError(f"Codex 快照接口 HTTP {exc.code}：快照无公开访问权限、已失效或被网络验证拦截") from exc
         if exc.code == 404:
             raise RuntimeError("Codex 快照 HTTP 404：分享已失效或链接 ID 不存在") from exc
         raise RuntimeError(f"Codex 快照接口 HTTP {exc.code}") from exc
-    except (URLError, TimeoutError, OSError) as exc:
-        raise RuntimeError(f"Codex 快照网络请求失败：{exc}") from exc
+    except (URLError, TimeoutError, OSError, HTTPException) as exc:
+        raise RuntimeError(f"Codex 快照网络请求失败：{type(exc).__name__}；未接受不完整数据") from exc
     if len(raw) > MAX_SNAPSHOT_BYTES:
         raise RuntimeError("Codex 快照过大（超过 60 MB），已停止读取以保护内存")
     try:
@@ -249,16 +271,21 @@ def _fetch_public_share_html(url, proxy, timeout):
         "Accept-Language": "en-US,en;q=0.9",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
     })
-    try:
-        with opener.open(request, timeout=min(timeout, 30)) as response:
-            final = urlparse(response.url)
-            if final.scheme != "https" or final.hostname != "chatgpt.com" or final.path.rstrip("/") != f"/share/{share_id}":
+    for attempt in range(NETWORK_READ_ATTEMPTS):
+        try:
+            with opener.open(request, timeout=min(timeout, 30)) as response:
+                final = urlparse(response.url)
+                if final.scheme != "https" or final.hostname != "chatgpt.com" or final.path.rstrip("/") != f"/share/{share_id}":
+                    return None
+                if "text/html" not in response.headers.get("Content-Type", "").lower():
+                    return None
+                html_bytes = read_bounded_response(response, MAX_SNAPSHOT_BYTES)
+            break
+        except (HTTPException, TimeoutError, ConnectionError):
+            if attempt + 1 == NETWORK_READ_ATTEMPTS:
                 return None
-            if "text/html" not in response.headers.get("Content-Type", "").lower():
-                return None
-            html_bytes = response.read(MAX_SNAPSHOT_BYTES + 1)
-    except (HTTPError, URLError, TimeoutError, OSError):
-        return None
+        except (HTTPError, URLError, OSError):
+            return None
     if len(html_bytes) > MAX_SNAPSHOT_BYTES:
         return None
     html = html_bytes.decode("utf-8-sig", errors="replace")

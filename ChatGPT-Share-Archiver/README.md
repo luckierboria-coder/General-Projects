@@ -1,4 +1,4 @@
-# ChatGPT Share Archiver v2.0.5 — HTML 优先，高保真离线归档
+# ChatGPT Share Archiver v2.0.6 — HTML 优先，高保真离线归档
 
 本项目支持普通 ChatGPT 公开分享链接和 Codex 共享快照。**默认导出可双击离线打开的 HTML，而不是 XML**；同时将可获取的源数据保存为同名 JSON 文件。软件不属于 OpenAI 官方产品。
 
@@ -26,6 +26,8 @@ python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-012
 默认生成 HTML 与 JSON。若需要旧 XML 兼容格式，可使用 --format xml。使用 --format json 则仅保存 JSON 结构备份。
 
 ## 历史修复
+
+- v2.0.6：修复 HTTP IncompleteRead 未被捕获的问题。分享页及 Codex 遇到传输中断最多尝试三次，普通分享仍可回退到浏览器；校验声明响应长度，拒绝截断数据。单张图片的网络异常独立隔离，遇到传输中断额外重试一次后继续备用地址，失败只记录诊断及链接，不中止其他图片及正文/JSON 导出。
 
 - v2.0.5：支持历史归档 JSON 本地导入及重新导出（默认不联网；可勾选图片下载），命令行 `--json-file` 同样支持归档备份。对可安全静态解析的结构按原位置渲染链接、引用、图片、静态控件，保留完整 Markdown 正文与 JSON，无法解析的消息继续使用 Markdown 加附属资料。图片按 CDN、缩略图、许可原图域名回退，记录失败类型，不执行页面代码、不允许任意地址下载、不跟随重定向。历史 sandbox 文件只标记引用，不恢复文件本体。
 

@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.client import IncompleteRead
 import json
 from pathlib import Path
 import re
@@ -121,6 +122,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.send_json(404, {"error": "接口不存在。"})
         except (ValueError, json.JSONDecodeError) as exc:
             self.send_json(400, {"error": str(exc)})
+        except IncompleteRead:
+            self.send_json(502, {"error": "HTTP 响应传输中断：未接收完整数据，请重试。"})
         except Exception as exc:
             self.send_json(502, {"error": f"读取失败：{exc}"})
 

@@ -6,6 +6,7 @@ Rich material supplements (never replaces) the complete original message text.
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
+from http.client import HTTPException, IncompleteRead
 import json
 import re
 import time
@@ -195,13 +196,17 @@ def _download_image(url, proxy=None, diagnostics=None):
                     return fail("图片超过单张大小限制")
             else:
                 return fail("读取超时")
+        if declared and not response.headers.get("Transfer-Encoding") and len(data) < int(declared):
+            return fail("IncompleteRead：图片响应长度不足")
         mime = _image_mime(data)
         if mime:
             return mime, bytes(data)
         return fail("响应不是支持的图片格式")
     except HTTPError as exc:
         return fail("HTTP " + str(exc.code))
-    except (URLError, OSError, ValueError, TypeError) as exc:
+    except IncompleteRead:
+        return fail("IncompleteRead：图片传输中断")
+    except (URLError, OSError, HTTPException, ValueError, TypeError) as exc:
         return fail(type(exc).__name__)
 
 def embed_public_images(index, proxy=None, diagnostics=None):
@@ -213,15 +218,28 @@ def embed_public_images(index, proxy=None, diagnostics=None):
                 candidates = [u for u in image["urls"] if image_url_allowed(u)]
                 if candidates and image["urls"][0] not in targets and len(targets) < MAX_IMAGES:
                     targets[image["urls"][0]] = candidates[:3]
+                elif diagnostics is not None and not candidates:
+                    diagnostics[image["urls"][0]] = ["无许可的图片下载地址"]
+                elif diagnostics is not None and image["urls"][0] not in targets:
+                    diagnostics[image["urls"][0]] = ["超过图片数量限制"]
     def fetch(entry):
         key, urls = entry
         notes = []
         for url in urls:
-            reason = []
-            data = _download_image(url, proxy, reason)
-            notes.append(urlsplit(url).hostname + "：" + ("成功" if data else ", ".join(reason) or "失败"))
-            if data:
-                return key, data, notes
+            for attempt in range(2):
+                reason = []
+                try:
+                    data = _download_image(url, proxy, reason)
+                except Exception as exc:
+                    # An optional resource must never abort an archive.
+                    # Isolate even unexpected transport/decoder failures per image.
+                    reason.append(type(exc).__name__)
+                    data = None
+                notes.append(urlsplit(url).hostname + "：" + ("成功" if data else ", ".join(reason) or "失败"))
+                if data:
+                    return key, data, notes
+                if not any(x.startswith(("IncompleteRead", "RemoteDisconnected", "TimeoutError", "ConnectionResetError")) for x in reason):
+                    break
         return key, None, notes
     cache, total = {}, 0
     with ThreadPoolExecutor(max_workers=4) as pool:
