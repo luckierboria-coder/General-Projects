@@ -109,6 +109,33 @@ class TestShareFetch(unittest.TestCase):
              patch("export_shares.subprocess.run", side_effect=[first, second]):
             self.assertEqual(fetch_rendered(URL, None, None, 30, 1000), embedded_fixture())
 
+    def test_stream_controller_alias_and_newline_records(self):
+        html = embedded_fixture().replace("window.__reactRouterContext.streamController", "ctx.streamController")
+        self.assertEqual(embedded_share_data(html)[3], [])
+        values = [ {"_1": 2}, "loaderData", {"_3": 4}, "routes/share", {"_5": 6, "_7": 11},
+                   "serverResponse", {"_8": 9}, "sharedConversationId", "data", {"_10": 12},
+                   "linear_conversation", SHARE_ID, [] ]
+        html = "<script>ctx.streamController.enqueue(" + json.dumps(json.dumps(values) + "\nP1:[]\n") + ");</script>"
+        self.assertEqual(embedded_share_data(html)[3], [])
+
+    def test_explicit_partial_fallback_requires_matching_page_and_visible_messages(self):
+        html = '<html><head><link rel="canonical" href="' + URL + '"></head><body><div data-message-author-role="user">Hello</div></body></html>'
+        output = subprocess.CompletedProcess([], 0, html.encode(), b"")
+        with patch("export_shares._fetch_public_share_html", return_value=None), \
+             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
+             patch("export_shares.subprocess.run", return_value=output) as runner:
+            self.assertEqual(fetch_rendered(URL, None, None, 30, 1000, allow_partial=True), html)
+            self.assertEqual(runner.call_count, 2)
+            with self.assertRaises(RuntimeError):
+                fetch_rendered(URL, None, None, 30, 1000)
+        wrong = html.replace(SHARE_ID, "11234567-89ab-cdef-0123-456789abcdef")
+        output = subprocess.CompletedProcess([], 0, wrong.encode(), b"")
+        with patch("export_shares._fetch_public_share_html", return_value=None), \
+             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
+             patch("export_shares.subprocess.run", return_value=output):
+            with self.assertRaises(RuntimeError):
+                fetch_rendered(URL, None, None, 30, 1000, allow_partial=True)
+
     def test_all_browser_attempts_empty_gives_clear_error(self):
         empty = subprocess.CompletedProcess([], 0, b"", b"")
         with patch("export_shares._fetch_public_share_html", return_value=None), \

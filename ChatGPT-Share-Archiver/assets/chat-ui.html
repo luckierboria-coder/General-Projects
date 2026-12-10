@@ -50,7 +50,7 @@
 <body>
   <div class="app">
     <header>
-      <h1>ChatGPT 聊天记录查看器</h1>
+      <h1>ChatGPT 聊天记录查看器 <small>v2.0.2</small></h1>
       <form class="address" id="load-form">
         <input id="share-url" type="url" inputmode="url" autocomplete="url" required placeholder="粘贴 /share/UUID 或 /s/cx_... 公开分享链接" aria-label="ChatGPT 分享链接">
         <button class="load" id="load-button" type="submit">打开聊天记录</button>
@@ -62,11 +62,12 @@
       <aside>
         <h2>聊天记录</h2>
         <div id="title" class="muted">尚未加载</div>
-        <button class="export" id="export-button" disabled>导出聊天记录为XML</button>
-        <div class="status" id="status" role="status">XML 会保存到本应用的聊天档案目录，也会由浏览器下载一份。</div>
+        <button class="export" id="export-button" disabled>导出聊天记录为 HTML</button>
+        <a id="json-download" hidden download>下载 JSON 备份</a>
+        <div class="status" id="status" role="status">HTML 和 JSON 将同时保存至聊天档案目录；浏览器下载 HTML。</div>
         <div class="fact">消息数<b id="count">—</b></div>
         <div class="fact">原始数据项数<b id="rendered-count">—</b></div>
-        <div class="note">支持 ChatGPT 普通分享链接与 Codex 共享快照；Codex 原始 JSON 完整保留在 XML 中。附件若只有引用信息，不能自动还原原文件。</div>
+        <div class="note">支持 ChatGPT 普通分享链接与 Codex 共享快照；完整源数据将保存在 JSON 备份中；如果只能获取页面可见内容，将明确标记为部分归档。附件若只有引用信息，不能自动还原原文件。</div>
       </aside>
     </div>
   </div>
@@ -80,7 +81,9 @@
     const exportButton = document.getElementById('export-button');
     const status = document.getElementById('status');
     const chat = document.getElementById('chat');
+    const jsonDownload = document.getElementById('json-download');
     let loadedId = null;
+    let partial = false;
 
     function setStatus(message, error = false) {
       status.textContent = message;
@@ -121,7 +124,12 @@
         role.textContent = (item.role === 'user' ? '用户' : 'ChatGPT') + ' · #' + item.index;
         const content = document.createElement('div');
         content.className = 'content';
-        content.textContent = item.text || (item.nontext_count ? '〔非文字内容〕' : '〔无文字内容〕');
+        if (!partial && item.html && item.text) {
+          // HTML is sanitized server-side by render_markdown.
+          content.innerHTML = item.html;
+        } else {
+          content.textContent = item.text || (item.nontext_count ? '〔非文字内容〕' : '〔无文字内容〕');
+        }
         bubble.append(role, content);
         for (const name of item.attachments) {
           const attachment = document.createElement('div');
@@ -141,6 +149,9 @@
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       loadedId = null;
+      partial = false;
+      jsonDownload.hidden = true;
+      jsonDownload.removeAttribute('href');
       chat.innerHTML = '<div class="empty"><strong>正在读取聊天记录…</strong>分享链接较长时需要稍候。</div>';
       document.getElementById('title').textContent = '正在加载';
       document.getElementById('count').textContent = '—';
@@ -152,9 +163,12 @@
       try {
         const result = await api('/api/load', {url: urlInput.value.trim()});
         loadedId = result.id;
+        partial = result.partial === true;
         render(result);
         exportButton.disabled = false;
-        setStatus(`已加载 ${result.message_count} 条可显示消息（${result.payload_node_count} 个原始数据项）。点击按钮可保存 XML。`);
+        setStatus(partial
+          ? `部分归档：仅提取页面可见的 ${result.message_count} 条消息，无法确认完整性或恢复原始 Markdown。可导出 HTML 和 JSON（部分数据）。`
+          : `已加载 ${result.message_count} 条可显示消息（${result.payload_node_count} 个原始数据项）。点击按钮可保存 HTML 和 JSON。`, partial);
       } catch (error) {
         setStatus(error.message, true);
       } finally {
@@ -166,16 +180,20 @@
       if (!loadedId) return;
       const project = projectInput.value.trim();
       if (!project) {
-        setStatus('请先填写项目名称，再导出 XML。', true);
+        setStatus('请先填写项目名称，再导出 HTML。', true);
         projectInput.focus();
         return;
       }
+      if (partial && !window.confirm('当前仅有页面可见消息，无法确认记录完整性。是否仍保存部分 HTML 和 JSON 归档？')) return;
       exportButton.disabled = true;
-      setStatus('正在保存 XML…');
+      jsonDownload.hidden = true;
+      setStatus('正在保存 HTML 和 JSON…');
       try {
         const result = await api('/api/export', {id: loadedId, project});
         localStorage.setItem('chatgpt-share-project', project);
-        setStatus('已保存至：' + result.saved_path);
+        setStatus((partial ? '部分归档已保存：' : 'HTML 已保存：') + result.saved_path + '\nJSON 备份：' + result.backup_path, partial);
+        jsonDownload.href = result.backup_download_url;
+        jsonDownload.hidden = false;
         const link = document.createElement('a');
         link.href = result.download_url;
         link.click();

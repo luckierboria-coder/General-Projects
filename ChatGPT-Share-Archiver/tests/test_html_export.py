@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from html_export import build_html, backup_json, render_markdown
 from ui_server import AppHandler
+from unittest.mock import patch
 
 
 def fixture():
@@ -80,6 +81,36 @@ class TestHtmlExport(unittest.TestCase):
             handler.export_chat({"id":"k","project":"工程/测试"})
             self.assertEqual(responses[-1][1]["saved_path"],str(p))
             self.assertEqual(len(list(Path(folder).glob("*.html"))),1)
+
+    def test_frontend_uses_html_and_json_not_xml(self):
+        ui = (Path(__file__).resolve().parents[1] / "assets" / "chat-ui.html").read_text("utf-8")
+        self.assertNotIn("XML", ui)
+        self.assertIn("导出聊天记录为 HTML", ui)
+        self.assertIn("backup_download_url", ui)
+        self.assertIn("result.partial === true", ui)
+        self.assertIn("window.confirm", ui)
+
+    def test_partial_gui_archive_marked_and_exported(self):
+        url = "https://chatgpt.com/share/01234567-89ab-cdef-0123-456789abcdef"
+        html = '<html><head><title>Test</title><link rel="canonical" href="' + url + '"></head><body><div data-message-author-role="user">Hello</div><div data-message-author-role="assistant">**literal** &lt;script&gt;</div></body></html>'
+        with tempfile.TemporaryDirectory() as folder:
+            handler = object.__new__(AppHandler)
+            handler.server = SimpleNamespace(archive_dir=Path(folder), lock=threading.Lock(), sessions={}, proxy=None, browser=None)
+            replies = []
+            handler.send_json = lambda status, value: replies.append((status, value))
+            with patch("ui_server.fetch_rendered", return_value=html):
+                handler.load_chat({"url": url})
+            result = replies[-1][1]
+            self.assertTrue(result["partial"])
+            self.assertEqual(result["message_count"], 2)
+            self.assertEqual(result["payload_node_count"], 0)
+            handler.export_chat({"id": result["id"], "project": "test"})
+            page = Path(replies[-1][1]["saved_path"]).read_text("utf-8")
+            self.assertIn("部分归档", page)
+            self.assertIn("**literal** &lt;script&gt;", page)
+            self.assertNotIn("<strong>literal</strong>", page)
+            backup = json.loads(Path(replies[-1][1]["backup_path"]).read_text("utf-8"))
+            self.assertFalse(backup["source_data"]["complete"])
 
     def test_inline_preview_sanitizes_links(self):
         safe = render_markdown("**bold** [bad](javascript:alert(1)) [good](https://example.com)")

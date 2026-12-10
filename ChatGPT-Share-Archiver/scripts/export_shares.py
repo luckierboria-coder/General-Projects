@@ -318,17 +318,19 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=Fal
                 except (RuntimeError, KeyError, IndexError, TypeError, ValueError):
                     diagnostics.append(
                         f"{mode}: HTML {len(result.stdout)} 字节，"
-                        f"React Router stream chunks={len(STREAM_CHUNK.findall(html))}，未找到完整对话"
+                        f"React Router stream chunks={sum(1 for _ in STREAM_CHUNK.finditer(html))}，未找到完整对话"
                     )
                     # Only retain a partial DOM for an explicitly requested CLI
                     # fallback, and only when it identifies the requested share.
                     if allow_partial:
                         parser = ShareParser()
                         parser.feed(html)
+                        visible = [m for m in parser.messages if m["text"] or m["images"]]
+                        diagnostics.append(f"{mode}: 可见消息 {len(visible)} 条，页面身份标记={'存在' if parser.canonical else '缺失'}")
                         try:
-                            if validated_url(parser.canonical)[1] == expected_id and parser.messages:
-                                if partial is None or len(parser.messages) > partial[0]:
-                                    partial = (len(parser.messages), html)
+                            if validated_url(parser.canonical)[1] == expected_id and visible:
+                                if partial is None or len(visible) > partial[0]:
+                                    partial = (len(visible), html)
                         except (ValueError, TypeError, AttributeError):
                             pass
                     continue
@@ -359,6 +361,8 @@ class ShareParser(HTMLParser):
             self.in_title = True
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonical = attrs.get("href", "")
+        if tag == "meta" and attrs.get("property") == "og:url" and not self.canonical:
+            self.canonical = attrs.get("content", "")
         if self.current is None:
             if tag == "div" and attrs.get("data-message-author-role") in {"user", "assistant"}:
                 self.current = {
@@ -414,8 +418,11 @@ class ShareParser(HTMLParser):
 def add_dom_conversation(root, url, share_id, html):
     parser = ShareParser()
     parser.feed(html)
+    parser.messages = [m for m in parser.messages if m["text"] or m["images"]]
     if not parser.messages:
         raise RuntimeError("share page rendered no user/assistant messages")
+    if not parser.canonical:
+        raise RuntimeError("页面缺少可验证的分享地址，拒绝部分归档")
     if parser.canonical:
         canonical, canonical_id = validated_url(parser.canonical)
         if canonical_id != share_id:
@@ -423,6 +430,7 @@ def add_dom_conversation(root, url, share_id, html):
     item = ET.SubElement(root, "conversation", {
         "share_id": share_id, "source_url": url,
         "title": parser.title.strip(), "message_count": str(len(parser.messages)),
+        "source": "rendered_dom", "rendered_message_count": str(len(parser.messages)),
     })
     unembedded = 0
     for index, message in enumerate(parser.messages, 1):
@@ -431,7 +439,7 @@ def add_dom_conversation(root, url, share_id, html):
         })
         if message["model"]:
             node.set("model", message["model"])
-        ET.SubElement(node, "text").text = message["text"]
+        ET.SubElement(node, "text", {"format": "plain"}).text = message["text"]
         if message["links"]:
             refs = ET.SubElement(node, "links")
             for href in dict.fromkeys(message["links"]):
@@ -451,7 +459,7 @@ def add_dom_conversation(root, url, share_id, html):
 
 
 STREAM_CHUNK = re.compile(
-    r'(?:(?:window|globalThis)\s*\.\s*)?__reactRouterContext\s*\.\s*streamController\s*\.\s*enqueue\s*\(\s*("(?:\\.|[^"\\])*")\s*\)',
+    r'\bstreamController\s*\.\s*enqueue\s*\(\s*("(?:\\.|[^"\\])*")\s*\)',
     re.DOTALL,
 )
 
@@ -504,7 +512,12 @@ def embedded_share_data(html):
     # multiple chunks; don't mistake incomplete chunks for missing content.
     for chunk in (["".join(chunks)] if len(chunks) > 1 else []) + chunks:
         try:
-            values = json.loads(chunk)
+            # Turbo-stream can carry additional newline-delimited records.
+            # Decode only the initial graph, and never evaluate page JavaScript.
+            values, end = json.JSONDecoder().raw_decode(chunk.lstrip())
+            rest = chunk.lstrip()[end:]
+            if rest.strip() and not rest.startswith(("\n", "\r\n")):
+                continue
             if not isinstance(values, list):
                 continue
             view = RefView(values)

@@ -132,6 +132,9 @@ def build_html(root):
         url = safe_url(conv.get("source_url"))
         if url: p.append('<p>分享地址：<a rel="noreferrer noopener" href="'+escape(url,quote=True)+'">'+escape(url)+"</a></p>")
         p.append("<p>保存时间（UTC）："+escape(root.get("retrieved_at_utc") or "")+"</p></div></header>")
+        partial = conv.get("status") == "partial_rendered_dom"
+        if partial:
+            p.append('<p class="warning">部分归档：仅提取分享页面可见消息，无法确认记录完整性或恢复原始 Markdown、时间戳及未公开数据。</p>')
         missing = conv.get("unembedded_attachment_count")
         if missing and missing!="0":
             p.append('<p class="warning">有 '+escape(missing)+" 项资源未包含可离线恢复的原文件；保留原始引用和相关元数据。</p>")
@@ -142,7 +145,8 @@ def build_html(root):
             extra = (" · "+escape(item.get("channel"))) if item.get("channel") else ""
             when = (" · "+escape(item.get("created_at_utc"))) if item.get("created_at_utc") else ""
             p.append('<div class="role">'+("你" if user else "ChatGPT")+" · #"+escape(item.get("index") or "")+extra+when+"</div>")
-            p.append('<div class="body">'+render_markdown(source)+"</div>")
+            body = '<div style="white-space:pre-wrap">'+escape(source)+'</div>' if partial else render_markdown(source)
+            p.append('<div class="body">'+body+"</div>")
             attachments = item.findall("./attachments/attachment")
             images = item.findall("./attachments/image")
             nontext = item.findall("nontext_part")
@@ -162,7 +166,8 @@ def build_html(root):
                     p.append('<li>非文本部分 #'+escape(x.get("index") or "")+
                              '：<details class="raw"><summary>查看原始内容</summary><pre>'+escape(x.text or "")+"</pre></details></li>")
                 p.append("</ul></section>")
-            p.append('<details class="raw"><summary>查看原始 Markdown</summary><pre>'+escape(source)+"</pre></details></div></article>")
+            label = "查看提取的可见文本" if partial else "查看原始 Markdown"
+            p.append('<details class="raw"><summary>'+label+'</summary><pre>'+escape(source)+"</pre></details></div></article>")
     for x in root.findall("failure"):
         p.append('<p class="warning">读取失败：'+escape(x.get("source_url") or "")+"："+escape(x.get("reason") or "")+"</p>")
     p.append("<footer>ChatGPT Share Archiver · 独立 HTML 文件无需联网加载脚本。公开分享中未提供的原附件无法自动补全；详见同名 JSON 备份。</footer>")
