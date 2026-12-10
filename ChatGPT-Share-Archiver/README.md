@@ -1,4 +1,4 @@
-# ChatGPT Share Archiver v2.0.2 — HTML 优先，高保真离线归档
+# ChatGPT Share Archiver v2.0.3 — HTML 优先，高保真离线归档
 
 本项目支持普通 ChatGPT 公开分享链接和 Codex 共享快照。**默认导出可双击离线打开的 HTML，而不是 XML**；同时将可获取的源数据保存为同名 JSON 文件。软件不属于 OpenAI 官方产品。
 
@@ -26,6 +26,8 @@ python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-012
 默认生成 HTML 与 JSON。若需要旧 XML 兼容格式，可使用 --format xml。使用 --format json 则仅保存 JSON 结构备份。
 
 ## 历史修复
+
+- v2.0.3：新增 Octane/Web Mobile 协议 2 的结构化会话读取；校验分享身份、完成状态、消息 ID、角色、顺序、用户计数与最后一条消息；支持虚拟化聊天记录。JSON 备份保留公开会话和 transcript，排除页面登录及会话环境；仍不执行页面脚本或恢复未公开附件。旧 React Router 和 Codex 分支保留。
 
 - v2.0.2：修正前端残留 XML 文案，增加 JSON 下载链接与版本显示；完整数据优先，缺失时允许身份匹配的页面可见消息作为部分归档，UI 和 HTML 明确警告，导出前确认，JSON 标记不完整。兼容 streamController 别名和换行记录。真实报错页面仍待验证。
 

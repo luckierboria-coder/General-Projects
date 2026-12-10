@@ -263,8 +263,7 @@ def _fetch_public_share_html(url, proxy, timeout):
         return None
     html = html_bytes.decode("utf-8-sig", errors="replace")
     try:
-        view, route, _, _ = embedded_share_data(html)
-        if view.scalar(route["sharedConversationId"]) == share_id:
+        if validate_share_html(html, share_id):
             return html
     except (RuntimeError, KeyError, IndexError, TypeError, ValueError):
         pass
@@ -310,15 +309,15 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=Fal
             if result.returncode == 0 and result.stdout.strip():
                 html = result.stdout.decode("utf-8", errors="replace")
                 try:
-                    view, route, _, _ = embedded_share_data(html)
-                    if view.scalar(route["sharedConversationId"]) != expected_id:
+                    if not validate_share_html(html, expected_id):
                         diagnostics.append(f"{mode}: HTML {len(result.stdout)} 字节，分享 ID 不匹配")
                         continue
                     return html
                 except (RuntimeError, KeyError, IndexError, TypeError, ValueError):
                     diagnostics.append(
                         f"{mode}: HTML {len(result.stdout)} 字节，"
-                        f"React Router stream chunks={sum(1 for _ in STREAM_CHUNK.finditer(html))}，未找到完整对话"
+                        f"React Router stream chunks={sum(1 for _ in STREAM_CHUNK.finditer(html))}，"
+                        f"新版 JSON 标记={'存在' if '__WEB_MOBILE_DATA__' in html else '缺失'}，未找到完整对话"
                     )
                     # Only retain a partial DOM for an explicitly requested CLI
                     # fallback, and only when it identifies the requested share.
@@ -544,6 +543,135 @@ def embedded_share_data(html):
     raise RuntimeError("complete conversation payload absent; page may be partial or the site format changed")
 
 
+
+class MobileShareParser(HTMLParser):
+    """Extract only the public transcript JSON, never execute page scripts."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.settled = None
+        self.scripts = {}
+        self.active = None
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "html":
+            self.settled = attrs.get("data-conversation-state-settled")
+        if tag == "script" and attrs.get("type") == "application/json":
+            key = attrs.get("id")
+            if key in ("__WEB_MOBILE_DATA__", "octane-conversation-transcript"):
+                if key in self.scripts:
+                    raise RuntimeError("duplicate mobile conversation JSON")
+                self.active = key
+                self.parts = []
+
+    def handle_data(self, data):
+        if self.active:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self.active:
+            self.scripts[self.active] = "".join(self.parts)
+            self.active = None
+
+
+def mobile_share_data(html, expected_id=None):
+    """Return the validated Octane conversation and transcript, or None for legacy HTML."""
+    if "__WEB_MOBILE_DATA__" not in html:
+        return None
+    parser = MobileShareParser()
+    parser.feed(html)
+    if "__WEB_MOBILE_DATA__" not in parser.scripts:
+        return None
+    try:
+        data = json.loads(parser.scripts["__WEB_MOBILE_DATA__"])
+        transcript = json.loads(parser.scripts["octane-conversation-transcript"])
+        conv = data["conversation"]
+        path = data["canonicalPath"]
+        url, share_id = validated_url("https://chatgpt.com" + path)
+        if is_codex_share(url) or (expected_id is not None and share_id != expected_id):
+            raise ValueError("share ID mismatch")
+        if parser.settled != "complete" or transcript.get("streaming") is not False:
+            raise ValueError("mobile document not settled")
+        if str(data["conversationSourceProtocol"]) != "2":
+            raise ValueError("unsupported mobile conversation protocol")
+        if conv["sharedSource"]["id"] != share_id or conv["sharedContent"]["canonicalPath"] != path:
+            raise ValueError("share identity mismatch")
+        msgs, rows = conv["messages"], transcript["rows"]
+        if not isinstance(msgs, list) or not msgs or not isinstance(rows, list) or len(msgs) != len(rows):
+            raise ValueError("missing transcript rows")
+        if not isinstance(conv["title"], str):
+            raise ValueError("invalid conversation title")
+        ids = set()
+        user_count = 0
+        for msg, row in zip(msgs, rows):
+            mid, role = msg["id"], msg["role"]
+            if not isinstance(mid, str) or not mid or mid in ids or role not in ("user", "assistant"):
+                raise ValueError("invalid or duplicate message")
+            if row["key"] != mid or row["frame"]["id"] != mid or row["frame"]["role"] != role:
+                raise ValueError("transcript order or identity mismatch")
+            if not isinstance(msg["content"], str):
+                raise ValueError("invalid message content")
+            if role == "assistant":
+                source = msg["source"]
+                if source["status"] != "complete" or source["messageId"] != mid or source["publicShareId"] != share_id:
+                    raise ValueError("assistant source not complete")
+            else:
+                user_count += 1
+            ids.add(mid)
+        if conv["userMessageCount"] != user_count or conv["sharedContent"]["lastMessageId"] != msgs[-1]["id"]:
+            raise ValueError("conversation count or last message mismatch")
+        return url, share_id, conv, transcript
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+        raise RuntimeError("新版分享页 JSON 未通过完整性检查：" + type(exc).__name__) from None
+
+
+def add_mobile_conversation(root, parsed):
+    url, share_id, conv, transcript = parsed
+    msgs = conv["messages"]
+    item = ET.SubElement(root, "conversation", {
+        "share_id": share_id, "source_url": url, "title": conv["title"],
+        "source": "octane_web_mobile", "status": "payload_text",
+        "payload_node_count": str(len(msgs)), "rendered_message_count": str(len(transcript["rows"])),
+        "message_count": str(len(msgs)),
+    })
+    missing = 0
+    for index, msg in enumerate(msgs, 1):
+        attrs = {"index": str(index), "id": msg["id"], "role": msg["role"]}
+        out = ET.SubElement(item, "message", attrs)
+        source = msg.get("source", {})
+        text = source.get("markdown") or msg["content"]
+        ET.SubElement(out, "text", {"format": "markdown"}).text = text
+        uploads = msg.get("maskedUploads", [])
+        if isinstance(uploads, list) and uploads:
+            group = ET.SubElement(out, "attachments")
+            for upload in uploads:
+                ET.SubElement(group, "attachment", {"name": upload if isinstance(upload, str) else "未公开附件", "embedded": "false"})
+                missing += 1
+    item.set("unembedded_attachment_count", str(missing))
+    return len(msgs), missing, len(msgs), len(transcript["rows"])
+
+
+def validate_share_html(html, expected_id):
+    mobile = mobile_share_data(html, expected_id)
+    if mobile is not None:
+        return True
+    view, route, _, _ = embedded_share_data(html)
+    return view.scalar(route["sharedConversationId"]) == expected_id
+
+
+def add_share_conversation(root, supplied_url, html):
+    expected_id = validated_url(supplied_url)[1] if supplied_url else None
+    mobile = mobile_share_data(html, expected_id)
+    if mobile is not None:
+        counts = add_mobile_conversation(root, mobile)
+        # Do not archive unrelated auth/session/analytics state or executable page scripts.
+        return counts, {"kind": "chatgpt_octane_web_mobile", "conversation": mobile[2], "transcript": mobile[3]}
+    counts = add_payload_conversation(root, supplied_url, html)
+    view, _, _, _ = embedded_share_data(html)
+    return counts, {"kind": "chatgpt_react_router_indexed", "values": view.values}
+
+
 def iso_time(value):
     if not isinstance(value, (int, float)) or not value:
         return None
@@ -691,9 +819,8 @@ def main():
                 continue
             html = fetch_rendered(url, browser, args.proxy, args.timeout, args.virtual_time, allow_partial=args.allow_dom_fallback) if url else file.read_text(encoding="utf-8")
             try:
-                count, missing, nodes, rendered = add_payload_conversation(root, url, html)
-                view, _, _, _ = embedded_share_data(html)
-                raw_sources.append({"url": url, "kind": "chatgpt_react_router_indexed", "data": view.values})
+                (count, missing, nodes, rendered), source_data = add_share_conversation(root, url, html)
+                raw_sources.append({"url": root.findall("conversation")[-1].get("source_url"), **source_data})
                 print(f"OK {url or file}: {count} messages from {nodes} payload nodes (DOM displayed {rendered}); {missing} unembedded attachments", file=sys.stderr)
             except RuntimeError:
                 if not args.allow_dom_fallback:

@@ -13,7 +13,7 @@ import threading
 from urllib.parse import parse_qs, quote, urlparse
 import xml.etree.ElementTree as ET
 
-from export_shares import (add_payload_conversation, add_dom_conversation, ShareParser, add_codex_conversation, fetch_codex_snapshot,
+from export_shares import (add_share_conversation, add_payload_conversation, add_dom_conversation, ShareParser, add_codex_conversation, fetch_codex_snapshot,
                            fetch_rendered, is_codex_share, validated_url, embedded_share_data)
 from html_export import build_html, backup_json, render_markdown
 
@@ -129,7 +129,7 @@ class AppHandler(BaseHTTPRequestHandler):
         else:
             html = fetch_rendered(url, self.server.browser, self.server.proxy, 100, 12000, allow_partial=True)
             try:
-                view, _, _, _ = embedded_share_data(html)
+                (count, missing, nodes, rendered), raw_source = add_share_conversation(root, url, html)
             except RuntimeError:
                 count, missing = add_dom_conversation(root, url, share_id, html)
                 nodes, rendered = 0, count
@@ -137,9 +137,6 @@ class AppHandler(BaseHTTPRequestHandler):
                 parser.feed(html)
                 raw_source = {"kind": "chatgpt_rendered_dom_partial", "complete": False,
                               "messages": [m for m in parser.messages if m["text"] or m["images"]]}
-            else:
-                count, missing, nodes, rendered = add_payload_conversation(root, url, html)
-                raw_source = {"kind": "chatgpt_react_router_indexed", "values": view.values}
         conv = root.find("conversation")
         key = secrets.token_urlsafe(24)
         messages = []

@@ -181,6 +181,8 @@ python scripts/export_shares.py --json-file sample.json --source-url https://cha
 
 ## 10. 当前限制与下一步工作
 
+**2026-12-10 v2.0.3 更新：** 真实样本确认 Octane/Web Mobile 协议 2；新增独立 JSON 解析器，优先处理完整 conversation.messages，交叉核对 transcript.rows、canonicalPath、sharedSource、最后消息与用户计数。不要使用虚拟化 DOM 推断完整记录。测试只使用合成 fixture；真实样本不入库。
+
 **2026-12-10 v2.0.2 更新：** 前端 HTML/JSON 文案、备份下载与版本标识修复；UI 支持身份校验后的部分 DOM 归档（明确警告、导出前确认、JSON complete=false）。不将部分归档视为完整原始数据。扩大 streamController 匹配并接受首个 JSON 图后的换行记录。离线测试与真实页面验证分开报告。
 
 **2026-12-10 v2.0.1 更新（以 README 和源码为准）：** v2.0 默认 HTML + JSON。直接 HTTPS 未命中完整 payload 时使用 Chrome/Edge 两种模式；每次非空 HTML 都要经过解析及分享 ID 校验，否则继续重试。仅 CLI 显式 `--allow-dom-fallback` 时保留匹配分享 ID 的部分 DOM。解析器遍历 share 路由并容忍 enqueue 空白、globalThis 写法。离线测试覆盖部分 HTML、错误 ID、缺失路由及流格式差异；真实在线失败样本仍待验证。
