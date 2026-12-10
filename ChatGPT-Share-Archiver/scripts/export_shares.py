@@ -852,7 +852,7 @@ def main():
             args.output.write_text(data, encoding="utf-8")
         else:
             if root.findall("conversation"):
-                args.output.write_text(build_html(root), encoding="utf-8")
+                args.output.write_text(build_html(root, raw_sources, embed_images=True, proxy=args.proxy), encoding="utf-8")
             else:
                 print("No conversations parsed; wrote failure details to JSON", file=sys.stderr)
             json_path.write_text(data, encoding="utf-8")

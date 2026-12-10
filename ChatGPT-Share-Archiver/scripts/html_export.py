@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 import bleach
 import markdown
 from latex2mathml.converter import convert as mathml_convert
+from rich_archive import rich_index, render_rich, embed_public_images, integrity_stats
 
 TAGS = ["p","br","hr","h1","h2","h3","h4","h5","h6","strong","b","em","i","del","s",
         "blockquote","pre","code","ol","ul","li","table","thead","tbody","tr","th","td",
@@ -39,10 +40,22 @@ def _protect_math(text):
         def substitute(match):
             raw = next(x for x in match.groups() if x is not None)
             block = match.group(1) is not None or match.group(2) is not None
+            # Escaped parentheses are also ordinary Markdown punctuation.
+            # Require mathematical syntax or a single symbolic variable.
+            if match.group(3) is not None and not re.search(r"[\\^_{}=+*/<>]|[α-ωΑ-Ω]", raw) and not re.fullmatch(r"[A-Za-z]", raw.strip()):
+                return match.group(0)
             token = "ARCHIVEMATHPLACEHOLDER"+str(len(placeholders)).zfill(6)+"END"
             placeholders[token] = _math_markup(raw, block)
             return token
-        output.append(MATH.sub(substitute,line))
+        # Do not interpret inline-code text as mathematics.
+        code = re.compile(r"(`+)(.*?)\1")
+        offset = 0
+        pieces = []
+        for span in code.finditer(line):
+            pieces.extend((MATH.sub(substitute, line[offset:span.start()]), span.group(0)))
+            offset = span.end()
+        pieces.append(MATH.sub(substitute, line[offset:]))
+        output.append("".join(pieces))
     return "".join(output),placeholders
 
 
@@ -102,6 +115,7 @@ header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:36p
 .body pre,.raw pre{background:#f6f8f6;border:1px solid var(--line);border-radius:10px;padding:13px 15px;max-width:100%;overflow-x:auto;white-space:pre;tab-size:4;font:13px/1.6 Consolas,monospace}
 .body code:not(pre code){background:#f0f3f0;border-radius:4px;padding:2px 5px;font:.93em Consolas,monospace}
 .body pre code{font:inherit;background:none;padding:0}.body img{max-width:100%;height:auto;border-radius:8px}
+.rich-images figure{margin:12px 0}.rich-images img{display:block;max-width:100%;max-height:480px;height:auto}.rich-images figcaption{overflow-wrap:anywhere}.extra a{overflow-wrap:anywhere}
 .body table{max-width:100%;display:block;overflow-x:auto;border-collapse:collapse;margin:1em 0;font-size:14px}
 .body th,.body td{border:1px solid var(--line);padding:8px 12px;text-align:left}.body th{background:#f5f7f5}
 .math-formula{overflow-x:auto}.extra{border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:#fbfcfb;margin-top:10px;color:var(--muted);font-size:13px}
@@ -116,7 +130,9 @@ footer{border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:va
 """
 
 
-def build_html(root):
+def build_html(root, raw_source=None, embed_images=False, proxy=None):
+    rich = rich_index(raw_source)
+    cache = embed_public_images(rich, proxy) if embed_images else {}
     convs = root.findall("conversation")
     if not convs: raise ValueError("没有可导出的聊天记录")
     title = convs[0].get("title") or "未命名聊天记录"
@@ -135,6 +151,10 @@ def build_html(root):
         partial = conv.get("status") == "partial_rendered_dom"
         if partial:
             p.append('<p class="warning">部分归档：仅提取分享页面可见消息，无法确认记录完整性或恢复原始 Markdown、时间戳及未公开数据。</p>')
+        message_rich = rich.get(conv.get("share_id"), {})
+        if message_rich:
+            stat = integrity_stats({conv.get("share_id"): message_rich}, cache)
+            p.append('<p class="warning">归档统计：正文 '+str(len(items))+' 条；结构化消息 '+str(stat["structured"])+' 条；链接 '+str(stat["links"])+' 项；引用 '+str(stat["citations"])+' 项；图片 '+str(stat["images"])+' 项（离线嵌入 '+str(stat["embedded"])+'）；公开思考摘要 '+str(stat["summaries"])+' 条；静态交互消息 '+str(stat["controls"])+' 条。部分展示数据仅在 JSON 中保留。</p>')
         missing = conv.get("unembedded_attachment_count")
         if missing and missing!="0":
             p.append('<p class="warning">有 '+escape(missing)+" 项资源未包含可离线恢复的原文件；保留原始引用和相关元数据。</p>")
@@ -147,6 +167,7 @@ def build_html(root):
             p.append('<div class="role">'+("你" if user else "ChatGPT")+" · #"+escape(item.get("index") or "")+extra+when+"</div>")
             body = '<div style="white-space:pre-wrap">'+escape(source)+'</div>' if partial else render_markdown(source)
             p.append('<div class="body">'+body+"</div>")
+            p.append(render_rich(message_rich.get(item.get("id")), cache))
             attachments = item.findall("./attachments/attachment")
             images = item.findall("./attachments/image")
             nontext = item.findall("nontext_part")

@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from export_shares import (add_share_conversation, add_payload_conversation, add_dom_conversation, ShareParser, add_codex_conversation, fetch_codex_snapshot,
                            fetch_rendered, is_codex_share, validated_url, embedded_share_data)
 from html_export import build_html, backup_json, render_markdown
+from rich_archive import rich_index, render_rich, integrity_stats
 
 
 def xml_archive():
@@ -140,6 +141,8 @@ class AppHandler(BaseHTTPRequestHandler):
         conv = root.find("conversation")
         key = secrets.token_urlsafe(24)
         messages = []
+        rich = rich_index(raw_source)
+        message_rich = rich.get(conv.get("share_id"), {})
         for message in conv.findall("message"):
             messages.append({
                 "index": int(message.get("index")),
@@ -147,7 +150,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 "channel": message.get("channel"),
                 "created_at_utc": message.get("created_at_utc"),
                 "text": message.findtext("text") or "",
-                "html": render_markdown(message.findtext("text") or ""),
+                "html": render_markdown(message.findtext("text") or "") + render_rich(message_rich.get(message.get("id"))),
                 "attachments": [attachment.get("name") or attachment.get("mime_type") or "文件" for attachment in message.findall("./attachments/attachment")],
                 "nontext_count": len(message.findall("nontext_part")),
             })
@@ -165,6 +168,7 @@ class AppHandler(BaseHTTPRequestHandler):
             "source_type": "codex" if is_codex_share(url) else "chatgpt",
             "partial": conv.get("status") == "partial_rendered_dom",
             "messages": messages,
+            "rich_stats": integrity_stats(rich),
         })
 
     def export_chat(self, data):
@@ -182,7 +186,8 @@ class AppHandler(BaseHTTPRequestHandler):
             conversation.set("project_name", str(data.get("project", "")).strip())
             stem = f"{project}-{title}"
             self.server.archive_dir.mkdir(parents=True, exist_ok=True)
-            html = build_html(root).encode("utf-8")
+            html = build_html(root, record.get("raw_source"), embed_images=True,
+                              proxy=getattr(self.server, "proxy", None)).encode("utf-8")
             backup = backup_json(root, record.get("raw_source")).encode("utf-8")
             for number in range(1, 10000):
                 suffix = "" if number == 1 else f"-{number}"

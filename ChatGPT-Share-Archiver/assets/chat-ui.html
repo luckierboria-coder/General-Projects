@@ -50,7 +50,7 @@
 <body>
   <div class="app">
     <header>
-      <h1>ChatGPT 聊天记录查看器 <small>v2.0.3</small></h1>
+      <h1>ChatGPT 聊天记录查看器 <small>v2.0.4</small></h1>
       <form class="address" id="load-form">
         <input id="share-url" type="url" inputmode="url" autocomplete="url" required placeholder="粘贴 /share/UUID 或 /s/cx_... 公开分享链接" aria-label="ChatGPT 分享链接">
         <button class="load" id="load-button" type="submit">打开聊天记录</button>
@@ -64,7 +64,7 @@
         <div id="title" class="muted">尚未加载</div>
         <button class="export" id="export-button" disabled>导出聊天记录为 HTML</button>
         <a id="json-download" hidden download>下载 JSON 备份</a>
-        <div class="status" id="status" role="status">HTML 和 JSON 将同时保存至聊天档案目录；浏览器下载 HTML。</div>
+        <div class="status" id="status" role="status">HTML 和 JSON 将同时保存至聊天档案目录；导出时尝试离线嵌入公开图片。</div>
         <div class="fact">消息数<b id="count">—</b></div>
         <div class="fact">原始数据项数<b id="rendered-count">—</b></div>
         <div class="note">支持 ChatGPT 普通分享链接与 Codex 共享快照；完整源数据将保存在 JSON 备份中；如果只能获取页面可见内容，将明确标记为部分归档。附件若只有引用信息，不能自动还原原文件。</div>
@@ -168,7 +168,7 @@
         exportButton.disabled = false;
         setStatus(partial
           ? `部分归档：仅提取页面可见的 ${result.message_count} 条消息，无法确认完整性或恢复原始 Markdown。可导出 HTML 和 JSON（部分数据）。`
-          : `已加载 ${result.message_count} 条可显示消息（${result.payload_node_count} 个原始数据项）。点击按钮可保存 HTML 和 JSON。`, partial);
+          : `已加载 ${result.message_count} 条可显示消息（${result.payload_node_count} 个原始数据项）。链接 ${result.rich_stats?.links || 0} 项，引用 ${result.rich_stats?.citations || 0} 项，图片 ${result.rich_stats?.images || 0} 项。点击按钮保存 HTML 和 JSON。`, partial);
       } catch (error) {
         setStatus(error.message, true);
       } finally {
