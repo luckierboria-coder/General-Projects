@@ -9,7 +9,7 @@
 | 项目 | ChatGPT Share Archiver（ChatGPT 聊天记录查看器） |
 | 仓库 | `luckierboria-coder/General-Projects` |
 | 子目录 | `ChatGPT-Share-Archiver/` |
-| 当前代码版本 | v2.1.0（JSON v3 自包含资源 + SHA-256 完整性报告） |
+| 当前代码版本 | v2.1.1（分享页诊断与本地 HTML 导入） |
 | 用途 | 本地查看**公开分享**的 ChatGPT 对话 / Codex 任务记录，并保存为可离线读取的 HTML 与自包含 JSON |
 | 实现 | Python 3 标准库、原生 HTML/CSS/JavaScript、Chrome/Edge（传统分享）、PyInstaller（Windows EXE） |
 | 用户界面 | `http://127.0.0.1:8791/`，只在回环地址开放 |
@@ -211,3 +211,6 @@ python scripts/export_shares.py --json-file sample.json --source-url https://cha
 5. 增加不会暴露隐私的错误分类、构建版本号和“程序实际路径”诊断输出。
 
 **修改后交付要求**：说明改动文件与原因；运行 `python -m unittest discover -s tests -v`；如修改打包相关文件，确认 GitHub Actions 成功；将“离线成功 / 云构建成功 / 在线验证成功”作为三个独立状态报告，并同步更新本文件。
+
+
+v2.1.1：新版标记但无完整会话时增加结构诊断及延长浏览器尝试；本地分享页 HTML/Chrome view-source 导入仍执行原身份、消息数及完整性校验。未知协议不能猜测或静默放宽。实际失败样本待取得。

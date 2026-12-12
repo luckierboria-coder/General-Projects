@@ -106,10 +106,16 @@ class AppHandler(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            limit = MAX_BACKUP_BYTES if self.path == "/api/import" else 8192
+            limit = MAX_BACKUP_BYTES if self.path in ("/api/import","/api/import-html") else 8192
             if size < 1 or size > limit:
                 raise ValueError("请求长度无效")
-            data = json.loads(self.rfile.read(size))
+            body = self.rfile.read(size)
+            if len(body) != size:
+                raise IncompleteRead(body, size-len(body))
+            if self.path == "/api/import-html":
+                self.import_html(body.decode("utf-8-sig"), self.headers.get("X-Share-Url",""))
+                return
+            data = json.loads(body)
             if not isinstance(data, dict):
                 raise ValueError("请求格式无效")
             if self.path == "/api/load":
@@ -146,6 +152,15 @@ class AppHandler(BaseHTTPRequestHandler):
                 raw_source = {"kind": "chatgpt_rendered_dom_partial", "complete": False,
                               "messages": [m for m in parser.messages if m["text"] or m["images"]]}
         self.present_chat(root, raw_source, imported=False)
+
+    def import_html(self, html, supplied_url=""):
+        root=xml_archive()
+        url=validated_url(supplied_url)[0] if supplied_url.strip() else None
+        try:
+            _, raw_source=add_share_conversation(root,url,html)
+        except RuntimeError as exc:
+            raise ValueError("本地 HTML 未包含可验证的完整公开会话："+str(exc)) from exc
+        self.present_chat(root,raw_source,imported=True)
 
     def import_chat(self, data):
         root, raw_source, cached = read_backup(data, include_resources=True)

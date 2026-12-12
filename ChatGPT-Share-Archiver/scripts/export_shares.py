@@ -308,7 +308,13 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=Fal
     partial = None
     # The simpler retry avoids --virtual-time-budget and changes the
     # headless switch, which can matter for certain Chrome/Edge versions.
-    for mode, settle in (("--headless=new", virtual_time), ("--headless", None)):
+    attempts = [("--headless=new", virtual_time), ("--headless", None)]
+    mobile_shell = False
+    for mode, settle in attempts:
+        if settle == "extended":
+            settle = max(30000, virtual_time)
+            if not mobile_shell:
+                continue
         # Chrome/Edge Crashpad can keep profile files locked after process
         # exit. Do not let cleanup of an ephemeral diagnostics file mask
         # the actual scrape result.
@@ -341,10 +347,13 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=Fal
                         continue
                     return html
                 except (RuntimeError, KeyError, IndexError, TypeError, ValueError):
+                    if "__WEB_MOBILE_DATA__" in html and not mobile_shell:
+                        mobile_shell = True
+                        attempts.append(("--headless=new", "extended"))
                     diagnostics.append(
                         f"{mode}: HTML {len(result.stdout)} 字节，"
                         f"React Router stream chunks={sum(1 for _ in STREAM_CHUNK.finditer(html))}，"
-                        f"新版 JSON 标记={'存在' if '__WEB_MOBILE_DATA__' in html else '缺失'}，未找到完整对话"
+                        f"新版页面诊断：{mobile_page_diagnostics(html)}"
                     )
                     # Only retain a partial DOM for an explicitly requested CLI
                     # fallback, and only when it identifies the requested share.
@@ -366,6 +375,7 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=Fal
     raise RuntimeError(
         "未能读取分享页：直接请求与 Chrome/Edge 均未获得完整对话数据。"
         "请确认分享链接可公开打开，并检查代理；若页面可打开，可能是网站数据格式变更。"
+        "如果普通浏览器可正常查看，请保存公开分享页 HTML，再使用「打开分享页 HTML」导入。"
         "浏览器诊断：" + "；".join(diagnostics)
     )
 
@@ -602,6 +612,74 @@ class MobileShareParser(HTMLParser):
             self.active = None
 
 
+def mobile_page_diagnostics(html):
+    """Only report structural metadata, never dump page contents or auth data."""
+    p = MobileShareParser()
+    try:
+        p.feed(html)
+    except (RuntimeError, ValueError):
+        return "JSON 标记重复或 HTML 解析失败"
+    if "__WEB_MOBILE_DATA__" not in p.scripts:
+        return "未找到实际 __WEB_MOBILE_DATA__ JSON 脚本"
+    parts = ["settled="+str(p.settled if p.settled in ("complete","pending","loading","error") else "缺失/未知")]
+    try:
+        data = json.loads(p.scripts["__WEB_MOBILE_DATA__"])
+    except (ValueError, TypeError):
+        return "主 JSON 无法解析"
+    if not isinstance(data, dict):
+        return "主 JSON 根节点不是对象"
+    conv = data.get("conversation")
+    parts.append("协议="+("2" if str(data.get("conversationSourceProtocol"))=="2" else "缺失/其他"))
+    parts.append("canonicalPath="+("存在" if isinstance(data.get("canonicalPath"),str) else "缺失"))
+    if isinstance(conv,dict):
+        msgs = conv.get("messages")
+        parts.append("消息数组="+(str(len(msgs)) if isinstance(msgs,list) else "缺失"))
+    else:
+        parts.append("conversation=缺失或空")
+    raw = p.scripts.get("octane-conversation-transcript")
+    if raw is None:
+        parts.append("transcript 脚本缺失")
+    else:
+        try:
+            tr=json.loads(raw)
+            if isinstance(tr,dict):
+                parts.append("streaming="+("false" if tr.get("streaming") is False else "true/未知"))
+                rows=tr.get("rows")
+                parts.append("transcript rows="+(str(len(rows)) if isinstance(rows,list) else "缺失"))
+            else:
+                parts.append("transcript 根节点无效")
+        except (ValueError,TypeError):
+            parts.append("transcript JSON 无法解析")
+    return "，".join(parts)
+
+class ViewSourceParser(HTMLParser):
+    """Recover Chrome/Edge view-source saved tables without executing scripts."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.active=False
+        self.lines=[]
+        self.chunks=[]
+    def handle_starttag(self,tag,attrs):
+        if tag=="td" and "line-content" in dict(attrs).get("class","").split():
+            self.active=True
+            self.chunks=[]
+    def handle_data(self,data):
+        if self.active: self.chunks.append(data)
+    def handle_endtag(self,tag):
+        if self.active and tag=="td":
+            self.lines.append("".join(self.chunks))
+            self.active=False
+
+def normalize_saved_share_html(html):
+    if "line-content" not in html or "view-source" not in html:
+        return html
+    parser=ViewSourceParser()
+    parser.feed(html)
+    candidate="\n".join(parser.lines)
+    if candidate and ("__WEB_MOBILE_DATA__" in candidate or "streamController" in candidate):
+        return candidate
+    return html
+
 def mobile_share_data(html, expected_id=None):
     """Return the validated Octane conversation and transcript, or None for legacy HTML."""
     if "__WEB_MOBILE_DATA__" not in html:
@@ -650,7 +728,12 @@ def mobile_share_data(html, expected_id=None):
             raise ValueError("conversation count or last message mismatch")
         return url, share_id, conv, transcript
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
-        raise RuntimeError("新版分享页 JSON 未通过完整性检查：" + type(exc).__name__) from None
+        reason = str(exc) if isinstance(exc,ValueError) and str(exc) in {
+            "share ID mismatch","mobile document not settled","unsupported mobile conversation protocol",
+            "share identity mismatch","missing transcript rows","invalid conversation title",
+            "invalid or duplicate message","transcript order or identity mismatch","invalid message content",
+            "assistant source not complete","conversation count or last message mismatch"} else type(exc).__name__
+        raise RuntimeError("新版分享页 JSON 未通过完整性检查："+reason+"；"+mobile_page_diagnostics(html)) from None
 
 
 def add_mobile_conversation(root, parsed):
@@ -688,6 +771,7 @@ def validate_share_html(html, expected_id):
 
 
 def add_share_conversation(root, supplied_url, html):
+    html = normalize_saved_share_html(html)
     expected_id = validated_url(supplied_url)[1] if supplied_url else None
     mobile = mobile_share_data(html, expected_id)
     if mobile is not None:

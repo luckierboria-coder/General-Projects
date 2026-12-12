@@ -1,4 +1,4 @@
-# ChatGPT Share Archiver v2.1.0 — HTML 优先，高保真离线归档
+# ChatGPT Share Archiver v2.1.1 — HTML 优先，高保真离线归档
 
 本项目支持普通 ChatGPT 公开分享链接和 Codex 共享快照。**默认导出可双击离线打开的 HTML，而不是 XML**；同时将可获取的源数据保存为同名 JSON 文件。软件不属于 OpenAI 官方产品。
 
@@ -33,6 +33,13 @@ python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-012
 - HTML 和 JSON 均包含完整性报告，区分缺失图片、原附件限制、未验证源和实际错误。SHA-256 检测损坏，不是身份认证签名。
 - 新增静态选项、控件值、表单、表格分组等支持；不执行脚本或推断未知动态状态。未知组件继续使用 Markdown/附属资料回退。
 - 图片上限单张 2 MiB、去重资源总量 12 MiB，JSON 导入上限 128 MiB。验证 Base64、长度、MIME 文件签名与 SHA-256，不宣称像素级解码或原图精度校验。
+
+## v2.1.1 分享页诊断与手动导入
+
+- 对新版空壳页面显示结构诊断（主 JSON、conversation、消息数、协议、settled、transcript、streaming），不输出会话正文或认证数据。
+- 常规两轮浏览器抓取失败且出现新版标记时，追加一次延长虚拟时间的抓取；不降低完整性或分享身份验证标准。
+- 新增「打开分享页 HTML」：普通浏览器中公开分享页加载完成后 Ctrl+S 保存 HTML（或保存 view-source HTML），可直接本地解析。仅接受可验证的完整公开分享页；旧归档 HTML 请使用相应 JSON 导入。
+- 尚无此次故障的实际页面样本，不能断言已适配未知新协议；若普通浏览器也无完整会话，诊断仍会失败。
 
 ## 历史修复
 
