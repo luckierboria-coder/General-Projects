@@ -45,3 +45,53 @@ P0：可复现 API 探针和行为观察 → P1：自建飞船安全部署/回�
 ## 许可
 
 沿用仓库根目录 LICENSE；仅新写源码及文字，未复制 Bethesda 或第三方 Mod 资产。
+
+---
+
+# Fleet Carrier Command (FCC)
+
+Independent flagship/escort system for Starfield, aiming for No Man's Sky Freighter-like fleet gameplay rather than all ships following the player.
+
+## Current status: P0 source probes / M0 design (unreleased)
+
+This branch contains only design, Papyrus source probes and manual acceptance plans. No Creation Kit compilation, .esm/.pex/SFSE DLL, or in-game validation of ship deployment, continuous Follow Package or autonomous piloting without a captain. Not an installable mod.
+
+Target: Starfield 1.16.244 + Shattered Space. User verified SFSE starts; this does not establish FCC DLL compatibility, and no DLL is included.
+
+## Mandatory features
+
+- Any actual player-owned Ship Builder ship may serve as flagship/escort; no fixed prefab or appearance clones.
+- One NPC/AI-controlled flagship plus 0..N escorts; player pilots a different independent ship.
+- All are different actually owned ships, not exceeding available owned count. No added four-ship limit; at least two distinct ships for personal ship and flagship.
+- Flagship is fleet root; escorts follow flagship, not player. Player may leave freely.
+- Each ship has at most one captain, an existing companion/crew member or ship AI when unspecified. Never invent, hide or substitute NPC captains; a companion cannot occupy two ships.
+- Preserve ship renaming, modifications, docking, sales and saves. Verify real identities/lifecycle first.
+- Never arbitrarily change Home Ship, consume ships, clone hulls or deploy experimental ships.
+
+## Engineering directory
+
+- Sources/Papyrus/FCC_P0_InventoryProbe.psc: read-only enumeration of owned ships and Home Ship.
+- Sources/Papyrus/FCC_P0_AIProbe.psc: explicitly authorized AI/one-shot path probe only for non-Home Ship, not formation system.
+- docs/M0_SPEC.md: target behavior, constraints, states and boundaries.
+- docs/P0_VALIDATION.md: staged manual validation and pass/fail criteria.
+- docs/API_EVIDENCE.md: checked APIs and unverified assumptions.
+- docs/IMPLEMENTATION_PLAN.md: P0 to M0 plan.
+- AGENTS.md: boundaries and operating requirements for successor agents.
+
+## Immediate validation
+
+1. Create experimental Start Game Enabled Quest in Creation Kit (suggested Editor ID FCC_P0_QST).
+2. Attach and compile both scripts, run only ProbeOwnedShips first and record Papyrus logs.
+3. Use a dedicated test save; at least three distinct owned ships, one Home Ship.
+4. For behavior-changing experiments explicitly set MutationsEnabled=True and verify the test ships are deployed/loaded in the same visible space scene; follow docs/P0_VALIDATION.md.
+5. Record each result. Compilation does not prove functionality; PathToReference is not continuous Follow Package.
+
+Local Creation Kit and game script sources are needed for installable ESM/PEX. Do not commit Bethesda assets, third-party mod binaries, cracks, saves, personal paths or logs.
+
+## Development priorities
+
+P0 reproducible API probes/behavior observations → P1 safe deployment/recovery → P2 continuous flagship following → P3 multiple fleet members, single-captain constraints/save restoration → M0 installable/testable base fleet. Interstellar autonomous travel, cargo and complete fleet UI belong to later versions in this source plan.
+
+## License
+
+Repository root LICENSE applies; only newly written source and text, no copied Bethesda or third-party assets.
