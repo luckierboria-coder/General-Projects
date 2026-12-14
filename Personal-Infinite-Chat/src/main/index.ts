@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openDatabase, getSchemaVersion, type PicDatabase } from "./database.js";
+import { openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 let database: PicDatabase | undefined;
@@ -37,6 +37,7 @@ function createWindow(): void {
 app.whenReady().then(() => {
   const databasePath = join(app.getPath("userData"), "pic.sqlite");
   database = openDatabase(databasePath);
+  getOrCreateDefaultProfile(database);
 
   ipcMain.handle("pic:get-status", () => ({
     ready: Boolean(database),
