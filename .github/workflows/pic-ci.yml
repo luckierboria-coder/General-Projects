@@ -37,7 +37,7 @@ jobs:
       - name: Bootstrap pinned Sign in with ChatGPT DevKit
         run: npm run bootstrap:siwc
 
-      - name: Install dependencies and generate lockfile
+      - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
       - name: TypeScript type check
