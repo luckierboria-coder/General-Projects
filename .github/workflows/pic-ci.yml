@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: pic-ci-${{ github.ref }}
@@ -38,7 +38,7 @@ jobs:
         run: npm run bootstrap:siwc
 
       - name: Install dependencies and generate lockfile
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: TypeScript type check
         run: npm run typecheck
@@ -54,28 +54,6 @@ jobs:
 
       - name: Package Windows application directory
         run: npm run package:win
-
-      - name: Commit generated lockfile
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/pic-m0-foundation'
-        shell: pwsh
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if (git diff --cached --quiet) {
-            Write-Host "package-lock.json is unchanged"
-          } else {
-            git commit -m "PIC: pin dependency graph [skip ci]"
-            git push origin "HEAD:${{ github.ref_name }}"
-          }
-
-      - name: Upload generated package lock
-        uses: actions/upload-artifact@v4
-        with:
-          name: pic-package-lock
-          path: Personal-Infinite-Chat/package-lock.json
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
