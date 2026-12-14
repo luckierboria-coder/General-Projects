@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { TEST_PROMPT, type AccountState, type ApiKeyState, type ModelChoice, type Result } from "../../shared/api.js";
+import { TEST_PROMPT, type AccountState, type ApiKeyState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
 
 const errors: Record<string,string> = {
   storage_encryption_unavailable: "Windows 安全存储不可用 / Windows secure storage unavailable.",
@@ -32,6 +32,15 @@ export default function App(): React.JSX.Element {
   const [apiNotice,setApiNotice] = useState("");
   const [apiOutput,setApiOutput] = useState("");
   const [apiCompleted,setApiCompleted] = useState(false);
+  const [view,setView] = useState<"chat"|"settings">("chat");
+  const [providers,setProviders] = useState<ProviderOption[]>([]);
+  const [selectedProviderId,setSelectedProviderId] = useState("");
+  const [conversations,setConversations] = useState<ConversationSummary[]>([]);
+  const [activeConversation,setActiveConversation] = useState<ConversationDetail|null>(null);
+  const [chatBusy,setChatBusy] = useState(false);
+  const [chatNotice,setChatNotice] = useState("");
+  const [chatSearch,setChatSearch] = useState("");
+  const [searchResults,setSearchResults] = useState<ConversationSearchHit[]>([]);
   const active = useRef(false);
   const selected = state?.profiles.find(p => p.id === state.profileId);
   const authorized = state?.status === "connected" && state.sharing;
@@ -79,25 +88,104 @@ export default function App(): React.JSX.Element {
     setModels([]); setModel(""); setOutput(""); setCompleted(false);
     void execute(name, action, updateState);
   }
+  async function refreshWorkspace() {
+    setChatBusy(true);setChatNotice("");
+    try {
+      const plan=await window.pic.accounts();
+      if(plan.ok)updateState(plan.value);else showError(plan.code);
+      const api=await window.pic.apiKeyAccounts();
+      if(api.ok)updateApiState(api.value);else showApiError(api.code);
+      const [providerResult,conversationResult]=await Promise.all([
+        window.pic.listProviders(),window.pic.listConversations()
+      ]);
+      if(providerResult.ok) {
+        setProviders(providerResult.value);
+        const connected=providerResult.value.filter(p=>p.status==="connected");
+        if(!connected.some(p=>p.id===selectedProviderId))setSelectedProviderId(connected[0]?.id??"");
+      } else setChatNotice("无法加载账号 / Failed to load providers: "+providerResult.code);
+      if(conversationResult.ok)setConversations(conversationResult.value);
+      else setChatNotice("无法加载聊天 / Failed to load conversations: "+conversationResult.code);
+    } catch { setChatNotice("本地聊天数据读取失败 / Failed to load local chat data."); }
+    finally { setChatBusy(false); }
+  }
+  async function createChat() {
+    setChatBusy(true);setChatNotice("");
+    try {
+      const providerResult=await window.pic.listProviders();
+      if(!providerResult.ok){setChatNotice(providerResult.code);return;}
+      setProviders(providerResult.value);
+      const connected=providerResult.value.filter(p=>p.status==="connected");
+      const provider=connected.find(p=>p.id===selectedProviderId)??connected[0];
+      if(!provider){setChatNotice("请先在连接设置中连接 ChatGPT 或添加 API Key。 / Connect ChatGPT or add an API key in Settings first.");return;}
+      setSelectedProviderId(provider.id);
+      const result=await window.pic.createConversation(provider.id,null);
+      if(!result.ok){setChatNotice(result.code);return;}
+      setActiveConversation(result.value);
+      const list=await window.pic.listConversations();
+      if(list.ok)setConversations(list.value);
+      setSearchResults([]);
+    } catch {setChatNotice("创建聊天失败 / Failed to create conversation.");}
+    finally {setChatBusy(false);}
+  }
+  async function openChat(id:string) {
+    setChatBusy(true);setChatNotice("");
+    try {
+      const result=await window.pic.openConversation(id);
+      if(result.ok)setActiveConversation(result.value);else setChatNotice(result.code);
+    } catch {setChatNotice("读取聊天失败 / Failed to open conversation.");}
+    finally {setChatBusy(false);}
+  }
+  async function renameChat() {
+    if(!activeConversation)return;
+    const title=window.prompt("输入新的聊天名称 / Enter a new chat title",activeConversation.conversation.title);
+    if(title===null)return;
+    const result=await window.pic.renameConversation(activeConversation.conversation.id,title);
+    if(!result.ok){setChatNotice(result.code);return;}
+    setActiveConversation({...activeConversation,conversation:result.value});
+    const list=await window.pic.listConversations();if(list.ok)setConversations(list.value);
+  }
+  async function archiveChat() {
+    if(!activeConversation)return;
+    if(!window.confirm("归档此聊天？原始消息会保留。 / Archive this chat? Original messages will be retained."))return;
+    const result=await window.pic.archiveConversation(activeConversation.conversation.id);
+    if(!result.ok){setChatNotice(result.code);return;}
+    setActiveConversation(null);
+    const list=await window.pic.listConversations();if(list.ok)setConversations(list.value);
+  }
+  async function searchChats() {
+    if(!chatSearch.trim()){setSearchResults([]);return;}
+    const result=await window.pic.searchConversations(chatSearch,30);
+    if(result.ok)setSearchResults(result.value);else setChatNotice(result.code);
+  }
   useEffect(() => {
     const off = window.pic.onDelta(delta => setOutput(old => old + delta));
     const offApi = window.pic.onApiKeyDelta(delta => setApiOutput(old => old + delta));
     // No automatic model calls, sign-in, or background inference.
-    void execute("load", () => window.pic.accounts(), updateState);
-    void executeApi("load",()=>window.pic.apiKeyAccounts(),updateApiState);
+    void refreshWorkspace();
     return () => { off(); offApi(); };
   }, []);
   return <main className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">∞</div><div><div className="brand-name">PIC</div><div className="brand-caption">PERSONAL INFINITE CHAT</div></div></div>
-      <button className="new-chat" disabled>＋ New chat / 新对话 (M0.2)</button>
-      <div className="sidebar-section-label">M0.1 · CONNECTION LAB</div>
-      <div className="empty-list">本地账号授权与模型连接测试<br/>Local account and model verification</div>
+      <button className="new-chat" disabled={chatBusy || !providers.some(p=>p.status==="connected")} onClick={()=>void createChat()}>＋ New chat / 新对话</button>
+      <div className="sidebar-section-label">CONVERSATIONS / 聊天</div>
+      <div className="conversation-list">
+        {conversations.map(c=><button key={c.id} className={"conversation-item"+(activeConversation?.conversation.id===c.id?" selected":"")} onClick={()=>void openChat(c.id)} disabled={chatBusy}>
+          <strong>{c.title}</strong><small>{c.lastMessage || c.providerLabel || "No messages yet / 尚无消息"}</small>
+        </button>)}
+        {!conversations.length && <div className="empty-list">暂无聊天。创建新对话开始。<br/>No conversations yet. Create one to begin.</div>}
+      </div>
       <div className="sidebar-footer"><div className="profile-avatar">A</div><div className="profile-label"><strong>Local profile</strong><span>Private on this device</span></div></div>
     </aside>
     <section className="main-panel">
-      <header className="topbar"><div className="breadcrumb">Settings / 设置 · M0.1</div><div className="connection-state"><i className={authorized ? "status-dot ready":"status-dot"}/>{state?.status ?? "Initializing"}</div></header>
-      <div className="lab">
+      <header className="topbar">
+        <div className="view-tabs">
+          <button className={view==="chat"?"active":""} onClick={()=>{setView("chat");void refreshWorkspace();}}>Chats / 聊天</button>
+          <button className={view==="settings"?"active":""} onClick={()=>setView("settings")}>Connections / 连接设置</button>
+        </div>
+        <div className="connection-state"><i className={authorized ? "status-dot ready":"status-dot"}/>{state?.status ?? "Initializing"}</div>
+      </header>
+      {view==="settings" ? <div className="lab">
         <h2>Use your ChatGPT plan / 使用 ChatGPT 订阅</h2>
         <p>仅用于本应用中的授权请求。订阅资格和使用限额仍适用；不共享账号、不自动换号、不自动付费。<br/>Eligible in-app requests use your plan or credits. Existing limits apply. No account sharing, automatic account rotation or paid fallback.</p>
         <details><summary>隐私说明 / Privacy notice</summary><p>PIC 在本设备保存连接档案；OAuth 凭证由 Windows DPAPI 加密。账号基础信息由官方授权流程提供，测试请求仅发送下方固定文本给 OpenAI。不读取网页聊天历史，不上传本地数据库，不运行后台推理。断开可撤销当前连接；在 ChatGPT 设置中管理授权和用量。</p><p>Connection profiles stay on this device; OAuth credentials are protected by Windows DPAPI. OpenAI authorization provides account metadata. The test sends only the fixed prompt below to OpenAI. No web history access, database uploads or background inference. Disconnect the selected connection or manage authorization and usage in ChatGPT settings.</p></details>
@@ -192,7 +280,55 @@ export default function App(): React.JSX.Element {
           {apiNotice && <p role="alert" className="error-text">{apiNotice}</p>}
         </section>
 
-      </div>
+
+      </div> : <div className="chat-workspace">
+        <div className="chat-toolbar">
+          <div>
+            <strong>{activeConversation?.conversation.title ?? "Personal workspace / 个人工作区"}</strong>
+            <small>{activeConversation?.conversation.providerLabel ?? "Choose an account for a new conversation / 为新对话选择账号"}</small>
+          </div>
+          <div className="row">
+            <select disabled={chatBusy || !providers.length} value={selectedProviderId} onChange={e=>setSelectedProviderId(e.target.value)}>
+              <option value="">选择账号 / Select account</option>
+              {providers.map(p=><option key={p.id} value={p.id} disabled={p.status!=="connected"}>{p.label} · {p.provider} · {p.status}</option>)}
+            </select>
+            {activeConversation && <button disabled={chatBusy} onClick={()=>void renameChat()}>Rename</button>}
+            {activeConversation && <button disabled={chatBusy} onClick={()=>void archiveChat()}>Archive</button>}
+            <button disabled={chatBusy} onClick={()=>void refreshWorkspace()}>Refresh</button>
+          </div>
+        </div>
+        <div className="chat-search">
+          <input value={chatSearch} placeholder="Search all saved messages / 搜索全部历史消息" onChange={e=>setChatSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void searchChats();}} />
+          <button disabled={chatBusy} onClick={()=>void searchChats()}>Search</button>
+          {searchResults.length>0 && <button onClick={()=>setSearchResults([])}>Clear</button>}
+        </div>
+        {searchResults.length>0 && <div className="search-results">
+          {searchResults.map(hit=><button key={hit.id} onClick={()=>{setSearchResults([]);void openChat(hit.conversationId);}}>
+            <strong>{hit.conversationTitle}</strong><small>{hit.content.slice(0,180)}</small>
+          </button>)}
+        </div>}
+        {activeConversation ? <>
+          <div className="chat-message-list">
+            {activeConversation.messages.map(message=><article key={message.id} className={"chat-message "+message.role}>
+              <div className="message-role">{message.role} · {message.status}</div>
+              <div className="message-content">{message.content || (message.status==="streaming"?"Generating…":"")}</div>
+            </article>)}
+            {!activeConversation.messages.length && <div className="chat-empty">对话已创建，完整聊天发送将在下一阶段接入。<br/>Conversation created. Message sending will be wired in the next stage.</div>}
+          </div>
+          <div className="chat-composer">
+            <textarea disabled placeholder="消息发送与流式生成将在 M0.2b 接入 / Message sending and streaming arrive in M0.2b." />
+            <button disabled>Send / 发送</button>
+          </div>
+        </> : <div className="chat-empty">
+          <div className="welcome-symbol">∞</div>
+          <h2>Persistent conversations / 持久化聊天</h2>
+          <p>聊天记录保存在本机 SQLite 数据库。创建多个独立会话；归档不会删除原始消息。<br/>Conversations are stored in the local SQLite database. Create independent sessions; archiving never deletes raw messages.</p>
+          <button disabled={chatBusy || !providers.some(p=>p.status==="connected")} onClick={()=>void createChat()}>＋ New conversation / 新建对话</button>
+          {!providers.some(p=>p.status==="connected") && <p>先到 Connections 设置连接 ChatGPT 或添加 API Key。<br/>Connect ChatGPT or add an API key in Connections first.</p>}
+        </div>}
+        {chatBusy && <p className="chat-status">Working / 处理中…</p>}
+        {chatNotice && <p className="chat-error" role="alert">{chatNotice}</p>}
+      </div>}
     </section>
   </main>;
 }

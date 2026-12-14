@@ -52,14 +52,15 @@ async function syncPlanAccounts(result:Result<AccountState>):Promise<Result<Acco
           throw Object.assign(new Error("provider_account_conflict"),{code:"provider_account_conflict"});
         const now=new Date().toISOString();
         const metadata=JSON.stringify({sharing:profile.sharing,identityLabel:profile.identityLabel});
+        const providerStatus=profile.status==="connected"?"connected":profile.status==="reauth_required"?"reauth_required":"disconnected";
         if(existing) {
           database!.prepare("UPDATE provider_accounts SET label=?,provider_subject=?,status=?,metadata_json=?,updated_at=? WHERE id=?")
-            .run(profile.label,profile.id,profile.status,metadata,now,profile.id);
+            .run(profile.label,profile.id,providerStatus,metadata,now,profile.id);
         } else {
           database!.prepare(`INSERT INTO provider_accounts(
             id,local_profile_id,provider,label,provider_subject,status,metadata_json,created_at,updated_at
           ) VALUES(?,'local-default','chatgpt-plan',?,?,?,?,?,?)`)
-            .run(profile.id,profile.label,profile.id,profile.status,metadata,now,now);
+            .run(profile.id,profile.label,profile.id,providerStatus,metadata,now,now);
         }
       }
     });
@@ -81,7 +82,8 @@ function createWindow(): BrowserWindow {
     backgroundColor: "#101114",
     webPreferences: {
       preload: join(currentDirectory, "../preload/index.cjs"),
-      contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true
+      contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
+      devTools: !app.isPackaged && !smoke
     }
   });
   window = win;
