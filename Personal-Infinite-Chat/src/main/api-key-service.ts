@@ -40,13 +40,17 @@ export class ApiKeyService {
   private catalog: { accountId: string; models: string[] } | null = null;
   private busy = false;
   private abort: AbortController | null = null;
+  private readonly vault: ApiKeyVault;
+  private readonly db: PicDatabase;
+  private readonly localProfileId: string;
+  private readonly makeClient: ClientFactory;
 
-  constructor(
-    private readonly vault: ApiKeyVault,
-    private readonly db: PicDatabase,
-    private readonly localProfileId: string,
-    private readonly makeClient: ClientFactory = key => new OpenAI({ apiKey: key, maxRetries: 0, timeout: 60_000 }) as unknown as ApiClient
-  ) {}
+  constructor(vault: ApiKeyVault, db: PicDatabase, localProfileId: string, makeClient?: ClientFactory) {
+    this.vault = vault;
+    this.db = db;
+    this.localProfileId = localProfileId;
+    this.makeClient = makeClient ?? (key => new OpenAI({ apiKey: key, maxRetries: 0, timeout: 60_000 }) as unknown as ApiClient);
+  }
 
   private async run<T>(action: (signal: AbortSignal) => Promise<T>): Promise<Result<T>> {
     if (this.busy) return {ok:false,code:"api_connection_busy"};

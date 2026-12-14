@@ -32,7 +32,12 @@ export function validateApiKey(label: unknown, key: unknown): {label:string; key
 }
 
 export class ApiKeyVault {
-  constructor(private readonly filename: string, private readonly encryption: CredentialEncryption) {}
+  private readonly filename: string;
+  private readonly encryption: CredentialEncryption;
+  constructor(filename: string, encryption: CredentialEncryption) {
+    this.filename = filename;
+    this.encryption = encryption;
+  }
 
   private async available(): Promise<void> {
     let ok = false;
