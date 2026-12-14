@@ -1,6 +1,10 @@
 # AGENTS.md — General-Projects 仓库级导航
 
-> 供 Codex、Claude Code、GitHub Copilot、其他 AI Agent 和自动化编程工具快速定位项目使用。语言：中文优先，代码标识保持原样。
+
+**统一准则（必读）/ Mandatory central policy:** [PROJECT-MANAGEMENT.md](https://github.com/luckierboria-coder/General-Projects/blob/main/PROJECT-MANAGEMENT.md)（以 main 最新版本为准 / use the latest version on main）。所有自有管理文档必须完整中英双语 / All first-party management documents must be fully bilingual in Chinese and English.
+
+
+> 供 Codex、Claude Code、GitHub Copilot、其他 AI Agent 和自动化编程工具快速定位项目使用。语言：管理文档必须中英双语，代码标识保持原样。
 
 ## 仓库定位
 
@@ -34,3 +38,37 @@
 ## 新项目模板
 
 新增 `<Project-Name>/AGENTS.md` 时，建议至少包含：项目目标与范围、当前状态、模块/入口索引、关键数据流与数据格式、运行与测试命令、CI/发布方式、外部依赖及网络约束、已知限制、常见问题与排查、隐私要求、变更记录和后续待办。项目文档要基于真实代码，不要臆测功能已实现。
+
+---
+
+# AGENTS.md — General-Projects repository guide
+
+> Quick navigation for Codex, Claude Code, GitHub Copilot, other AI agents and automated programming tools. Management documents must be bilingual; retain code identifiers unchanged.
+
+## Repository purpose
+A collection of independent general-purpose software projects, not a shared runtime or monolithic application. Do not assume one root-level build/test command. Select the appropriate workflow within the target project.
+
+## Current projects
+| Directory | Description | Read first |
+| --- | --- | --- |
+| [FleetCarrierCommand/](FleetCarrierCommand/) | Starfield fleet flagship mod, P0 probes and M0 design | [AGENTS.md](FleetCarrierCommand/AGENTS.md) |
+| [ChatGPT-Share-Archiver/](ChatGPT-Share-Archiver/) | Local reading and XML archiving of public ChatGPT legacy shares and Codex snapshots | [AGENTS.md](ChatGPT-Share-Archiver/AGENTS.md) |
+
+User-facing documentation is in each project's README.md. Update the table and root README when adding a project.
+
+## Agent onboarding
+1. Identify the target project; read its AGENTS.md and README.md.
+2. Inspect source and tests on the current branch and check for stale documentation. Source and actual test results take precedence over documentation.
+3. Restrict changes to the relevant project and, only when necessary, its workflow under .github/workflows/.
+4. Run project tests. Distinguish offline tests, GitHub Actions builds, and live end-to-end verification.
+5. Update AGENTS.md / README.md with changes, verification instructions and new limitations.
+
+## Common constraints
+- **Data safety:** Never commit raw chat XML/JSON archives, chat_archives/, cookies, credentials, proxy credentials, chat content, logs, private material or sensitive local paths. Public snapshots may still contain personal information; use de-identified test fixtures.
+- **Compatibility and integrity:** Preserve existing features; account for legacy archives when changing storage formats. Never silently overwrite user files.
+- **Build strategy:** Prefer existing project GitHub Actions and environments; avoid unrelated infrastructure or modifications to other projects.
+- **Change discipline:** Diagnose first, minimize changes, add regression tests and provide reproducible build information.
+- **License:** The root LICENSE applies unless a subproject explicitly states otherwise.
+
+## New project template
+A new <Project-Name>/AGENTS.md should cover purpose and scope, current status, module and entry-point index, key data flows and formats, run/test commands, CI and release process, external dependencies and network constraints, known limitations, troubleshooting, privacy, changes and next tasks. Base documentation on actual code; never speculate that a feature has been implemented.
