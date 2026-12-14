@@ -1,6 +1,5 @@
 import OpenAI from "openai";
 import type { PicDatabase } from "./database.js";
-import { createProviderAccount } from "./database.js";
 import { ApiKeyVault, validateApiKey, type ApiKeyAccount } from "./api-key-vault.js";
 import type { ModelChoice, Result, ApiKeyState } from "../shared/api.js";
 
@@ -75,10 +74,11 @@ export class ApiKeyService {
         this.db.prepare("UPDATE provider_accounts SET label=?,status='connected',metadata_json=?,updated_at=? WHERE id=?")
           .run(item.label, JSON.stringify({lastFour:item.lastFour}), new Date().toISOString(), item.id);
       } else {
-        createProviderAccount(this.db, {
-          id:item.id, localProfileId:this.localProfileId, provider:"openai-api", label:item.label,
-          status:"connected", metadata:{lastFour:item.lastFour}
-        });
+        const now = new Date().toISOString();
+        this.db.prepare(`INSERT INTO provider_accounts(
+          id,local_profile_id,provider,label,provider_subject,status,metadata_json,created_at,updated_at
+        ) VALUES(?,?,'openai-api',?,NULL,'connected',?,?,?)`)
+          .run(item.id,this.localProfileId,item.label,JSON.stringify({lastFour:item.lastFour}),now,now);
       }
     }
     if (this.activeId && !ids.has(this.activeId)) { this.activeId = null; this.catalog = null; }
@@ -107,10 +107,11 @@ export class ApiKeyService {
         const existing = this.db.prepare("SELECT id,local_profile_id,provider FROM provider_accounts WHERE id=?").get(account.id) as
           {id:string;local_profile_id:string;provider:string}|undefined;
         if (existing) fail("api_account_metadata_conflict");
-        createProviderAccount(this.db, {
-          id:account.id,localProfileId:this.localProfileId,provider:"openai-api",
-          label:account.label,status:"connected",metadata:{lastFour:account.lastFour}
-        });
+        const now = new Date().toISOString();
+        this.db.prepare(`INSERT INTO provider_accounts(
+          id,local_profile_id,provider,label,provider_subject,status,metadata_json,created_at,updated_at
+        ) VALUES(?,?,'openai-api',?,NULL,'connected',?,?,?)`)
+          .run(account.id,this.localProfileId,account.label,JSON.stringify({lastFour:account.lastFour}),now,now);
       } catch (error) {
         await this.vault.remove(account.id);
         throw error;
