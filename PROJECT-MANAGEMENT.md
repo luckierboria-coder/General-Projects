@@ -1,6 +1,6 @@
 # 项目管理规范（跨仓库统一入口）
 
-版本：1.2 · 2026-12-14
+版本：1.3 · 2026-12-14
 适用：本账号下所有个人软件、游戏、工程研究及私有项目。本文是通用管理规范的唯一维护源；各仓库根 AGENTS.md 引用本文，子项目只补充专属规则。用户最新明确指令优先；不覆盖已冻结的专业需求、许可证或私有仓库保密规则。
 
 ## 1. 仓库归属
@@ -68,18 +68,20 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 
 - 本轮整理的公开覆盖与待办见 [BILINGUAL-DOCS.md](BILINGUAL-DOCS.md)；私有仓库自行维护私有清单。
 
-## 9. 共用逆向工程与反编译环境（REA）
+## 9. 强制统一逆向工程与反编译入口（REA）
 
-- 所有公开及私有项目涉及逆向工程、反编译、程序集/二进制分析时，均可优先复用已建立的 [REA 共用环境](https://github.com/luckierboria-coder/Private-Project/tree/main/REA)（需具备私有仓库授权）；无需为每个项目重复搭建。若无访问权限、环境不可用或任务不受支持，报告具体限制并选择适当的已授权工具，不擅自复制私有环境或扩大权限。
-- 执行前读取 REA/AGENTS.md、README.md、PROGRESS.md，并核对最新 CI 与实际工具可用性。根据目标选择 REA + ILSpy（.NET）、REA + Ghidra（原生二进制）或 REA 支持的其他分析工具。区分 CLI、CI 和真实 MCP 客户端能力；不把配置存在等同于验证通过。
-- 仅分析有权研究的目标；记录来源、版本、SHA-256、工具版本、证据及限制。反编译结果不是原始源码或运行事实。受限第三方二进制、反编译源码及详细研究成果仅存放经授权的私有研究范围，不进入公开仓库；不得访问无关公司资料。公开项目只提交具有公开权利的原创代码与可公开说明。
+- **强制适用范围：** 本账号下全部现有及未来公开/私有项目。凡任务涉及反编译、逆向工程、已发布二进制/程序集/字节码/打包程序分析、静态代码重建，或必须依据已发布产物确认实现的工作，必须先通过 [REA 共用环境](https://github.com/luckierboria-coder/Private-Project/tree/main/REA)。不再按游戏/软件项目区分，不为单个项目重复搭建平行反编译环境。
+- **REA 是统一入口与编排层：** 按文件类型使用 REA 内置能力及其已配置 Provider（例如 .NET 的 REA + ILSpy、原生代码的 REA + Ghidra）。不允许未经批准直接绕过 REA 使用独立反编译工具。若格式不支持、Provider 缺失或宿主不兼容，先记录 capability_unavailable、错误和依赖缺口，评估将 Provider 纳入 REA；只有用户明确批准后才可采用例外方案，并保留例外原因及证据。
+- **每次接手前必须读取：** REA/AGENTS.md、README.md、PROGRESS.md、VALIDATION-MATRIX.md，以及官方 reverse-engineer-anything Skill（当前 Agent 已安装时）。核对最新 CI、实际工具列表、工具 Schema、Provider/宿主可用性；不能把配置存在、doctor ready、工具可列出或 CI MCP 握手等同于目标格式已成功反编译。
+- **普通源码阅读例外：** 若用户提供的是完整源码仓库，且问题可由现有源码直接回答，不需要反编译已发布产物，则直接检索源码，不必调用 REA。若源码与二进制行为/版本差异有关，则仍走 REA。
+- **验证与证据：** 对每个目标记录来源/授权、版本、SHA-256、文件类型、REA 与 Provider 版本、宿主平台、实际调用、Evidence、覆盖范围、限制及未知项。区分元数据、字节码/IL、反编译重建、静态推断和真实运行事实。未经明确授权不得执行目标程序；不绕过许可、DRM、反作弊或访问控制。
+- **结果与保密：** 受限第三方二进制、反编译源码和详细研究成果仅存于经授权的私有研究范围，不进入公开仓库；不得访问无关公司资料。公开仓库只提交有权公开的原创代码与文档。不能用合成夹具验收替代用户具体目标的项目级验证。
+- **完整验收口径：** 依 [REA 能力验证矩阵](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/VALIDATION-MATRIX.md) 区分 PASS、PARTIAL、NOT TESTED、UNAVAILABLE、FAIL。285 个工具可见不代表全部逐项通过；核心文件族至少有可重复实测，外部 Provider、macOS/ARM、真实 Agent Host 等缺口必须明示。
 
 
----
 
-# Project Management Standard (Cross-Repository Canonical Entry)
 
-Version: 1.2 · 2026-12-14
+Version: 1.3 · 2026-12-14
 Scope: all personal software, games, engineering research and private projects under this account. This document is the single maintenance source for common management rules; each root AGENTS.md links here, while subprojects add only project-specific rules. The user's latest explicit instructions take precedence; this standard does not override frozen technical requirements, licenses or private-repository confidentiality rules.
 
 ## 1. Repository ownership
@@ -146,8 +148,12 @@ For each task, locate the category and sole authoritative path, then read projec
 - Check bilingual status during discovery and handoff. Bilingual completeness is an acceptance criterion for new or modified management documents. Explicitly mark incomplete translation; do not present summaries or language headings as completed bilingual documents.
 - See [BILINGUAL-DOCS.md](BILINGUAL-DOCS.md) for public translation coverage and outstanding work; maintain private registers within their respective private repositories.
 
-## 9. Shared reverse-engineering and decompilation environment (REA)
+## 9. Mandatory unified reverse-engineering and decompilation entry (REA)
 
-- All public and private projects involving reverse engineering, decompilation, assembly or binary analysis may preferentially reuse the established [shared REA environment](https://github.com/luckierboria-coder/Private-Project/tree/main/REA) (authorized private repository access required); do not duplicate setup for each project. If access, runtime readiness or task coverage is unavailable, report the limitation and select an appropriate authorized tool without copying private infrastructure or expanding permissions arbitrarily.
-- Before execution read REA/AGENTS.md, README.md and PROGRESS.md, and check latest CI and actual tool availability. Select REA + ILSpy (.NET), REA + Ghidra (native binaries), or another supported analysis tool appropriate to the target. Distinguish CLI, CI and live MCP client capabilities; configuration presence is not verified readiness.
-- Analyze only authorized targets. Record provenance, version, SHA-256, tool versions, evidence and limitations. Decompilation is neither original source nor runtime fact. Keep restricted third-party binaries, decompiled source and detailed research outputs within authorized private research scope, not public repositories; do not access unrelated company materials. Public projects contain only original code and documentation authorized for publication.
+- **Mandatory scope:** All existing and future public/private projects under this account. Any task involving decompilation, reverse engineering, shipped binaries/assemblies/bytecode/packaged-application analysis, static code reconstruction, or implementation research that depends on shipped artifacts must first route through the [shared REA environment](https://github.com/luckierboria-coder/Private-Project/tree/main/REA). This applies across games and software; do not build parallel per-project decompilation environments.
+- **REA is the unified entry and orchestration layer:** Select REA built-in capabilities and configured providers by target format (for example REA + ILSpy for .NET, REA + Ghidra for native code). Do not bypass REA with standalone decompilers without approval. If a format is unsupported, a provider is missing or the host is incompatible, record capability_unavailable, the error and dependency gap, then assess integrating the provider into REA. An exception requires explicit user approval and a recorded rationale/evidence.
+- **Required handoff reading:** Before each task read REA/AGENTS.md, README.md, PROGRESS.md, VALIDATION-MATRIX.md and the official reverse-engineer-anything Skill (when installed in the current agent). Check latest CI, actual tool list and schemas, provider/host availability. Configuration presence, doctor readiness, tool enumeration or a CI MCP handshake does not prove successful decompilation of the target format.
+- **Ordinary source-reading exception:** If the user supplies a complete source repository and the question can be answered directly from source without decompiling a shipped artifact, inspect source normally without invoking REA. If source-vs-binary behavior or version differences matter, route through REA.
+- **Validation and evidence:** For every target record provenance/authorization, version, SHA-256, file type, REA/provider versions, host platform, actual invocation, Evidence, coverage, limitations and unknowns. Distinguish metadata, bytecode/IL, reconstructed decompilation, static inference and runtime facts. Never execute a target without explicit authorization; do not bypass licensing, DRM, anti-cheat or access controls.
+- **Outputs and confidentiality:** Keep restricted third-party binaries, decompiled source and detailed research results only in authorized private research scope, never public repositories; do not inspect unrelated company materials. Public repositories may contain only original code and documentation authorized for publication. Synthetic-fixture acceptance never replaces project-level validation of a user's actual target.
+- **Full acceptance criteria:** Use the [REA capability validation matrix](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/VALIDATION-MATRIX.md) to distinguish PASS, PARTIAL, NOT TESTED, UNAVAILABLE and FAIL. Visibility of 285 tools does not mean every tool passed individually; core file families need reproducible execution tests, and gaps in optional providers, macOS/ARM and real Agent Hosts must be explicit.
