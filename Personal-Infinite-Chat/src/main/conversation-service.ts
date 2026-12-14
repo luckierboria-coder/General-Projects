@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { PicDatabase, MessageRole, MessageStatus, ProviderAccount } from "./database.js";
+import type { PicDatabase, MessageRole, MessageStatus } from "./database.js";
 
 export interface ProviderOption {
   id:string; provider:"chatgpt-plan"|"openai-api"; label:string;
