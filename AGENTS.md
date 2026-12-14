@@ -26,6 +26,8 @@
 - 私有资料不进入公开仓库。未经明确分发授权的第三方反编译资料与游戏资产只能在合法的受限环境内保存。
 - 任何跨仓库迁移先核对活动分支、历史、许可证、工作流、发布与外部引用；完成目标校验后才决定源路径退役，不强推或删除历史。
 
+- [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand)：只存在于上述开发分支，不在 main；归入游戏类，迁移前继续在原分支，不新建重复项目。
+
 项目用户文档在各自的 `README.md`。如仓库后续添加项目，更新上述表格及根目录 `README.md`。
 
 ## Agent 入门顺序
