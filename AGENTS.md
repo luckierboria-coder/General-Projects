@@ -10,8 +10,17 @@
 
 | 项目目录 | 项目简介 | 优先阅读 |
 | --- | --- | --- |
-| [`ChatGPT-Share-Archiver/`](ChatGPT-Share-Archiver/) | 公开 ChatGPT 传统分享页和 Codex `/s/cx_...` 快照的本地阅读、XML 归档工具 | [`ChatGPT-Share-Archiver/AGENTS.md`](ChatGPT-Share-Archiver/AGENTS.md) |
-| [`Starfield-Transmog-Framework/`](Starfield-Transmog-Framework/) | Starfield 原生 Skin/OMOD 幻化系统分析与兼容扩展工程 | [`Starfield-Transmog-Framework/AGENTS.md`](Starfield-Transmog-Framework/AGENTS.md) |
+| [`ChatGPT-Share-Archiver/`](ChatGPT-Share-Archiver/) | 公开 ChatGPT 与 Codex 分享页的 HTML/JSON 离线归档工具（兼容旧 XML） | [`ChatGPT-Share-Archiver/AGENTS.md`](ChatGPT-Share-Archiver/AGENTS.md) |
+| [`m3u8-finder/`](m3u8-finder/) | 经授权的 HLS 资源发现及下载 GUI | [`m3u8-finder/AGENTS.md`](m3u8-finder/AGENTS.md) |
+| [`Starfield-Transmog-Framework/`](Starfield-Transmog-Framework/) | **游戏类，暂留原路径，待迁移** | [`Starfield-Transmog-Framework/AGENTS.md`](Starfield-Transmog-Framework/AGENTS.md) |
+
+## 分类与跨仓库入口
+
+- 本仓库是通用项目主入口，新游戏 Mod 不在此新增。
+- 独立通用工程：[SpeakerAgent](https://github.com/luckierboria-coder/speaker-agent)，保持现有构建和发布边界。
+- 游戏项目：[Rimworld-Project](https://github.com/luckierboria-coder/Rimworld-Project)。Starfield 幻化项目暂保留现有物理位置与 CI，直到完成迁移核验；不得创建重复源码。
+- 私有资料不进入公开仓库。未经明确分发授权的第三方反编译资料与游戏资产只能在合法的受限环境内保存。
+- 任何跨仓库迁移先核对活动分支、历史、许可证、工作流、发布与外部引用；完成目标校验后才决定源路径退役，不强推或删除历史。
 
 项目用户文档在各自的 `README.md`。如仓库后续添加项目，更新上述表格及根目录 `README.md`。
 
