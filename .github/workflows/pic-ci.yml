@@ -1,0 +1,72 @@
+name: Personal Infinite Chat - Windows CI
+
+on:
+  push:
+    branches: [main, feature/pic-m0-foundation]
+    paths:
+      - "Personal-Infinite-Chat/**"
+      - ".github/workflows/pic-ci.yml"
+  pull_request:
+    paths:
+      - "Personal-Infinite-Chat/**"
+      - ".github/workflows/pic-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pic-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Personal-Infinite-Chat
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.23.0
+
+      - name: Bootstrap pinned Sign in with ChatGPT DevKit
+        run: npm run bootstrap:siwc
+
+      - name: Install dependencies and generate lockfile
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: Database regression tests
+        run: npm test
+
+      - name: Build desktop application
+        run: npm run build
+
+      - name: Rebuild native SQLite module for Electron
+        run: npm run rebuild:native
+
+      - name: Package Windows application directory
+        run: npm run package:win
+
+      - name: Upload generated package lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: pic-package-lock
+          path: Personal-Infinite-Chat/package-lock.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-infinite-chat-windows-unpacked
+          path: Personal-Infinite-Chat/release/win-unpacked/
+          if-no-files-found: error
+          retention-days: 14
