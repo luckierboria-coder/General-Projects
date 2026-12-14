@@ -51,3 +51,16 @@ h1 em { color: #aaa5f1; font-style: normal; }
   .milestones { gap: 8px; }
   .milestones > div { padding: 12px; }
 }
+
+.lab { max-width: 950px; width: calc(100% - 64px); margin: 24px auto; padding: 0 0 40px; font-size: 14px; line-height: 1.6; }
+.lab h2 { font-size: 24px; margin: 0 0 12px; }
+.lab h3 { font-size: 16px; margin: 22px 0 10px; }
+.lab p, .lab small { color: #b5b6c0; }
+.lab details { padding: 10px 14px; border: 1px solid #393a44; border-radius: 8px; }
+.lab .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.lab button,.lab select { padding: 8px 12px; border: 1px solid #505164; border-radius: 7px; background: #252632; color: #eee; }
+.lab button:disabled,.lab select:disabled { opacity: .45; }
+.lab button:not(:disabled) { cursor:pointer; }
+.lab .consent { display: flex; gap: 8px; margin: 12px 0; align-items:center; }
+.lab .response { background:#18191e; border:1px solid #34353e; padding:16px; min-height:65px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.lab .notice { background:#282643; border:1px solid #7772bb; padding:15px; border-radius:8px; }

@@ -55,6 +55,15 @@ jobs:
       - name: Package Windows application directory
         run: npm run package:win
 
+      - name: Packaged Windows smoke test (no network inference)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem release/win-unpacked -Filter "*.exe" | Where-Object Name -eq "Personal Infinite Chat.exe" | Select-Object -First 1
+          if (!$exe) { throw "Packaged app executable missing" }
+          $proc = Start-Process -FilePath $exe.FullName -ArgumentList "--pic-smoke-test" -PassThru
+          if (!$proc.WaitForExit(60000)) { Stop-Process -Id $proc.Id -Force; throw "Smoke test timed out" }
+          if ($proc.ExitCode -ne 0) { throw "Smoke test failed: $($proc.ExitCode)" }
+
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:

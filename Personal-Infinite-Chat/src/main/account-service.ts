@@ -1,0 +1,120 @@
+import type { ChatGPTClient, LoginProfile, SessionState } from "@siwc/local";
+import { TEST_PROMPT, type AccountState, type ModelChoice, type Result } from "../shared/api.ts";
+
+function publicProfile(profile: LoginProfile) {
+  return {
+    id: profile.id, label: profile.label, status: profile.status, sharing: profile.sharing,
+    pending: profile.pending === true, requiresNewRegistration: profile.requiresNewRegistration === true
+  };
+}
+
+// Only known error codes cross IPC. Raw errors may contain submitted data.
+const knownCodes = new Set([
+  "storage_encryption_unavailable", "storage_decryption_failed", "storage_encrypted_invalid",
+  "storage_provider_mismatch", "storage_encryption_failed", "storage_too_large", "invalid_config",
+  "sign_in_required", "sharing_not_enabled", "connection_busy", "connection_changed",
+  "profile_not_found", "registration_upgrade_required", "cancelled", "sign_in_failed",
+  "invalid_token", "invalid_grant", "account_mismatch", "refresh_not_ready",
+  "subscription_sharing_usage_limit_exceeded", "subscription_sharing_usage_unavailable",
+  "model_not_found", "network_error", "stream_interrupted", "response_incomplete",
+  "response_too_large", "invalid_stream", "api_error", "invalid_request",
+  "model_not_available", "account_changed", "invalid_argument"
+]);
+export function failure(error: unknown): Result<never> {
+  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+  return { ok: false, code: typeof code === "string" && knownCodes.has(code) ? code : "operation_failed" };
+}
+function reject(code: string): never { throw { code }; }
+function validId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-zA-Z0-9._:-]{1,200}$/.test(value);
+}
+export class AccountService {
+  private busy: "sign-in" | "change" | "models" | "response" | null = null;
+  private abort: AbortController | null = null;
+  private catalog: { profileId: string; models: ModelChoice[] } | null = null;
+  constructor(private readonly client: ChatGPTClient) {}
+  private async run<T>(kind: NonNullable<AccountService["busy"]>, action: () => Promise<T>): Promise<Result<T>> {
+    if (this.busy) return { ok: false, code: "connection_busy" };
+    this.busy = kind;
+    try { return { ok: true, value: await action() }; }
+    catch (error) { return failure(error); }
+    finally { this.busy = null; this.abort = null; }
+  }
+  private async snapshot(): Promise<AccountState> {
+    const session: SessionState = await this.client.getSession();
+    const profiles = await this.client.listProfiles();
+    return { status: session.status, sharing: session.sharing,
+      profileId: session.profileId ?? null, profiles: profiles.map(publicProfile) };
+  }
+  async accounts(): Promise<Result<AccountState>> {
+    return this.run("change", () => this.snapshot());
+  }
+  signIn(mode: unknown, id?: unknown): Promise<Result<AccountState>> {
+    return this.run("sign-in", async () => {
+      if (mode !== "new" && mode !== "selected") reject("invalid_argument");
+      this.catalog = null;
+      if (mode === "new") {
+        if (id !== undefined) reject("invalid_argument");
+        await this.client.signIn({ newProfile: true });
+      } else {
+        if (!validId(id)) reject("invalid_argument");
+        const profiles = await this.client.listProfiles();
+        if (!profiles.some(p => p.id === id)) reject("profile_not_found");
+        await this.client.signIn({ profileId: id, reconsent: true });
+      }
+      return this.snapshot();
+    });
+  }
+  cancelSignIn(): Result<void> {
+    if (this.busy === "sign-in") this.client.cancelSignIn();
+    return { ok: true, value: undefined };
+  }
+  select(id: unknown): Promise<Result<AccountState>> {
+    return this.run("change", async () => {
+      if (!validId(id)) reject("invalid_argument");
+      this.catalog = null;
+      await this.client.selectProfile(id);
+      return this.snapshot();
+    });
+  }
+  disconnect(): Promise<Result<AccountState>> {
+    return this.run("change", async () => {
+      this.catalog = null;
+      await this.client.disconnect();
+      return this.snapshot();
+    });
+  }
+  models(): Promise<Result<ModelChoice[]>> {
+    return this.run("models", async () => {
+      this.catalog = null;
+      const state = await this.client.getSession();
+      if (state.status !== "connected" || !state.profileId) reject("sign_in_required");
+      if (!state.sharing) reject("sharing_not_enabled");
+      const list = await this.client.listModels();
+      const after = await this.client.getSession();
+      if (after.profileId !== state.profileId || after.status !== "connected" || !after.sharing) reject("account_changed");
+      const models = list.map(m => ({ slug: m.slug, displayName: m.displayName }));
+      this.catalog = { profileId: state.profileId, models };
+      return models;
+    });
+  }
+  testResponse(profileId: unknown, model: unknown, onDelta: (delta: string) => void): Promise<Result<{text: string}>> {
+    return this.run("response", async () => {
+      if (!validId(profileId) || typeof model !== "string") reject("invalid_argument");
+      const state = await this.client.getSession();
+      if (state.status !== "connected" || !state.sharing || state.profileId !== profileId) reject("account_changed");
+      if (this.catalog?.profileId !== profileId || !this.catalog.models.some(m => m.slug === model)) reject("model_not_available");
+      const controller = new AbortController();
+      this.abort = controller;
+      const result = await this.client.streamResponse({ model, input: TEST_PROMPT, signal: controller.signal,
+        onDelta: delta => { if (!controller.signal.aborted) onDelta(delta); } });
+      if (controller.signal.aborted) reject("cancelled");
+      return { text: result.text };
+    });
+  }
+  cancelResponse(): Result<void> {
+    this.abort?.abort();
+    return { ok: true, value: undefined };
+  }
+  close(): void { this.cancelSignIn(); this.cancelResponse(); }
+}
