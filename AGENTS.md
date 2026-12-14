@@ -14,6 +14,7 @@
 
 | 项目目录 | 项目简介 | 优先阅读 |
 | --- | --- | --- |
+| [Personal-Infinite-Chat/](Personal-Infinite-Chat/) | 本地优先持久化聊天与记忆；M0 规划 | [AGENTS.md](Personal-Infinite-Chat/AGENTS.md) |
 | [`ChatGPT-Share-Archiver/`](ChatGPT-Share-Archiver/) | 公开 ChatGPT 与 Codex 分享页的 HTML/JSON 离线归档工具（兼容旧 XML） | [`ChatGPT-Share-Archiver/AGENTS.md`](ChatGPT-Share-Archiver/AGENTS.md) |
 | [`m3u8-finder/`](m3u8-finder/) | 经授权的 HLS 资源发现及下载 GUI | [`m3u8-finder/AGENTS.md`](m3u8-finder/AGENTS.md) |
 | [`Starfield-Transmog-Framework/`](Starfield-Transmog-Framework/) | **游戏类，暂留原路径，待迁移** | [`Starfield-Transmog-Framework/AGENTS.md`](Starfield-Transmog-Framework/AGENTS.md) |
@@ -75,6 +76,7 @@ This repository is a collection of independent general software projects, not a 
 
 | Directory | Purpose | Read first |
 | --- | --- | --- |
+| [Personal-Infinite-Chat/](Personal-Infinite-Chat/) | Local-first persistent chat and memory; M0 planning | [AGENTS.md](Personal-Infinite-Chat/AGENTS.md) |
 | [ChatGPT-Share-Archiver/](ChatGPT-Share-Archiver/) | Offline HTML/JSON archiving of public ChatGPT/Codex shares, with legacy XML support | [AGENTS.md](ChatGPT-Share-Archiver/AGENTS.md) |
 | [m3u8-finder/](m3u8-finder/) | Authorized HLS discovery and download GUI | [AGENTS.md](m3u8-finder/AGENTS.md) |
 | [Starfield-Transmog-Framework/](Starfield-Transmog-Framework/) | Game category, retained at current path pending migration | [AGENTS.md](Starfield-Transmog-Framework/AGENTS.md) |
