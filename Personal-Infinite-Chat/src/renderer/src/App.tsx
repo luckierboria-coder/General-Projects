@@ -72,7 +72,7 @@ export default function App(): React.JSX.Element {
         <h3>连接档案 / Connections</h3>
         <select disabled={!!busy} value={state?.profileId ?? ""} onChange={e=>change("select",()=>window.pic.selectAccount(e.target.value))}>
           <option value="" disabled>选择账号 / Select connection</option>
-          {state?.profiles.filter(p=>!p.pending).map(p=><option key={p.id} value={p.id}>{p.label} · {p.status}</option>)}
+          {state?.profiles.filter(p=>!p.pending).map(p=><option key={p.id} value={p.id}>{p.label}{p.identityLabel ? " · " + p.identityLabel : ""} · {p.status}</option>)}
         </select>
         <div className="row">
           {state?.profiles.filter(p=>p.pending).map(p=><button key={p.id} disabled={!!busy || !consent} onClick={()=>change("sign-in",()=>window.pic.signIn("selected",p.id))}>继续 / Resume {p.label}</button>)}

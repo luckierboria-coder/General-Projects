@@ -3,7 +3,7 @@ import { TEST_PROMPT, type AccountState, type ModelChoice, type Result } from ".
 
 function publicProfile(profile: LoginProfile) {
   return {
-    id: profile.id, label: profile.label, status: profile.status, sharing: profile.sharing,
+    id: profile.id, label: profile.label, identityLabel: profile.identity?.email ?? profile.identity?.name ?? "", status: profile.status, sharing: profile.sharing,
     pending: profile.pending === true, requiresNewRegistration: profile.requiresNewRegistration === true
   };
 }
@@ -53,20 +53,23 @@ export class AccountService {
     return this.run("sign-in", async () => {
       if (mode !== "new" && mode !== "selected") reject("invalid_argument");
       this.catalog = null;
+      const controller = new AbortController();
+      this.abort = controller;
       if (mode === "new") {
         if (id !== undefined) reject("invalid_argument");
-        await this.client.signIn({ newProfile: true });
+        await this.client.signIn({ newProfile: true, signal: controller.signal });
       } else {
         if (!validId(id)) reject("invalid_argument");
         const profiles = await this.client.listProfiles();
         if (!profiles.some(p => p.id === id)) reject("profile_not_found");
-        await this.client.signIn({ profileId: id, reconsent: true });
+        if (controller.signal.aborted) reject("cancelled");
+        await this.client.signIn({ profileId: id, reconsent: true, signal: controller.signal });
       }
       return this.snapshot();
     });
   }
   cancelSignIn(): Result<void> {
-    if (this.busy === "sign-in") this.client.cancelSignIn();
+    if (this.busy === "sign-in") { this.abort?.abort(); this.client.cancelSignIn(); }
     return { ok: true, value: undefined };
   }
   select(id: unknown): Promise<Result<AccountState>> {
@@ -101,11 +104,12 @@ export class AccountService {
   testResponse(profileId: unknown, model: unknown, onDelta: (delta: string) => void): Promise<Result<{text: string}>> {
     return this.run("response", async () => {
       if (!validId(profileId) || typeof model !== "string") reject("invalid_argument");
+      const controller = new AbortController();
+      this.abort = controller;
       const state = await this.client.getSession();
       if (state.status !== "connected" || !state.sharing || state.profileId !== profileId) reject("account_changed");
       if (this.catalog?.profileId !== profileId || !this.catalog.models.some(m => m.slug === model)) reject("model_not_available");
-      const controller = new AbortController();
-      this.abort = controller;
+      if (controller.signal.aborted) reject("cancelled");
       const result = await this.client.streamResponse({ model, input: TEST_PROMPT, signal: controller.signal,
         onDelta: delta => { if (!controller.signal.aborted) onDelta(delta); } });
       if (controller.signal.aborted) reject("cancelled");
@@ -113,7 +117,7 @@ export class AccountService {
     });
   }
   cancelResponse(): Result<void> {
-    this.abort?.abort();
+    if (this.busy === "response") this.abort?.abort();
     return { ok: true, value: undefined };
   }
   close(): void { this.cancelSignIn(); this.cancelResponse(); }

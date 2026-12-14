@@ -3,6 +3,6 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   main: { build: { rollupOptions: { external: ["better-sqlite3", "@siwc/local"] } } },
-  preload: {},
+  preload: { build: { rollupOptions: { output: { format: "cjs", entryFileNames: "index.cjs", inlineDynamicImports: true } } } },
   renderer: { plugins: [react()] }
 });

@@ -37,7 +37,7 @@ function createWindow(): BrowserWindow {
     title: "Personal Infinite Chat", show: !smoke, autoHideMenuBar: true,
     backgroundColor: "#101114",
     webPreferences: {
-      preload: join(currentDirectory, "../preload/index.js"),
+      preload: join(currentDirectory, "../preload/index.cjs"),
       contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true
     }
   });
@@ -99,7 +99,14 @@ else {
         throw new Error("DPAPI round-trip failed");
       const result = await win.webContents.executeJavaScript("window.pic.getStatus()");
       if (!result?.ready || result.schemaVersion !== 1) throw new Error("IPC/database startup failed");
-      const state = await win.webContents.executeJavaScript("window.pic.accounts()");
+      const state = await win.webContents.executeJavaScript(`(async () => {
+        for (let i = 0; i < 20; i++) {
+          const result = await window.pic.accounts();
+          if (result.ok || result.code !== "connection_busy") return result;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        return {ok:false,code:"connection_busy"};
+      })()`);
       if (!state?.ok || state.value.status !== "disconnected") throw new Error("DevKit startup failed");
       app.exit(0);
     }

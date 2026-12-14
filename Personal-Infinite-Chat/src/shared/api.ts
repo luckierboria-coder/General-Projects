@@ -7,6 +7,7 @@ export type ConnectionStatus = "disconnected" | "connecting" | "connected" | "re
 export interface AccountProfile {
   id: string;
   label: string;
+  identityLabel: string;
   status: ConnectionStatus;
   sharing: boolean;
   pending: boolean;
