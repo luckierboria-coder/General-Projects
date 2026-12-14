@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, test } from "node:test";
 import {
   appendMessage,
@@ -23,11 +26,21 @@ afterEach(() => {
   while (databases.length) databases.pop()?.close();
 });
 
-test("creates the initial schema and applies migrations idempotently", () => {
-  const db = memoryDatabase();
-  assert.equal(getSchemaVersion(db), 1);
-  const tables = dbObjects(db);
-  assert.ok(tables.includes("messages_fts"));
+test("creates the initial schema and applies migrations idempotently across reopen", () => {
+  const directory = mkdtempSync(join(tmpdir(), "pic-db-"));
+  const filename = join(directory, "test.sqlite");
+  try {
+    const first = openDatabase(filename);
+    assert.equal(getSchemaVersion(first), 1);
+    first.close();
+
+    const reopened = openDatabase(filename);
+    assert.equal(getSchemaVersion(reopened), 1);
+    assert.ok(dbObjects(reopened).includes("messages_fts"));
+    reopened.close();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("stores multiple conversations independently and preserves message order", () => {
