@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
-  "engines": { "node": ">=24.23.0 <25" },
+  "engines": {
+    "node": ">=24.23.0 <25"
+  },
   "workspaces": [
     "vendor/sign-in-with-chatgpt-devkit/packages/local",
     "vendor/sign-in-with-chatgpt-devkit/packages/react"
@@ -44,18 +46,43 @@
   "build": {
     "appId": "com.luckierboria.personal-infinite-chat",
     "productName": "Personal Infinite Chat",
-    "directories": { "output": "release" },
-    "files": ["out/**/*", "node_modules/**/*", "package.json"],
-    "extraResources": [
-      { "from": "vendor/sign-in-with-chatgpt-devkit/LICENSE", "to": "licenses/SIWC-DEVKIT-LICENSE.txt" },
-      { "from": "vendor/sign-in-with-chatgpt-devkit/THIRD_PARTY_NOTICES.md", "to": "licenses/SIWC-DEVKIT-THIRD-PARTY-NOTICES.md" }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**/*",
+      "node_modules/**/*",
+      "package.json"
     ],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "extraResources": [
+      {
+        "from": "vendor/sign-in-with-chatgpt-devkit/LICENSE",
+        "to": "licenses/SIWC-DEVKIT-LICENSE.txt"
+      },
+      {
+        "from": "vendor/sign-in-with-chatgpt-devkit/THIRD_PARTY_NOTICES.md",
+        "to": "licenses/SIWC-DEVKIT-THIRD-PARTY-NOTICES.md"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     }
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "electron-winstaller@5.4.0": false
   }
 }
