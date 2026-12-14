@@ -46,3 +46,54 @@ UNREGISTERED -> RESERVED -> DEPLOYING -> HOLDING/FOLLOWING -> COMBAT -> RECOVERI
 ## M0 不包含
 
 完整货船内部建造、货舱共享、商业调度、跨星系离线战争、全套可视化终端、舰队远征任务或自动修复游戏上限。
+
+---
+
+# Fleet Carrier Command — M0 Specification
+
+Status: design goals, not confirmed at Starfield 1.16.244 runtime. User confirmed SFSE starts, not FCC DLL.
+
+## Roles and count invariants
+
+- PERSONAL: current player-driven Home Ship, always player-controlled.
+- FLAGSHIP: one distinct owned ship, fleet root, optional captain.
+- ESCORT: zero or more owned ships distinct from PERSONAL/FLAGSHIP.
+- Each owned ship has at most one role; if ownership lost, editing, selling or missing reference, safely unregister/suspend role.
+- 1 + 1 + escort_count <= owned_ship_count. No activation without second owned ship.
+- No static escort_count cap. Available count depends on ownership, dynamic scene and performance budget; no unlimited artificial NPC ships.
+
+## Captains
+
+- per_ship captain = None or one existing assignable companion/crew Actor.
+- One Actor cannot be assigned to multiple ships; reversible assignment/dismissal.
+- None means pure ship AI; no physical substitute pilot.
+- Whether owned ship movement needs physical pilot is mandatory P0 gate.
+- On ship changes/inaccessibility, safely dismiss companion; never lose NPC in unloaded interior.
+
+## Behavior
+
+- FLAGSHIP is sole Follow/Escort target for all ESCORT; player departure does not retarget.
+- Future FLAGSHIP commands: hold position, rally, follow waypoint, etc.
+- ESCORT catches up outside formation distance, holds position inside; no frequent forced teleports.
+- P0 proves possibility only. M0 test boundary is same loaded space scene. Persistent interstellar travel/offline simulation are later-stage items in this source specification.
+- Player can dock near carrier using vanilla rules; this does not guarantee physical presence after leaving system.
+
+## Proposed state machine (design)
+
+UNREGISTERED -> RESERVED -> DEPLOYING -> HOLDING/FOLLOWING -> COMBAT -> RECOVERING -> RESERVED
+
+Exceptions:
+- MISSING_OWNERSHIP -> SUSPENDED, no immediate reference destruction.
+- EDITING_OR_SELLING -> SUSPENDED, await identity remapping.
+- CELL_UNLOADED -> ABSTRACT, persist state without insisting on continuous physical simulation.
+- LOAD_GAME -> VALIDATING -> REBIND/RECOVER, idempotent.
+
+## Data identity/persistence
+
+Save reference identity + explicit role + unique captain reference + state. Ship Builder rename/modification must not change fleet choice. Never use ship name or OwnedShips index as persistent key. If modified ship reference changes, safely reassociate via events/mapping; no silent clone/loss.
+
+Runtime registry may use SFSE native plugin. Serialization must prioritize proving safe load, removal and upgrade. Do not permanently bind all ships to Quest Alias without lifecycle tests.
+
+## M0 excludes
+
+Full cargo interior building, shared cargo, business dispatch, offline interstellar war, complete visual terminal, expeditions or automatic game-limit repair.
