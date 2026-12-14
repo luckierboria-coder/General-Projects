@@ -29,3 +29,37 @@
 ## 下一步
 
 先完成仓库改名与私有研究仓库建立（若用户采纳该目标结构）；确认可见及写权限后按上述顺序实施。之后更新统一管理规范与根索引中的实际位置。当前 General-Projects 和 Rimworld-Project 的游戏索引均已登记两个 Starfield 项目。
+
+---
+
+# Repository consolidation — migration checklist
+
+2026-12-14: logical classification and common standards are in place. Physical migration below has not occurred. This document does not replace [PROJECT-MANAGEMENT.md](PROJECT-MANAGEMENT.md).
+
+## Verified migration inventory
+
+| Project | Authoritative source | Proposed target | Constraints |
+| --- | --- | --- | --- |
+| Starfield Transmog Framework | General-Projects / main / Starfield-Transmog-Framework | Game-Projects / Starfield/Transmog-Framework | Preserve MIT license for original code and GPL-3.0-only for C# BuildProbe; relocate CI paths, README and build references |
+| Fleet Carrier Command | General-Projects / feature/starfield-fleet-carrier-command-m0 / FleetCarrierCommand | Game-Projects / dedicated FCC branch / Starfield/FleetCarrierCommand | Source head verified as 19e700a2a4074a620af9f5db6e448ab3e6a8b9f4; absent from main, so main-only migration is insufficient; no dedicated CI, P0 probes uncompiled |
+| RimWorld projects | Rimworld-Project / existing branches | Same repository renamed Game-Projects (proposed) | Many development/archive branches, CI, PRs, artifacts and external links; retain paths until targeted validation before nesting |
+| SpeakerAgent | speaker-agent / main | General-Projects general engineering category | Retain independent repository/CI/release boundaries for now; root LICENSE is MIT, but README says no license selected; reconcile rather than relicense arbitrarily |
+
+General-Projects had two branches, no open PRs and no Releases; speaker-agent had main, no open PRs and no Releases. Tag queries were rejected; tags remain unverified. Historical Actions evidence: Transmog static checks run 45093736655 success; SpeakerAgent M0 checks run 49200325575 success; Archiver Windows EXE run 48943462827 success. These read historical conclusions do not prove migration, in-game validation or physical simulation acceptance.
+
+## Sequence and acceptance
+
+1. Prefer renaming existing Rimworld-Project to Game-Projects to retain repository ID, branches and history. Verify GitHub redirects, remote addresses, CI, open PRs, releases and download links. Do not first move all RimWorld directories.
+2. Inspect source branches, tags, licenses, required file trees and SHAs; use history-preserving Git migration (e.g. path-filtered history on an isolated migration branch). Do not indiscriminately merge all General-Projects history into the game repository. Do not overwrite current projects; keep FCC on a dedicated branch.
+3. Migrate Transmog's independent workflow, adjusting triggers and working-directory consistently; retain Python 3.12 regression tests and .NET 9 BuildProbe dependency verification. For FCC verify source tree, docs and history only; mark uncompiled until a Creation Kit build environment exists.
+4. Compare inventories, hashes, history and licenses; switch authoritative entries only after successful target CI and no unintended differences. Old locations become migration notes or read-only history, not parallel development tracks. Retain rollback paths before retiring source branches/paths.
+5. Keep SpeakerAgent standalone for now. If only two public repositories are ultimately needed, separately migrate its package structure, history, CI and license; verify original install/test commands before deciding to archive the old repository.
+6. Follow private repository rules for private migration; do not record specific private files, paths or content publicly.
+
+## Blockers
+
+Current GitHub Connector lacks repository creation/renaming, complete git clone/filter-repo/push execution and direct manual workflow dispatch. Do not claim physical consolidation without an external environment completing repository administration and history migration. Do not create empty replacement source, delete original paths/branches, change visibility or rewrite history.
+
+## Next steps
+
+First rename the repository and establish a private research repository if the target structure is adopted; confirm visibility and write permission, then follow the above sequence. Update actual locations in the common standard and root indexes afterward. Both General-Projects and Rimworld-Project game indexes currently register both Starfield projects.
