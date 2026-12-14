@@ -66,6 +66,8 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 - 既有单语文件逐步全译并登记实际覆盖与未完成项；活动开发分支优先，历史归档、第三方原始文档、许可证文本、原始数据、生成物、备份快照和专门语言资源保持原样，不改写历史；必要时另建双语说明。私有文档的翻译仍只能保存在原私有范围，不上传外部翻译服务或公开仓库。
 - 检索/接手先核对双语状态；新增或修改管理文档时双语为验收项。未完成全译必须明确标注，不以摘要或添加语言标题冒充双语完成。
 
+- 本轮整理的公开覆盖与待办见 [BILINGUAL-DOCS.md](BILINGUAL-DOCS.md)；私有仓库自行维护私有清单。
+
 ---
 
 # Project Management Standard (Cross-Repository Canonical Entry)
@@ -135,3 +137,4 @@ For each task, locate the category and sole authoritative path, then read projec
 - Synchronize both languages in the same commit for each change, preserving frozen requirements and historical records. Resolve discrepancies using the original user-approved requirements, source document and actual evidence; do not change project content arbitrarily. Translation does not establish development or test completion.
 - Fully translate existing monolingual documents progressively, tracking actual coverage and outstanding items; prioritize active development branches. Preserve historical archives, third-party original documents, license texts, raw data, generated outputs, backup snapshots and language-specific resources without rewriting history; add separate bilingual explanations if necessary. Private translations stay within the original private scope; do not upload them to external translation services or public repositories.
 - Check bilingual status during discovery and handoff. Bilingual completeness is an acceptance criterion for new or modified management documents. Explicitly mark incomplete translation; do not present summaries or language headings as completed bilingual documents.
+- See [BILINGUAL-DOCS.md](BILINGUAL-DOCS.md) for public translation coverage and outstanding work; maintain private registers within their respective private repositories.
