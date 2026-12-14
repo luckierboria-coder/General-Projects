@@ -1,6 +1,6 @@
 # 项目管理规范（跨仓库统一入口）
 
-版本：1.0 · 2026-12-14
+版本：1.1 · 2026-12-14
 适用：本账号下所有个人软件、游戏、工程研究及私有项目。本文是通用管理规范的唯一维护源；各仓库根 AGENTS.md 引用本文，子项目只补充专属规则。用户最新明确指令优先；不覆盖已冻结的专业需求、许可证或私有仓库保密规则。
 
 ## 1. 仓库归属
@@ -56,3 +56,82 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 ## 7. Agent 启动清单
 
 每次新任务先定位项目分类与唯一权威路径，再读项目规则、冻结规格及最新进度；完成后核对真实结果并更新进度/索引。仅完成检索或规划时明确标记，不声称已完成开发。根目录通用规范有变更时更新本文，不复制多份全文；其他根 AGENTS 保留入口链接和必要的仓库专属规则。
+
+## 8. 双语文档规范（强制）
+
+- 所有自有项目的管理类文档必须使用简体中文和英文，包括仓库及项目 AGENTS、README、项目索引、ROADMAP、PROGRESS、CHANGELOG、开发/实施计划、需求规格、交接、构建与测试指南、仓库管理规范、维护记录及自有 Skill 指南。新建与修改均适用，公开及私有仓库均适用。
+- 默认同一 Markdown 文件内中文在前、英文在后，标明语言并保持标题、段落、表格、列表、约束、数值和状态一一对应；保留原路径及链接锚点。特别长或工具要求固定结构的文件可使用同目录互链的 .zh-CN.md / .en.md 配对，登记原文版本或 blob SHA；不得破坏 Skill YAML front matter 或机器解析格式。
+- 双语须完整且语义等价，不允许仅翻译标题、摘要、最后一条进度，或把机器翻译占位当成完成。代码、命令、路径、标识符、SHA、版本号、日志、原始引文保持原样，必要时翻译说明而非原始数据。
+- 每次变更同一提交同步更新两种语言，保留冻结需求和历史记录。发现不一致先核对用户确认的原始要求、原始文档及实际证据，不擅自改变项目内容。翻译不代表完成开发或测试。
+- 既有单语文件逐步全译并登记实际覆盖与未完成项；活动开发分支优先，历史归档、第三方原始文档、许可证文本、原始数据、生成物、备份快照和专门语言资源保持原样，不改写历史；必要时另建双语说明。私有文档的翻译仍只能保存在原私有范围，不上传外部翻译服务或公开仓库。
+- 检索/接手先核对双语状态；新增或修改管理文档时双语为验收项。未完成全译必须明确标注，不以摘要或添加语言标题冒充双语完成。
+
+---
+
+# Project Management Standard (Cross-Repository Canonical Entry)
+
+Version: 1.1 · 2026-12-14
+Scope: all personal software, games, engineering research and private projects under this account. This document is the single maintenance source for common management rules; each root AGENTS.md links here, while subprojects add only project-specific rules. The user's latest explicit instructions take precedence; this standard does not override frozen technical requirements, licenses or private-repository confidentiality rules.
+
+## 1. Repository ownership
+
+| Type | Intended home | Current working location |
+| --- | --- | --- |
+| General software, agents/skills, automation, engineering research | General-Projects | General-Projects; existing standalone projects are located through the index |
+| Game mods, game tools and original implementations | Game-Projects | Use GAME-PROJECTS.md in Rimworld-Project for now; existing projects continue in place |
+| Personal, company and non-public materials | Private work repository | Authorized private repositories only |
+| Private technical research and lawfully held restricted references | Separate private research repository | Until established, do not place these in public repositories or company backups |
+
+Game-Projects is a proposed name, not evidence that the repository exists. Actual locations follow repository READMEs, project indexes and remote branches. Ordinary new projects do not need new repositories; explain special independent distribution or isolation requirements separately. Never register detailed private-material paths or copy private content into public repositories.
+
+## 2. Discovery and handoff (mandatory first)
+
+1. Connect to GitHub and inspect visible repositories, default branches, root README.md/AGENTS.md files and project indexes.
+2. Search project names, aliases, historical names and relevant development branches. If code indexing is unavailable, enumerate directories and branches; do not search only main or rely solely on chat memory.
+3. Identify the sole authoritative source location: owner/repo, branch, path and current commit. Read project AGENTS, requirements/roadmap, progress, README, source and tests; check latest CI and release artifacts.
+4. When documents conflict, distinguish user-frozen goals from current implementation. Actual build evidence takes precedence over completion claims. Record conflicts rather than arbitrarily reviving an obsolete plan.
+5. Continue existing projects in their authoritative locations. Do not create duplicate directories, projects or branches before establishing whether a project exists. Old locations during migration are navigation pointers, not parallel development tracks.
+
+## 3. New project creation
+
+- Complete Section 2 discovery and classification first; establish the target repository, name, dependencies, license and privacy requirements. Reuse existing general-purpose modules instead of reinventing them.
+- Use stable English directory names (PascalCase or kebab-case recommended) and respect repository conventions. Game projects ultimately follow game/project nesting; do not rearrange existing projects while migration is incomplete.
+- Minimum documentation: project-root README.md and AGENTS.md. Non-small projects also need ROADMAP.md and PROGRESS.md; add CHANGELOG.md when releasing versions. Equivalent existing documents may be reused; do not duplicate contradictory status information merely to follow a template.
+- Place source, tests, scripts and documentation in directories appropriate to the stack (e.g., src/, tests/, scripts/, docs/). Do not force legacy refactoring or create empty directories.
+- README: purpose, actual status, installation/use, tests/build, limitations and license. AGENTS: entry points, boundaries, required reading, validation, prohibitions and handoff.
+- Immediately update the root README or designated index after creation or migration: name, category, authoritative path/branch, documentation and verification status. Update root AGENTS navigation as necessary.
+
+## 4. Development and continuous handoff
+
+- Use chat for requirements, decisions and task instructions; GitHub stores source, frozen specifications, progress, validation evidence and reproducible build configurations. Prefer existing GitHub Actions/toolchains; do not arbitrarily set up a separate local environment.
+- Limit each change to the target project and necessary CI; use clear commit messages. Use separate branches for substantial or risky changes. Do not claim merging or release without verification; avoid unrelated repository changes.
+- At each completed phase, pause or blocker, update the sole progress document (PROGRESS.md or equivalent) on the authoritative development branch: date, goal, stage, actual changes, key commits/PRs, tests and CI runs, known limitations, next steps and open issues. Report actual SHAs/links after committing; the document need not include its own commit SHA.
+- Distinguish at least planning, implemented but unverified, compiled, automated tests passed, real runtime verified, and user accepted. Source presence, test configuration, simulations and CI compilation are not equivalent to real runtime validation.
+- Handoff must provide repo/branch/path/commit, required reading, actual current state and next steps. Never rely on chat history as the only record or promise unperformed background work.
+
+## 5. Builds, tests and artifacts
+
+- Prefer existing CI, pinned dependencies and compilation references; check regressions before and after changes. New workflows must scope trigger paths, minimize permissions and avoid plaintext credentials.
+- Record commands, environment/target versions, test scope and failures. Identify checks requiring the user's device. Report unavailable tooling, CI triggering or artifact downloads honestly.
+- Distribute reproducible EXE/DLL/ZIP files through Actions Artifacts or designated Releases by default. Do not commit large intermediate outputs, virtual environments, caches or logs. Audit historical artifacts before deleting anything.
+- Before release, verify licenses, dependencies, third-party copyrights, sensitive data and versions. Private repositories do not automatically confer reproduction or distribution rights.
+
+## 6. Repository migration, cleanup and privacy
+
+- Before migration inspect branches/tags/history, open PRs, CI paths, build references, releases, dependencies, licenses and backup/sync configuration. Verify target integrity and CI before switching the authoritative entry point; retain source history and a rollback path.
+- Do not arbitrarily delete branches, rewrite history, force-push, change visibility, move company backup paths or permanently delete original files. When necessary, specify scope, rollback and backup impact.
+- Public repositories contain only publishable code/materials. Do not commit credentials, private chats/logs, customer information, unauthorized third-party source, original game assets or assemblies. Separate private research from company materials; store lawfully held materials within authorization.
+- Verify duplicates by hashes and purpose; distinguish originals, historical revisions and reproducible caches. Similar names are not grounds for deletion.
+
+## 7. Agent startup checklist
+
+For each task, locate the category and sole authoritative path, then read project rules, frozen specifications and latest progress. Verify actual results and update progress/indexes afterward. Mark discovery or planning as such; do not claim development completion. Update this canonical document for common rules rather than duplicating it; other root AGENTS retain links and repository-specific rules.
+
+## 8. Bilingual documentation standard (mandatory)
+
+- All first-party project management documents must be available in Simplified Chinese and English, including repository/project AGENTS, README, project indexes, ROADMAP, PROGRESS, CHANGELOG, development/implementation plans, requirements specifications, handoff documents, build/test guides, repository standards, maintenance records and first-party Skill guides. This applies to creation and modification, in public and private repositories.
+- By default, put Chinese first and English second in the same Markdown file, label both languages and maintain matching headings, paragraphs, tables, lists, constraints, values and statuses. Preserve original paths and link anchors. Exceptionally long or tool-structured documents may use cross-linked .zh-CN.md / .en.md companions in the same directory, recording source revision or blob SHA; preserve Skill YAML front matter and machine-readable formats.
+- Both languages must be complete and semantically equivalent. Translating only headings, summaries or the latest progress entry, or using machine-translation placeholders, does not qualify. Preserve code, commands, paths, identifiers, SHAs, version numbers, logs and original quotations; translate explanatory text when needed, not raw data.
+- Synchronize both languages in the same commit for each change, preserving frozen requirements and historical records. Resolve discrepancies using the original user-approved requirements, source document and actual evidence; do not change project content arbitrarily. Translation does not establish development or test completion.
+- Fully translate existing monolingual documents progressively, tracking actual coverage and outstanding items; prioritize active development branches. Preserve historical archives, third-party original documents, license texts, raw data, generated outputs, backup snapshots and language-specific resources without rewriting history; add separate bilingual explanations if necessary. Private translations stay within the original private scope; do not upload them to external translation services or public repositories.
+- Check bilingual status during discovery and handoff. Bilingual completeness is an acceptance criterion for new or modified management documents. Explicitly mark incomplete translation; do not present summaries or language headings as completed bilingual documents.
