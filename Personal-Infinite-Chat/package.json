@@ -1,0 +1,61 @@
+{
+  "name": "personal-infinite-chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./out/main/index.js",
+  "engines": { "node": ">=24.23.0 <25" },
+  "workspaces": [
+    "vendor/sign-in-with-chatgpt-devkit/packages/local",
+    "vendor/sign-in-with-chatgpt-devkit/packages/react"
+  ],
+  "scripts": {
+    "bootstrap:siwc": "node scripts/bootstrap-siwc.mjs",
+    "setup": "npm run bootstrap:siwc && npm install --no-audit --no-fund && npm run rebuild:native",
+    "dev": "npm run build:siwc && electron-vite dev",
+    "build:siwc": "npm run build --workspace=@siwc/local && npm run build --workspace=@siwc/react",
+    "build": "npm run build:siwc && electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/database.test.ts",
+    "rebuild:native": "electron-rebuild -f -w better-sqlite3",
+    "package:win": "npm run build && npm run rebuild:native && electron-builder --win --dir"
+  },
+  "dependencies": {
+    "@siwc/local": "0.1.0",
+    "@siwc/react": "0.1.0",
+    "better-sqlite3": "13.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "4.2.1",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "24.10.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1",
+    "electron-vite": "6.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  },
+  "build": {
+    "appId": "com.luckierboria.personal-infinite-chat",
+    "productName": "Personal Infinite Chat",
+    "directories": { "output": "release" },
+    "files": ["out/**/*", "node_modules/**/*", "package.json"],
+    "extraResources": [
+      { "from": "vendor/sign-in-with-chatgpt-devkit/LICENSE", "to": "licenses/SIWC-DEVKIT-LICENSE.txt" },
+      { "from": "vendor/sign-in-with-chatgpt-devkit/THIRD_PARTY_NOTICES.md", "to": "licenses/SIWC-DEVKIT-THIRD-PARTY-NOTICES.md" }
+    ],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
