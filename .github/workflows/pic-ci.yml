@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: pic-ci-${{ github.ref }}
@@ -54,6 +54,20 @@ jobs:
 
       - name: Package Windows application directory
         run: npm run package:win
+
+      - name: Commit generated lockfile
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/pic-m0-foundation'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if (git diff --cached --quiet) {
+            Write-Host "package-lock.json is unchanged"
+          } else {
+            git commit -m "PIC: pin dependency graph [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          }
 
       - name: Upload generated package lock
         uses: actions/upload-artifact@v4
