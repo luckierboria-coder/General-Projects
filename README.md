@@ -20,7 +20,7 @@
 | Starfield Transmog Framework | [现有目录](Starfield-Transmog-Framework/) · [Agent 指南](Starfield-Transmog-Framework/AGENTS.md) · [CI](.github/workflows/test-starfield-transmog.yml) |
 | [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand) | `feature/starfield-fleet-carrier-command-m0` 分支，P0 探针/M0 设计；未编译或发布 |
 
-Starfield 已归入游戏类，但其源码、分支和 CI 仍在原仓库；后续统一游戏仓库时再迁移，不在本轮重复复制源码。游戏仓库重命名、独立工程合并等属于尚未执行的结构调整。
+Starfield 已归入游戏类，但其源码、分支和 CI 仍在原仓库；后续统一游戏仓库时再迁移，不在本轮重复复制源码。游戏仓库重命名、独立工程合并等属于尚未执行的结构调整。具体执行顺序与已核对的迁移对象见 [REPOSITORY-MIGRATION.md](REPOSITORY-MIGRATION.md)。
 
 ## Agent 工作方式
 
