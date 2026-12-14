@@ -28,3 +28,36 @@ Starfield 已归入游戏类，但其源码、分支和 CI 仍在原仓库；后
 2. 仅修改目标项目及必要的工作流；新增通用项目创建独立目录及项目文档，并同步本索引。
 3. 区分源码存在、编译、自动测试和实际运行结果；GitHub Actions 构建产物默认不入库。
 4. 不提交聊天原始记录、Cookie、令牌、密钥、私人日志或第三方受限源码/资产。许可证见 [LICENSE](LICENSE)，子项目另有许可说明时遵循其说明。
+
+---
+
+# General-Projects — English
+
+**Unified agent entry:** [Project management standard](PROJECT-MANAGEMENT.md) · [Repository AGENTS.md](AGENTS.md).
+
+Public source repository and navigation entry for personal general software and automation. Projects are isolated and do not share a default build environment.
+
+## General projects
+
+| Project | Purpose | Documentation and build |
+| --- | --- | --- |
+| [ChatGPT Share Archiver](ChatGPT-Share-Archiver/) | Offline HTML/JSON archives with legacy XML support; project README identifies v2.1.1 | [Agent guide](ChatGPT-Share-Archiver/AGENTS.md) · [README](ChatGPT-Share-Archiver/README.md) · [Windows CI](.github/workflows/build-chatgpt-share-archiver.yml) |
+| [m3u8-finder](m3u8-finder/) | Authorized HLS discovery/download GUI | [Agent guide](m3u8-finder/AGENTS.md) · [README](m3u8-finder/README.md); no dedicated CI |
+| [SpeakerAgent](https://github.com/luckierboria-coder/speaker-agent) | Acoustic-target-driven loudspeaker engineering | Standalone repository; do not duplicate source |
+
+## Game projects (classification during migration)
+
+| Project | Current location |
+| --- | --- |
+| RimWorld mods/tools | [Rimworld-Project](https://github.com/luckierboria-coder/Rimworld-Project) |
+| Starfield Transmog Framework | [Existing directory](Starfield-Transmog-Framework/) · [Agent guide](Starfield-Transmog-Framework/AGENTS.md) · [CI](.github/workflows/test-starfield-transmog.yml) |
+| [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand) | feature/starfield-fleet-carrier-command-m0 branch; P0 probes/M0 design; not compiled or released |
+
+Starfield belongs to the game category, but source, branches and CI remain in the original repository until a unified game repository migration; do not duplicate source now. Repository renaming and standalone-project consolidation have not been executed. See [REPOSITORY-MIGRATION.md](REPOSITORY-MIGRATION.md) for the sequence and verified inventory.
+
+## Agent workflow
+
+1. Read [AGENTS.md](AGENTS.md), then target-project AGENTS.md, README, active branches and tests.
+2. Modify only the target project and necessary workflows; new general projects have independent directories and docs, and must update this index.
+3. Distinguish source presence, compilation, automated tests and real runtime results; GitHub Actions artifacts are not committed by default.
+4. Never commit raw chats, cookies, tokens, keys, private logs or restricted third-party source/assets. See [LICENSE](LICENSE); respect explicit subproject licenses.
