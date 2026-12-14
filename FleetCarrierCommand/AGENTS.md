@@ -50,3 +50,58 @@
 ## 变更记录
 
 - 2026-11-17：创建 P0 开发分支，加入验证探针、M0 目标、风险矩阵和 Agent 文档。
+
+---
+
+# AGENTS.md — Fleet Carrier Command
+
+## Scope and boundaries
+
+Independent fleet mod for Starfield 1.16.244 (+ Shattered Space), without a shared runtime with other repository projects. Current stage is P0 technical-validation source and M0 design; no runnable package. The user has verified SFSE starts in their environment.
+
+## Immutable user constraints
+
+1. Flagship and every escort must be actual player-owned ships created/modified in Ship Builder.
+2. One personal player ship, one flagship, 0..N escorts; distinct ship identities, all counted toward the owned fleet.
+3. Escorts follow the flagship, not the player. The flagship may act independently after the player leaves.
+4. At most one companion captain per ship; no duplicate assignment. Captain optional; when absent attempt genuine ship AI, never create a hidden NPC to impersonate AI.
+5. No hard-coded escort limit; use actual ownership/runtime constraints.
+6. SFSE/C++ allowed only after proving compatibility with 1.16.244. SFSE startup does not prove a new DLL works.
+7. Preserve renaming, Ship Builder, sale, docking and save integrity; on failure prefer disabling functionality and diagnostics rather than destructive repair.
+
+## Current content and entry points
+
+- Sources/Papyrus/FCC_P0_InventoryProbe.psc: read-only enumeration; no game-state writes.
+- Sources/Papyrus/FCC_P0_AIProbe.psc: manually controlled tests only on non-Home Ship. PathToReference is one-shot pathing, not Follow AI.
+- docs/API_EVIDENCE.md and docs/P0_VALIDATION.md: API and test evidence; read first.
+- docs/M0_SPEC.md and docs/IMPLEMENTATION_PLAN.md: architecture and milestones.
+
+## Local build/testing
+
+No ESM/PEX or automatic build command yet. Compile .psc through Creation Kit with corresponding Starfield source scripts; attach to experimental Quest and execute on isolated test save. Logs are for local checking only; do not commit personal files or real saves. No native DLL project yet; do not claim compilation or game validation.
+
+If adding .esm/.pex/.dll, record Creation Kit, SFSE, compiler, dependencies and valid test evidence; keep outputs in release workflow, not arbitrarily in source. Never commit modified Bethesda executables, cracks or paid Creation assets.
+
+## Assumptions and failure conditions
+
+- Game.GetPlayerOwnedShips() returns an array but does not prove every non-Home Ship has a simultaneously usable entity.
+- SpaceshipReference.EnableAI() enables AI but does not prove autonomous movement without pilots.
+- SpaceshipReference.PathToReference() is a latent one-shot navigation call, not proof of continuous escort following.
+- ReferenceAlias binds dynamic references, but long-term binding may affect Ship Builder; test renaming, modifications, selling and lifecycle.
+- Persistent identity based on runtime names or array order is unreliable.
+
+## Collaboration
+
+1. Recheck latest real source, API definitions and versions before updating evidence matrix.
+2. Minimize experiments; test one behavior at a time, recording prerequisites, inputs, observations, exceptions and rollback.
+3. Mark failed or untested functions UNVERIFIED; design is not implementation.
+4. Before push check unrelated project content is untouched; update README, guide and validation results.
+5. Do not modify existing game directories/saves accidentally; user performs experiments in their test save.
+
+## CI/release
+
+No dedicated CI; currently static manual review only. Add reproducible build/runtime environment before introducing CI.
+
+## Changes
+
+- 2026-11-17: created P0 branch with probes, M0 goals, risk matrix and agent docs.
