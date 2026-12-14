@@ -32,7 +32,8 @@ export class AccountService {
   private busy: "sign-in" | "change" | "models" | "response" | null = null;
   private abort: AbortController | null = null;
   private catalog: { profileId: string; models: ModelChoice[] } | null = null;
-  constructor(private readonly client: ChatGPTClient) {}
+  private readonly client: ChatGPTClient;
+  constructor(client: ChatGPTClient) { this.client = client; }
   private async run<T>(kind: NonNullable<AccountService["busy"]>, action: () => Promise<T>): Promise<Result<T>> {
     if (this.busy) return { ok: false, code: "connection_busy" };
     this.busy = kind;

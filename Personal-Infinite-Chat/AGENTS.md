@@ -33,7 +33,7 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 
 ## 当前实现边界
 
-schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。聊天界面、真实 OAuth、API Key、上下文压缩和长期记忆检索尚未实现。
+schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。M0.1a 已实现本地 SIWC 连接实验界面及流式诊断，凭证由官方 DevKit 与 Windows DPAPI 保护；真实账号验证、独立 API Key、完整聊天界面、上下文压缩和长期记忆检索尚未完成。
 
 测试要区分离线测试、Windows CI、真实账号授权、真实模型调用、用户验收。CI 通过不等于 OAuth 已验证或应用已被用户验收。每个阶段更新双语 PROGRESS。
 
@@ -74,6 +74,6 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 
 ## Current implementation boundary
 
-Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. Chat UI, live OAuth, API keys, context compaction and long-term memory retrieval are not implemented yet.
+Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. M0.1a implements a local SIWC connection lab and streaming diagnostic, with credentials protected by the official DevKit and Windows DPAPI. Live-account validation, separate API keys, full chat UI, context compaction and long-term memory retrieval remain incomplete.
 
 Distinguish offline tests, Windows CI, live account authorization, real model calls and user acceptance. CI success does not prove OAuth works or that the user has accepted the app. Update bilingual PROGRESS at every phase.

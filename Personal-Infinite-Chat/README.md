@@ -6,7 +6,7 @@
 
 M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub Actions 完整验收：[CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916)，commit 25181204c5b0e31d843db31bb947694b31fefc7a。npm ci、TypeScript 类型检查、数据库回归测试、Electron 构建、原生 SQLite 模块重建、Windows unpacked 打包均通过。已生成 178,703,891-byte Windows artifact。
 
-当前 UI 是工程壳，不是可用聊天客户端；真实 SIWC 登录、模型请求和用户端运行尚未验证。M0.0 的代码与 CI 环境已就绪，下一步进入 M0.1 账号授权。
+M0.1a 已实现账号连接实验界面、Windows DPAPI 凭证保护、官方 SIWC 登录及断开、模型目录与固定消息流式诊断；自动测试与打包冒烟验收待 CI。真实账号授权与真实模型调用尚未验证，完整聊天界面未实现。
 
 ## 开发环境（Windows）
 
@@ -47,7 +47,7 @@ A local-first AI chat client for indefinitely continued conversations, permanent
 
 The M0.0 desktop shell and SQLite data layer are implemented and passed the complete Windows GitHub Actions pipeline: [CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916), commit 25181204c5b0e31d843db31bb947694b31fefc7a. npm ci, TypeScript type checking, database regression tests, Electron build, native SQLite rebuild and Windows unpacked packaging all passed. A 178,703,891-byte Windows artifact was generated.
 
-The current UI is an engineering shell, not a usable chat client. Live SIWC sign-in, model requests and user-machine runtime have not been verified. M0.0 code and CI are ready; the next phase is M0.1 account authorization.
+M0.1a implements an account connection lab, Windows DPAPI credential protection, official SIWC sign-in and disconnect, model discovery and a fixed-prompt streaming diagnostic. Automated tests and packaged smoke acceptance await CI. Live authorization and inference remain unverified; the full chat interface is not implemented.
 
 ## Development environment (Windows)
 

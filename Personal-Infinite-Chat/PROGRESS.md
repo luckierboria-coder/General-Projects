@@ -2,7 +2,7 @@
 
 ## 2026-12-14 — M0.1a 账号连接实验版（实现，待 CI）
 
-新增官方 SIWC DevKit 主进程适配、Windows DPAPI 加密、手动登录/续授权/选择/断开、按选定账号加载模型、固定测试消息的流式请求及取消、窄化 IPC、隐私告知和用量管理。并发切换锁定，切换后清空模型目录；测试请求不保存聊天记录，不自动调用，不访问网页历史。新增离线账号服务测试及 Windows 打包启动/DPAPI/IPC 冒烟测试。M0.1a 的真实 OAuth、流式响应仍需用户本人授权实测；独立 API Key 通道留待 M0.1b；多会话、永久聊天 UI 和上下文引擎尚未实现。此次提交尚未验收。
+新增官方 SIWC DevKit 主进程适配、Windows DPAPI 加密、手动登录/续授权/选择/断开、按选定账号加载模型、固定测试消息的流式请求及取消、窄化 IPC、隐私告知和用量管理。并发切换锁定，切换后清空模型目录；测试请求不保存聊天记录，不自动调用，不访问网页历史。新增离线账号服务测试及 Windows 打包启动/DPAPI/IPC 冒烟测试。M0.1a 的真实 OAuth、流式响应仍需用户本人授权实测；独立 API Key 通道留待 M0.1b；多会话、永久聊天 UI 和上下文引擎尚未实现。首次 CI 被后续修订取消；显式 CommonJS sandbox preload、取消时序与账号标识修订见 e92a8096a2d791919d70c6bee388badd59797a7b。Node 类型擦除测试兼容性修订后重新触发 CI；本阶段尚未验收。
 
 ## 2026-12-14 — M0.0 完成（Windows CI 验证）
 
@@ -25,7 +25,7 @@
 
 ## 2026-12-14 — M0.1a account connection lab (implemented, CI pending)
 
-Added the official SIWC DevKit main-process adapter, Windows DPAPI encryption, manual sign-in/reconsent/selection/disconnect, account-specific model discovery, a fixed-prompt streamed diagnostic and cancellation, narrow IPC, privacy notice and usage management. Account switching is locked during requests and invalidates the model catalog. Diagnostics are not saved as chat history; no automatic inference or web-history access. Added offline account-service tests and a packaged Windows startup/DPAPI/IPC smoke test. Live OAuth and streaming require user-authorized testing; separate API-key support remains M0.1b; multi-chat, persistent chat UI and context engine are not implemented. This commit is not yet accepted.
+Added the official SIWC DevKit main-process adapter, Windows DPAPI encryption, manual sign-in/reconsent/selection/disconnect, account-specific model discovery, a fixed-prompt streamed diagnostic and cancellation, narrow IPC, privacy notice and usage management. Account switching is locked during requests and invalidates the model catalog. Diagnostics are not saved as chat history; no automatic inference or web-history access. Added offline account-service tests and a packaged Windows startup/DPAPI/IPC smoke test. Live OAuth and streaming require user-authorized testing; separate API-key support remains M0.1b; multi-chat, persistent chat UI and context engine are not implemented. The first CI run was superseded by revisions. Explicit CommonJS sandbox preload, cancellation timing and account identity changes are in e92a8096a2d791919d70c6bee388badd59797a7b. CI is retriggered after a Node type-stripping compatibility fix; this stage is not yet accepted.
 
 ## 2026-12-14 — M0.0 complete (Windows CI verified)
 
