@@ -30,3 +30,38 @@
 6. 1.16.244 对未来 CommonLibSF/SFSE DLL ABI 与事件钩子的真实兼容状况？
 
 下一步必须以 CK 编译 + 运行时实验回答，不可用接口名推断这些问题已解决。
+
+---
+
+# API Evidence & Open Questions
+
+Last source check: 2026-11-17. This document records public API availability, not completed mod behavior.
+
+## Verifiable native interfaces
+
+| Interface | Purpose | Evidence |
+| --- | --- | --- |
+| Game.GetPlayerOwnedShips() | Returns SpaceshipReference[]; read-only enumeration | https://papyrus.bellcube.dev/starfield/script/game/function/getplayerownedships/ |
+| Game.GetPlayerHomeSpaceShip() | Current Home Ship | https://papyrus.bellcube.dev/starfield/script/game/ |
+| SpaceshipReference.EnableAI(bool,bool) | Toggle ship AI | https://papyrus.bellcube.dev/starfield/script/spaceshipreference/ |
+| SpaceshipReference.IsAIEnabled() | Query ship AI state | https://papyrus.bellcube.dev/starfield/script/spaceshipreference/ |
+| SpaceshipReference.EvaluatePackage(bool) | Reevaluate AI Package | https://papyrus.bellcube.dev/starfield/script/spaceshipreference/function/evaluatepackage/ |
+| SpaceshipReference.PathToReference(ObjectReference,float,float,float,bool) | Latent one-shot pathing, returns code | https://papyrus.bellcube.dev/starfield/script/spaceshipreference/function/pathtoreference/ |
+| ReferenceAlias.ForceRefTo(ObjectReference) | Fill Alias with reference; does not prove long-term binding safe for Ship Builder | https://papyrus.bellcube.dev/starfield/script/referencealias/function/forcerefto/ |
+
+## Real external code examples
+
+- Script demonstrating owned ship enumeration and Home Ship change monitoring: https://github.com/demon-7742/Starfield-Scripts/blob/main/ShipUnlockerScript.psc (conceptual reference, no copying).
+- Native ship AI/movement API does not establish visible physical entities for unloaded owned ships.
+- Fleet Commander feature description supports following player, not continuous following of arbitrary non-player flagship.
+
+## Unverified questions to retain
+
+1. Do non-Home Ship owned ships exist in active space without independent spawn/deploy?
+2. Can an owned ship without physical pilot move using EnableAI + Package alone?
+3. Can CK Follow/Escort Package target another dynamic owned SpaceshipReference?
+4. Does modification/sale recreate or replace reference/base Form?
+5. Can cross-save identity mapping be maintained without affecting Ship Builder?
+6. What is actual 1.16.244 compatibility with future CommonLibSF/SFSE DLL ABI and event hooks?
+
+Answer through CK compilation and runtime experiments, not API name inference.
