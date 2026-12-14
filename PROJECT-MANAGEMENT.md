@@ -1,6 +1,6 @@
 # 项目管理规范（跨仓库统一入口）
 
-版本：1.1 · 2026-12-14
+版本：1.2 · 2026-12-14
 适用：本账号下所有个人软件、游戏、工程研究及私有项目。本文是通用管理规范的唯一维护源；各仓库根 AGENTS.md 引用本文，子项目只补充专属规则。用户最新明确指令优先；不覆盖已冻结的专业需求、许可证或私有仓库保密规则。
 
 ## 1. 仓库归属
@@ -68,11 +68,18 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 
 - 本轮整理的公开覆盖与待办见 [BILINGUAL-DOCS.md](BILINGUAL-DOCS.md)；私有仓库自行维护私有清单。
 
+## 9. 共用逆向工程与反编译环境（REA）
+
+- 所有公开及私有项目涉及逆向工程、反编译、程序集/二进制分析时，均可优先复用已建立的 [REA 共用环境](https://github.com/luckierboria-coder/Private-Project/tree/main/REA)（需具备私有仓库授权）；无需为每个项目重复搭建。若无访问权限、环境不可用或任务不受支持，报告具体限制并选择适当的已授权工具，不擅自复制私有环境或扩大权限。
+- 执行前读取 REA/AGENTS.md、README.md、PROGRESS.md，并核对最新 CI 与实际工具可用性。根据目标选择 REA + ILSpy（.NET）、REA + Ghidra（原生二进制）或 REA 支持的其他分析工具。区分 CLI、CI 和真实 MCP 客户端能力；不把配置存在等同于验证通过。
+- 仅分析有权研究的目标；记录来源、版本、SHA-256、工具版本、证据及限制。反编译结果不是原始源码或运行事实。受限第三方二进制、反编译源码及详细研究成果仅存放经授权的私有研究范围，不进入公开仓库；不得访问无关公司资料。公开项目只提交具有公开权利的原创代码与可公开说明。
+
+
 ---
 
 # Project Management Standard (Cross-Repository Canonical Entry)
 
-Version: 1.1 · 2026-12-14
+Version: 1.2 · 2026-12-14
 Scope: all personal software, games, engineering research and private projects under this account. This document is the single maintenance source for common management rules; each root AGENTS.md links here, while subprojects add only project-specific rules. The user's latest explicit instructions take precedence; this standard does not override frozen technical requirements, licenses or private-repository confidentiality rules.
 
 ## 1. Repository ownership
@@ -138,3 +145,9 @@ For each task, locate the category and sole authoritative path, then read projec
 - Fully translate existing monolingual documents progressively, tracking actual coverage and outstanding items; prioritize active development branches. Preserve historical archives, third-party original documents, license texts, raw data, generated outputs, backup snapshots and language-specific resources without rewriting history; add separate bilingual explanations if necessary. Private translations stay within the original private scope; do not upload them to external translation services or public repositories.
 - Check bilingual status during discovery and handoff. Bilingual completeness is an acceptance criterion for new or modified management documents. Explicitly mark incomplete translation; do not present summaries or language headings as completed bilingual documents.
 - See [BILINGUAL-DOCS.md](BILINGUAL-DOCS.md) for public translation coverage and outstanding work; maintain private registers within their respective private repositories.
+
+## 9. Shared reverse-engineering and decompilation environment (REA)
+
+- All public and private projects involving reverse engineering, decompilation, assembly or binary analysis may preferentially reuse the established [shared REA environment](https://github.com/luckierboria-coder/Private-Project/tree/main/REA) (authorized private repository access required); do not duplicate setup for each project. If access, runtime readiness or task coverage is unavailable, report the limitation and select an appropriate authorized tool without copying private infrastructure or expanding permissions arbitrarily.
+- Before execution read REA/AGENTS.md, README.md and PROGRESS.md, and check latest CI and actual tool availability. Select REA + ILSpy (.NET), REA + Ghidra (native binaries), or another supported analysis tool appropriate to the target. Distinguish CLI, CI and live MCP client capabilities; configuration presence is not verified readiness.
+- Analyze only authorized targets. Record provenance, version, SHA-256, tool versions, evidence and limitations. Decompilation is neither original source nor runtime fact. Keep restricted third-party binaries, decompiled source and detailed research outputs within authorized private research scope, not public repositories; do not access unrelated company materials. Public projects contain only original code and documentation authorized for publication.
