@@ -48,3 +48,56 @@ python -m unittest -v test_m3u8_finder.py
 ```
 
 可选：若使用特定的本地 Chrome/Chromium，可通过环境变量 `M3U8_BROWSER_EXE` 指定其可执行文件路径。
+
+---
+
+# M3U8 Finder (Windows)
+
+A local GUI to discover HLS `.m3u8` playlists on webpages you are authorized to access and save them as MP4 using FFmpeg.
+
+## Installation
+
+1. Install Python 3.10+. The default is your existing Python 3.15; use Python 3.13 if Playwright installation fails on a particular system.
+2. Double-click `install.bat` to install `playwright`, `imageio-ffmpeg` and Playwright's Chromium browser.
+3. Double-click `run.bat` to launch.
+
+Command-line installation (optional):
+
+~~~cmd
+python -m pip install -U playwright imageio-ffmpeg
+python -m playwright install chromium
+python m3u8_finder.py
+~~~
+
+The first Chromium installation downloads browser files. If it fails, check connectivity or retry after setting HTTPS_PROXY.
+
+## Usage
+
+1. Enter the target webpage URL (`https://...`).
+2. Choose one of two modes:
+   - **Page scanning:** parses the current page and first-level links (up to 15 pages on the same site). Suitable for static pages or sites containing `.m3u8` in source.
+   - **Browser capture (recommended):** launches Chromium and listens for requests and HLS Content-Type for a configured interval. Manually play the video or switch episodes in the browser. Suitable for dynamic players, iframes and JavaScript-loaded resources.
+3. Results are automatically deduplicated. Hold Ctrl/Shift to select multiple resources.
+4. For multibitrate master playlists, click the selected-quality parsing control (“解析选中清晰度”) to add variant playlists.
+5. Choose an output directory and click “下载选中” (Download selected); local FFmpeg remuxes to MP4 without re-encoding.
+6. Click “取消下载” (Cancel download) to stop. Incomplete temporary files are cleaned up.
+
+FFmpeg is located on PATH first; otherwise the `imageio-ffmpeg` bundled executable is used, so PATH repair is unnecessary.
+
+## Notes and limitations
+
+- Page scanning does not execute JavaScript; use browser capture for dynamic sites.
+- Only HLS `.m3u8` is supported. DASH `.mpd`, ordinary `.mp4` and YouTube-specific protocols are outside this version's scope.
+- Some resources require login cookies, authorization headers or short-lived signatures; FFmpeg may still receive HTTP 401/403. This version does not automatically copy browser cookies or bypass DRM, paywalls or access restrictions.
+- For `EXT-X-STREAM-INF` master playlists, FFmpeg chooses a stream by default; use the selected-quality parsing control to select a bitrate.
+- Downloads may fail because codecs are incompatible with MP4, a live stream is ongoing, links expired or source restrictions apply. `-c copy` avoids re-encoding to preserve speed and quality.
+- An optional HTTP(S) proxy such as `http://127.0.0.1:7890` is used by browser and page scanning; HTTP(S) proxy environment variables are passed to FFmpeg during downloads. Actual proxy support differs by FFmpeg build/protocol.
+- Access only authorized resources; follow site rules and applicable law.
+
+## Tests
+
+~~~cmd
+python -m unittest -v test_m3u8_finder.py
+~~~
+
+Optionally set `M3U8_BROWSER_EXE` to the executable path of a particular local Chrome/Chromium browser.
