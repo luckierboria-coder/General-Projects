@@ -81,6 +81,10 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 
 
 
+---
+
+# Project Management Standard (Cross-Repository Canonical Entry)
+
 Version: 1.3 · 2026-12-14
 Scope: all personal software, games, engineering research and private projects under this account. This document is the single maintenance source for common management rules; each root AGENTS.md links here, while subprojects add only project-specific rules. The user's latest explicit instructions take precedence; this standard does not override frozen technical requirements, licenses or private-repository confidentiality rules.
 
