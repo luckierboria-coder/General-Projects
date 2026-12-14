@@ -25,10 +25,10 @@ if (!existsSync(target)) {
 let current = gitOutput(["rev-parse", "HEAD"]);
 if (current !== DEVKIT_COMMIT) {
   runGit(["fetch", "--depth=1", "origin", DEVKIT_COMMIT]);
-  runGit(["checkout", "--detach", DEVKIT_COMMIT]);
-  current = gitOutput(["rev-parse", "HEAD"]);
+  current = gitOutput(["rev-parse", "FETCH_HEAD"]);
 }
 if (current !== DEVKIT_COMMIT) throw new Error("SIWC DevKit revision mismatch: " + current);
+runGit(["checkout", "--detach", DEVKIT_COMMIT]);
 
 for (const required of ["LICENSE", "THIRD_PARTY_NOTICES.md", "packages/local/package.json", "packages/react/package.json"]) {
   if (!existsSync(resolve(target, required))) throw new Error("Pinned SIWC DevKit is incomplete: " + required);
