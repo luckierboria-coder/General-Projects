@@ -4,7 +4,9 @@
 
 ## 当前状态
 
-M0.0 桌面基础框架与 SQLite 数据层已实现。Windows GitHub Actions 已完成一次完整的类型检查、数据库测试、Electron 构建、原生 SQLite 重建和 Windows unpacked 打包；最近一次已确认 CI：[Run 49248489178](https://github.com/luckierboria-coder/General-Projects/actions/runs/49248489178)。其后又增加默认本地档案初始化和数据库重开迁移测试，等待下一轮 CI。当前 UI 是工程壳，不是可用聊天客户端；真实 SIWC 登录、模型请求和用户端运行尚未验证。
+M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub Actions 完整验收：[CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916)，commit 25181204c5b0e31d843db31bb947694b31fefc7a。npm ci、TypeScript 类型检查、数据库回归测试、Electron 构建、原生 SQLite 模块重建、Windows unpacked 打包均通过。已生成 178,703,891-byte Windows artifact。
+
+当前 UI 是工程壳，不是可用聊天客户端；真实 SIWC 登录、模型请求和用户端运行尚未验证。M0.0 的代码与 CI 环境已就绪，下一步进入 M0.1 账号授权。
 
 ## 开发环境（Windows）
 
@@ -43,7 +45,9 @@ A local-first AI chat client for indefinitely continued conversations, permanent
 
 ## Current status
 
-The M0.0 desktop shell and SQLite data layer are implemented. Windows GitHub Actions has completed type checking, database tests, Electron build, native SQLite rebuild and Windows unpacked packaging; the latest confirmed CI is [Run 49248489178](https://github.com/luckierboria-coder/General-Projects/actions/runs/49248489178). Default local-profile initialization and a reopen/migration test were added afterward and are awaiting the next CI run. The current UI is an engineering shell, not a usable chat client. Live SIWC sign-in, model requests and user-machine runtime have not been verified.
+The M0.0 desktop shell and SQLite data layer are implemented and passed the complete Windows GitHub Actions pipeline: [CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916), commit 25181204c5b0e31d843db31bb947694b31fefc7a. npm ci, TypeScript type checking, database regression tests, Electron build, native SQLite rebuild and Windows unpacked packaging all passed. A 178,703,891-byte Windows artifact was generated.
+
+The current UI is an engineering shell, not a usable chat client. Live SIWC sign-in, model requests and user-machine runtime have not been verified. M0.0 code and CI are ready; the next phase is M0.1 account authorization.
 
 ## Development environment (Windows)
 
