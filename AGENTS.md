@@ -50,6 +50,12 @@
 
 新增 `<Project-Name>/AGENTS.md` 时，建议至少包含：项目目标与范围、当前状态、模块/入口索引、关键数据流与数据格式、运行与测试命令、CI/发布方式、外部依赖及网络约束、已知限制、常见问题与排查、隐私要求、变更记录和后续待办。项目文档要基于真实代码，不要臆测功能已实现。
 
+
+## 共用反编译环境（REA）
+
+本仓库涉及合法逆向工程、反编译或程序集分析的任务，可优先复用 [REA 共用环境](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/AGENTS.md)，无需重复搭建。执行前检查 [REA 当前进度与验证状态](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/PROGRESS.md)，按目标选择 REA + ILSpy 或 REA + Ghidra；无访问权限或工具不可用时说明限制。遵守统一管理准则第 9 节：仅分析获授权目标，受限第三方反编译成果留在授权私有研究范围，不进入公开仓库，不访问无关公司资料。
+
+
 ---
 
 # Cross-repository management entry
@@ -102,3 +108,7 @@ User documentation is in each project's README.md. Update the table and root REA
 ## New project template
 
 A new <Project-Name>/AGENTS.md should cover purpose and scope, status, modules/entry points, key data flows/formats, run/test commands, CI/releases, dependencies/network constraints, known limitations, troubleshooting, privacy, changes and next tasks. Base documentation on actual code; do not invent implemented features.
+
+## Shared decompilation environment (REA)
+
+For lawful reverse engineering, decompilation or assembly analysis in this repository, preferentially reuse the [shared REA environment](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/AGENTS.md) instead of duplicating setup. Check [current REA progress and verification status](https://github.com/luckierboria-coder/Private-Project/blob/main/REA/PROGRESS.md) before execution; select REA + ILSpy or REA + Ghidra as appropriate, and report access or runtime limitations. Follow section 9 of the canonical management standard: analyze authorized targets only, keep restricted third-party decompilation outputs within authorized private research scope and out of public repositories, and do not access unrelated company materials.
