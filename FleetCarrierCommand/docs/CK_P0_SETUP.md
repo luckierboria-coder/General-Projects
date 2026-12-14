@@ -73,3 +73,81 @@ cqf FCC_P0_QST "FCC_P0_InventoryProbe.ProbeOwnedShips"
 4. 不提供用户名、路径、完整存档、游戏 ESM 或破解文件。
 
 只有 P0-01 通过后，才按 `docs/P0_VALIDATION.md` 执行会改写 AI 的后续测试。
+
+---
+
+# CK P0-01 installation, compilation and read-only enumeration (Starfield 1.16.244)
+
+Status: operating guide, no compilation/game runtime result yet. For a development machine with working Creation Kit.
+
+## 1. Compiler and official script source
+
+Confirm in the working Creation Kit/Starfield installation:
+
+- Tools/Papyrus Compiler/PapyrusCompiler.exe
+- Tools/ContentResources.zip
+- Data/Starfield.esm (actual location CK reads)
+
+Extract script sources under Scripts from ContentResources.zip to Data/Scripts/Source readable by game/CK, without an extra Scripts layer. Archive may contain Base or other subdirectories.
+
+References: https://pca.kiyozz.com/download and https://pca.kiyozz.com/docs/troubleshooting/common-errors
+
+Do not overwrite different-version official sources; record version and back up first.
+
+## 2. Compile read-only script first
+
+Only Sources/Papyrus/FCC_P0_InventoryProbe.psc.
+
+Copy .psc to suitable user script directory (usually Data/Scripts/Source/User); try CK Papyrus Script Manager or official compiler. Expected FCC_P0_InventoryProbe.pex.
+
+For missing Starfield_Papyrus_Flags.flg, Game or SpaceshipReference, check official sources, flag file and import directories first; do not alter game executables.
+
+This .psc has not been compiled in target CK; compile errors are normal engineering feedback. Preserve complete error text.
+
+## 3. Create isolated test Quest
+
+- CK → File → Data: load Starfield.esm; never set it as active modified file to save.
+- Character → Quest (UI names may vary): new empty Quest, recommended Editor ID FCC_P0_QST.
+- Attach FCC_P0_InventoryProbe to Quest Scripts.
+- Save separate test plugin (e.g. FCC_P0_Test.esp or allowed development format); never change original master.
+- Dedicated test save. One or two owned ships for P0-01; three needed later for P0-03.
+
+If script cannot be added, check generated .pex, exact Scriptname match and consistent game/CK directories.
+
+## 4. In-game read-only calls
+
+Load test plugin; console checks Quest and execution:
+
+~~~text
+startquest FCC_P0_QST
+sqv FCC_P0_QST
+cqf FCC_P0_QST ProbeOwnedShips
+~~~
+
+cqf = CallQuestFunction; duplicate functions may need prefix depending on engine state. If not found:
+
+~~~text
+cqf FCC_P0_QST "FCC_P0_InventoryProbe.ProbeOwnedShips"
+~~~
+
+Editor ID not guaranteed across versions; if unresolved use Quest Form ID from CK.
+
+Expected Papyrus trace prefix [FCC P0]. Record count, Home Ship reference and enumeration; compare with in-game ships list. Quest existence alone does not prove script execution.
+
+Console reference: https://taosecurity.github.io/starfield-console-commands/
+
+## 5. Do not yet
+
+- Compile or run FCC_P0_AIProbe.psc MutationsEnabled tests.
+- Blindly call EnableAI/PathToReference on non-Home Ship.
+- Create NPC captains, clone or directly spawn hulls.
+- Use experimental plugin on real play save.
+
+## 6. Minimum test evidence
+
+1. Whether CK PapyrusCompiler.exe and ContentResources.zip exist (yes/no; no Bethesda uploads).
+2. FCC_P0_InventoryProbe.psc compilation success/failure.
+3. Failure: complete compiler error; success: [FCC P0] lines.
+4. No usernames, paths, full saves, ESMs or cracks.
+
+Only after P0-01 passes, follow docs/P0_VALIDATION.md for behavior-changing AI tests.
