@@ -214,3 +214,220 @@ python scripts/export_shares.py --json-file sample.json --source-url https://cha
 
 
 v2.1.1：新版标记但无完整会话时增加结构诊断及延长浏览器尝试；本地分享页 HTML/Chrome view-source 导入仍执行原身份、消息数及完整性校验。未知协议不能猜测或静默放宽。实际失败样本待取得。
+
+---
+
+# AGENTS.md — ChatGPT Share Archiver
+
+AI agent/developer handoff document. Read this first, then [README.md](README.md) and actual source. It records boundaries, file responsibilities, data flows, verification and known risks; it does not guarantee all online functions have been verified.
+
+## 1. Project overview (quick lookup)
+
+| Field | Value |
+| --- | --- |
+| Project | ChatGPT Share Archiver (ChatGPT conversation viewer) |
+| Repository | `luckierboria-coder/General-Projects` |
+| Directory | `ChatGPT-Share-Archiver/` |
+| Code version | v2.1.1 (share-page diagnostics and local HTML import) |
+| Purpose | View publicly shared ChatGPT conversations/Codex tasks locally and save offline-readable HTML and self-contained JSON |
+| Implementation | Python 3 standard library, native HTML/CSS/JavaScript, Chrome/Edge (traditional shares), PyInstaller (Windows EXE) |
+| UI | `http://127.0.0.1:8791/`, loopback only |
+| Persistence | `chat_archives/*.html` / `chat_archives/*.json`, saved locally by user; must not be committed publicly |
+| License | Root `../LICENSE` (MIT); not an official OpenAI product |
+| Main status | v1.1.1 added independent background process fix and Windows EXE runtime smoke test; live Codex snapshot end-to-end validation still outstanding |
+
+Does not directly read login-required private `/c/...` conversations, bypass access permissions, recover content absent from snapshots, automatically download attachment binaries, or replace official ChatGPT data export.
+
+## 2. Supported inputs and routing
+
+| Public link | Retrieval | Characteristics |
+| --- | --- | --- |
+| `https://chatgpt.com/share/<UUID>` | `Chrome/Edge --headless=new --dump-dom`, parse React Router injected data | Depends on internal page data and available Chrome/Edge |
+| `https://chatgpt.com/s/cx_<32 hexadecimal digits>` | Python `urllib` request to `https://chatgpt.com/backend-api/wham/shared_threads/<cx_ID>` | No browser launch; depends on unstable internal public snapshot endpoint |
+| `https://chatgpt.com/c/...` | Reject | Login-required private conversation is outside public-share scope |
+
+`validated_url()` normalizes allowed public share URLs: HTTPS only, chatgpt.com/chat.openai.com, standard port, exact path format. Do not permit arbitrary URLs, which would make the local service a potential SSRF entry point.
+
+The `/s/cx_...` and `/share/UUID` routes differ not only in URL but payload structure. Regex changes alone cannot ensure compatibility.
+
+## 3. Source map (start here)
+
+~~~text
+ChatGPT-Share-Archiver/
+├── AGENTS.md                 # Agent handoff and maintenance conventions
+├── README.md                 # User instructions and command examples
+├── .gitignore                # Exclude archives, EXEs, build and environment files
+├── assets/
+│   └── chat-ui.html          # Single-file frontend, CSS and native JS
+├── scripts/
+│   ├── app_entry.py          # PyInstaller entry: main / --serve routing
+│   ├── launch_ui.py          # Check port, try Windows system proxy, start background server and browser
+│   ├── ui_server.py          # Local ThreadingHTTPServer, API, sessions, XML saving and download
+│   └── export_shares.py      # URL validation, two share retrieval/parsing paths, XML, CLI
+├── tests/
+│   └── test_codex_export.py  # Offline unittest regressions, no Chrome launch
+└── chat_archives/            # Runtime-created; ignored, never commit
+~~~
+
+Repository root `../.github/workflows/build-chatgpt-share-archiver.yml` handles Windows testing and EXE packaging.
+
+### Entry functions and key calls
+
+| File | Function/class | Responsibility |
+| --- | --- | --- |
+| scripts/app_entry.py | `__main__` | Default EXE calls launch_ui.main(); --serve calls ui_server.main() |
+| scripts/launch_ui.py | `main()`, `is_our_server()`, `local_proxy()` | Check 127.0.0.1:8791; identify service via /health app and app_root; start background HTTP process |
+| scripts/ui_server.py | `AppServer`, `AppHandler`, `load_chat()`, `export_chat()` | Local UI/API; cache loaded records; save/download XML |
+| scripts/export_shares.py | `validated_url()`, `is_codex_share()` | Public URL validation/routing |
+| Same | `fetch_codex_snapshot()`, `_snapshot_body()`, `add_codex_conversation()` | Retrieve Codex JSON, validate v1 turns/items, extract visible text and preserve original JSON |
+| Same | `find_browser()`, `fetch_rendered()`, `embedded_share_data()`, `add_payload_conversation()` | Browser HTML, React Router reference payload parsing, traditional-share XML |
+| Same | `add_dom_conversation()` | Optional partial DOM fallback in CLI, not full archive |
+| Same | `main()` | CLI export |
+| assets/chat-ui.html | `api()`, `render()` | /api/load and /api/export interaction, messages, XML download |
+
+## 4. Key data flow
+
+### 4.1 GUI mode
+
+1. User starts ChatGPT-Share-Archiver.exe; app_entry.py → launch_ui.py.
+2. launch_ui.py checks /health or starts --serve at 127.0.0.1:8791 and opens default browser. For PyInstaller onefile, server_environment() passes PYINSTALLER_RESET_ENVIRONMENT=1 to ensure independent extraction without depending on launcher's _MEI temp directory.
+3. Frontend POST /api/load with X-Local-Token submits share URL.
+4. AppHandler.load_chat() uses validated_url() to choose Codex JSON or traditional HTML.
+5. Both are unified as ElementTree <conversation>/<message>, generating simplified message arrays for UI.
+6. Server caches XML root under random session ID, approximately 10 sessions; not-yet-exported data remains in memory.
+7. User enters project name and POSTs /api/export, writing chat_archives/<project>-<title>.xml, then GET /api/download?id=... downloads.
+
+Important: /health ok:true confirms only local Web service startup, not external retrieval.
+
+### 4.2 Codex JSON route
+
+fetch_codex_snapshot() → _snapshot_body() → add_codex_conversation().
+
+- Fixed public API /backend-api/wham/shared_threads/<cx_ID>; urllib.request JSON request without browser or conversation cookies.
+- Approx. 60 MB response read limit; HTTP 401/403/404, invalid JSON and unknown versions must fail explicitly rather than report empty success.
+- Accept only version=1, locate turns[] -> items[] in snapshot/thread/data layers; reject incomplete snapshots if unmatched.
+- Convert userMessage/agentMessage etc. into UI messages. Progress/reasoning-summary types (agentProgress, agentReasoning) get channel="commentary"; only actual public payload fields are handled.
+- Do not disguise file diffs, unknown events or invisible attachments as text. Preserve full snapshot JSON in XML <codex_snapshot_json format="json" version="1">.
+- Do not download referenced actual attachments or infer missing information.
+
+### 4.3 Traditional ChatGPT /share/UUID route
+
+find_browser() → fetch_rendered() → embedded_share_data() → add_payload_conversation().
+
+- Chrome/Chromium/Edge --headless=new --dump-dom with temporary browser profile and optional proxy.
+- Parse window.__reactRouterContext.streamController.enqueue(...) reference arrays, loaderData, routes/share, serverResponse and linear_conversation.
+- Filter hidden/redacted messages; handle users and designated assistant channels. XML includes available time, role, text and attachment metadata.
+- Exit code 0 with empty stdout must report no HTML returned; do not infer React Router parser failure.
+- CLI --allow-dom-fallback is partial visible DOM only, marked partial_rendered_dom; never silently replace complete payload.
+
+## 5. XML data contract
+
+Root: `<chatgpt_share_archive schema_version="1" retrieved_at_utc="..." scope="public_share_user_visible_messages">`.
+
+Each <conversation> has share_id, source_url, title, message_count etc. Each <message> has index, role, optional channel/created_at_utc/id and child <text format="markdown">. Some traditional messages contain <attachments> or <nontext_part>.
+
+Codex additionally includes:
+- source="codex_shared_snapshot", snapshot_version="1", snapshot_turn_count and snapshot_item_count.
+- <codex_snapshot_json> serialized original snapshot for subsequent parsing and nontext-event recovery.
+
+Compatibility: do not arbitrarily change XML node names, attribute meanings, UTF-8 encoding or root schema. Prefer additive fields. Use open("xb") and numbered suffixes to avoid overwrites; never silently overwrite archives.
+
+## 6. Local run, tests and cloud build
+
+### Source execution (Python development environment)
+
+From ChatGPT-Share-Archiver/:
+
+~~~powershell
+python scripts/app_entry.py
+python -m unittest discover -s tests -v
+python scripts/export_shares.py https://chatgpt.com/s/cx_0123456789abcdef0123456789abcdef
+python scripts/export_shares.py --json-file sample.json --source-url https://chatgpt.com/s/cx_0123456789abcdef0123456789abcdef
+~~~
+
+URLs are format examples, not guaranteed real shares. Start server separately: python scripts/ui_server.py --host 127.0.0.1 --port 8791. Traditional retrieval needs available Chrome/Edge; Codex does not. Windows launcher tries enabled reachable system local proxy; service also accepts --proxy.
+
+### GitHub Actions (recommended build)
+
+Workflow: ../.github/workflows/build-chatgpt-share-archiver.yml, ChatGPT Share Archiver - Windows EXE.
+
+- Push to main changing ChatGPT-Share-Archiver/** or workflow, and manual workflow_dispatch, trigger builds.
+- Runner windows-latest, Python 3.12.
+- Run python -m unittest discover -s tests -v, then install PyInstaller 6.16.0.
+- Build: `pyinstaller --noconfirm --clean --onefile --windowed --name ChatGPT-Share-Archiver --paths scripts --add-data 'assets/chat-ui.html;assets' scripts/app_entry.py`.
+- Artifact ChatGPT-Share-Archiver-Windows contains a ZIP with EXE, README, scripts, assets and empty chat_archives.
+- Windows build success is not live ChatGPT endpoint success. Current unittests mock JSON/network responses.
+- Do not commit EXE by default; download Actions artifact.
+
+## 7. Regression validation matrix
+
+tests/test_codex_export.py currently contains these six offline tests (historical count as recorded):
+1. Validate both share URL types and reject disallowed hosts/protocols.
+2. Extract Codex turns/items and write complete original snapshot JSON in XML.
+3. Reject unknown snapshot versions and malformed turns/items.
+4. Filter illegal XML control characters.
+5. UI loading Codex skips Chrome branch and returns expected source type/message count.
+6. Verify fixed public JSON API request URL and Referer path with mocked network.
+
+Recommended manual smoke test: launch new EXE → /health → open an actual authorized public /s/cx_... share → inspect order → XML export → parse XML and compare visible count/original JSON fields. Test traditional /share/UUID too to avoid regressions. Never commit user's raw snapshot.
+
+## 8. Troubleshooting (read first)
+
+| Symptom | Likely layer | First checks |
+| --- | --- | --- |
+| Browser cannot open http://127.0.0.1:8791 | Launcher/port | Process started, port 8791 occupied, --serve exited? |
+| /health returns {"ok":true} but load fails | External retrieval/parsing | Confirms HTTP service only; inspect actual load error |
+| expected /share/... or incorrect link format | URL validation | /s/cx_... or /share/UUID? Old EXE? |
+| Chrome/Edge returned no page HTML (exit code 0...) | Traditional browser retrieval | Empty stdout; inspect headless mode, proxy, network; payload parsing not reached |
+| complete conversation payload absent | Traditional React Router parsing | Page changed/not loaded; inspect embedded_share_data(), use DOM fallback cautiously |
+| Codex snapshot endpoint HTTP 401/403/404 | Network/access | Public valid link and proxy? Do not bypass authentication |
+| Missing turns/items or unsupported version | Codex data format | Use de-identified actual structure, extend parser and tests; do not silently ignore |
+| Export name empty / same XML name | Storage | Project name prefix; replace invalid Windows filename chars; sequence duplicate names |
+| Old error persists | EXE/port cache | Stop old process; check /health app_root points to new directory |
+| Read failed: [Errno 2] ..._MEI.../base_library.zip | Premature cleanup of PyInstaller onefile background extraction | Since v1.1.1 inspect launch_ui.server_environment() and subprocess.Popen(env=...); frozen --serve must use PYINSTALLER_RESET_ENVIRONMENT=1 independent instance; do not manually delete Temp as a fix |
+
+Avoid misdiagnosis: browser exit 0 does not mean browser crashed; it may exit normally with no stdout. Traditional parser failure and Codex URL validation failure are different problems.
+
+## 9. Security, privacy and reliability
+
+- Public shares only; no private conversation cookie/auth bypass; strictly validate all external address inputs.
+- Bind Web service to 127.0.0.1; POST requires X-Local-Token; do not expose to LAN/public internet.
+- Never commit chat_archives/, raw chats XML/JSON, snapshots, user paths, cookies, accounts, proxy passwords, logs, EXEs/package outputs; use de-identified artificial fixtures.
+- Handle network timeouts, proxies, non-JSON/redirects and size limits; do not output full user snapshots in errors.
+- Public snapshot reading/archiving tool, not conversation editor; do not write to ChatGPT account or remote share.
+- Preserve forward readability and non-overwrite; extraction changes must cover traditional and Codex routes.
+
+## 10. Current limitations and next work
+
+**2026-12-10 v2.1.0:** Eight frozen requirements; new archive_integrity.py; JSON v3 SHA-256 deduplication and image binaries; import verifies archive, source, resources and message manifest; cached offline export. HTML/JSON share resource cache, check original HTML message sequence, report unverifiable sources/missing resources separately. v2 compatible, no historical overwrites. Literal static controls/options/values, no dynamic code. Never commit real user samples.
+
+**2026-12-10 v2.0.6:** Limited HTTPException/IncompleteRead retry for shares/Codex; check Content-Length, reject truncation. Isolate image failures per resource, preserve reasons and continue. Regression covers real exception types and simulated short responses, not user pages.
+
+**2026-12-10 v2.0.5:** Static display tree parses only allowed literals/components, no code execution. Unknown messages fall back to full Markdown; preserve original Markdown/JSON for all. Historical JSON offline by default; image request domain, size and redirect restrictions; diagnostics do not leak complete URLs. Synthetic tests only.
+
+**2026-12-10 v2.0.4:** Added scripts/rich_archive.py, supplement static links, citations, images, public reasoning summaries and recognizable lists based on parsed public display metadata; no site scripts/callbacks. Limited image downloads from public CDN only, no redirects; retain references on failures. Body/original JSON unchanged. UI/export share static rendering; offline counts do not imply pixel-perfect reproduction.
+
+**2026-12-10 v2.0.3:** Real sample confirmed Octane/Web Mobile protocol 2; separate JSON parser prioritizes complete conversation.messages, cross-checks transcript.rows, canonicalPath, sharedSource, last message and user count. Do not infer full records from virtualized DOM. Synthetic fixtures only, no real samples committed.
+
+**2026-12-10 v2.0.2:** Fixed frontend HTML/JSON wording, backup link and version. UI supports identity-verified partial DOM archives (explicit warning, pre-export confirmation, JSON complete=false). Partial archive not complete original data. Broader streamController matching and newline records after first JSON graph. Report offline vs real page verification separately.
+
+**2026-12-10 v2.0.1 (README/source authoritative):** Default HTML+JSON. Direct HTTPS missing complete payload falls back to Chrome/Edge modes; parse and verify share ID for each nonempty HTML or retry. CLI explicit --allow-dom-fallback only for matching partial DOM. Parser traverses share routes, accepts enqueue whitespace/globalThis. Offline tests cover partial HTML, wrong ID, missing routes and stream variants; real online failure sample remains unverified.
+
+As of 2026-10-17:
+- v1.1 pushed; original six offline regressions passed; Windows Actions produced EXE artifact.
+- v1.1.1 fixes missing base_library.zip via independent frozen background instance, launcher regression and Windows binary smoke test; latest Actions record is authoritative.
+- No real Codex live snapshot end-to-end validation; public internal JSON API and version=1 may change.
+- Traditional share HTML parser depends on embedded React Router payload; site changes may break it.
+- Original JSON preserves unknown items, but UI shows recognized user/assistant/progress text only; file changes, tool outputs and multimodal attachments not guaranteed visualizable.
+- No independent attachment binary downloader, auto-login, bulk account export or incremental sync.
+
+Recommended next priorities:
+1. Use de-identified authorized live responses to confirm Codex API/XML parsing.
+2. Add reusable traditional /share/UUID offline HTML fixtures/regressions.
+3. Improve --serve startup diagnostics (currently discards background stdout/stderr).
+4. For new snapshot versions use version-specific adaptation, preserve original and add regression tests.
+5. Add privacy-preserving error categories, build version and actual program path diagnostics.
+
+Delivery after changes: describe files/reasons; run python -m unittest discover -s tests -v; verify Actions success for packaging changes; separately report offline success/cloud build success/online validation success and update this document.
+
+v2.1.1: new-format markers without complete conversation trigger structural diagnostics and extended browser attempt. Local share HTML/Chrome view-source import still verifies identity, message count and integrity. Do not guess unknown protocols or silently relax checks. Actual failure sample pending.
