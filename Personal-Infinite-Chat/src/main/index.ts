@@ -9,6 +9,8 @@ import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
+import { ConversationService } from "./conversation-service.js";
+import type { AccountState, Result } from "../shared/api.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const smoke = process.argv.includes("--pic-smoke-test");
@@ -17,6 +19,7 @@ if (smokeDir) app.setPath("userData", smokeDir);
 let database: PicDatabase | undefined;
 let accounts: AccountService | undefined;
 let apiKeys: ApiKeyService | undefined;
+let conversations: ConversationService | undefined;
 let window: BrowserWindow | null = null;
 const rendererPath = resolve(currentDirectory, "../renderer/index.html");
 const rendererUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
@@ -34,6 +37,43 @@ function register(channel: string, handler: (event: IpcMainInvokeEvent, ...args:
     catch (error) { return failure(error); }
   });
 }
+
+async function syncPlanAccounts(result:Result<AccountState>):Promise<Result<AccountState>> {
+  if(!result.ok || !database) return result;
+  try {
+    const transaction=database.transaction(()=>{
+      database!.prepare("UPDATE provider_accounts SET status='disconnected' WHERE local_profile_id=? AND provider='chatgpt-plan'")
+        .run("local-default");
+      for(const profile of result.value.profiles) {
+        if(profile.pending) continue;
+        const existing=database!.prepare("SELECT id,local_profile_id,provider FROM provider_accounts WHERE id=?")
+          .get(profile.id) as {id:string;local_profile_id:string;provider:string}|undefined;
+        if(existing && (existing.local_profile_id!=="local-default" || existing.provider!=="chatgpt-plan"))
+          throw Object.assign(new Error("provider_account_conflict"),{code:"provider_account_conflict"});
+        const now=new Date().toISOString();
+        const metadata=JSON.stringify({sharing:profile.sharing,identityLabel:profile.identityLabel});
+        if(existing) {
+          database!.prepare("UPDATE provider_accounts SET label=?,provider_subject=?,status=?,metadata_json=?,updated_at=? WHERE id=?")
+            .run(profile.label,profile.id,profile.status,metadata,now,profile.id);
+        } else {
+          database!.prepare(`INSERT INTO provider_accounts(
+            id,local_profile_id,provider,label,provider_subject,status,metadata_json,created_at,updated_at
+          ) VALUES(?,'local-default','chatgpt-plan',?,?,?,?,?,?)`)
+            .run(profile.id,profile.label,profile.id,profile.status,metadata,now,now);
+        }
+      }
+    });
+    transaction.immediate();
+    return result;
+  } catch(error) { return failure(error); }
+}
+function registerData(channel:string,handler:(event:IpcMainInvokeEvent,...args:unknown[])=>unknown):void {
+  ipcMain.handle(channel,async(event,...args)=>{
+    try { guard(event); return {ok:true,value:await handler(event,...args)}; }
+    catch(error) { return failure(error); }
+  });
+}
+
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 960, minHeight: 640,
@@ -77,6 +117,8 @@ else {
         await shell.openExternal(target.href);
       }
     }));
+    conversations = new ConversationService(database,"local-default");
+    conversations.recoverInterrupted();
     apiKeys = new ApiKeyService(
       new ApiKeyVault(join(app.getPath("userData"), "api-keys.enc"), encryption),
       database, "local-default"
@@ -85,11 +127,11 @@ else {
       guard(event);
       return { ready: true, appVersion: app.getVersion(), schemaVersion: getSchemaVersion(database!) };
     });
-    register("pic:accounts", () => accounts!.accounts());
-    register("pic:sign-in", (_e, mode, id) => accounts!.signIn(mode, id));
+    register("pic:accounts", async () => syncPlanAccounts(await accounts!.accounts()));
+    register("pic:sign-in", async (_e, mode, id) => syncPlanAccounts(await accounts!.signIn(mode, id)));
     register("pic:cancel-sign-in", () => accounts!.cancelSignIn());
-    register("pic:select-account", (_e, id) => accounts!.select(id));
-    register("pic:disconnect", () => accounts!.disconnect());
+    register("pic:select-account", async (_e, id) => syncPlanAccounts(await accounts!.select(id)));
+    register("pic:disconnect", async () => syncPlanAccounts(await accounts!.disconnect()));
     register("pic:models", () => accounts!.models());
     register("pic:test-response", (e, id, model) => accounts!.testResponse(id, model, delta => {
       if (!e.sender.isDestroyed()) e.sender.send("pic:delta", delta);
@@ -109,6 +151,15 @@ else {
       await shell.openExternal("https://platform.openai.com/usage");
       return { ok: true, value: undefined };
     });
+    registerData("pic:providers", () => conversations!.providers());
+    registerData("pic:conversations:list", () => conversations!.list());
+    registerData("pic:conversations:create", (_e, providerId, model, title) => conversations!.create(providerId,model,title));
+    registerData("pic:conversations:open", (_e, id) => conversations!.open(id));
+    registerData("pic:conversations:rename", (_e, id, title) => conversations!.rename(id,title));
+    registerData("pic:conversations:archive", (_e, id) => conversations!.archive(id));
+    registerData("pic:conversations:append", (_e, id, role, content, status, model) => conversations!.append(id,role,content,status,model));
+    registerData("pic:conversations:update-assistant", (_e, id, messageId, content, status) => conversations!.updateAssistant(id,messageId,content,status));
+    registerData("pic:conversations:search", (_e, query, limit) => conversations!.search(query,typeof limit==="number"?limit:20));
     const win = createWindow();
     await win.loadURL(rendererUrl);
     if (smoke) {

@@ -33,6 +33,15 @@ const bridge: PicBridge = {
     ipcRenderer.on("pic:api-key-delta",handler);
     return () => ipcRenderer.removeListener("pic:api-key-delta",handler);
   },
-  manageApiBilling: () => ipcRenderer.invoke("pic:manage-api-billing")
+  manageApiBilling: () => ipcRenderer.invoke("pic:manage-api-billing"),
+  listProviders: () => ipcRenderer.invoke("pic:providers"),
+  listConversations: () => ipcRenderer.invoke("pic:conversations:list"),
+  createConversation: (providerAccountId,model,title) => ipcRenderer.invoke("pic:conversations:create",providerAccountId,model,title),
+  openConversation: id => ipcRenderer.invoke("pic:conversations:open",id),
+  renameConversation: (id,title) => ipcRenderer.invoke("pic:conversations:rename",id,title),
+  archiveConversation: id => ipcRenderer.invoke("pic:conversations:archive",id),
+  appendConversationMessage: (id,role,content,status,model) => ipcRenderer.invoke("pic:conversations:append",id,role,content,status,model),
+  updateConversationAssistant: (id,messageId,content,status) => ipcRenderer.invoke("pic:conversations:update-assistant",id,messageId,content,status),
+  searchConversations: (query,limit) => ipcRenderer.invoke("pic:conversations:search",query,limit)
 };
 contextBridge.exposeInMainWorld("pic", bridge);

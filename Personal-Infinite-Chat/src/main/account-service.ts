@@ -18,7 +18,10 @@ const knownCodes = new Set([
   "subscription_sharing_usage_limit_exceeded", "subscription_sharing_usage_unavailable",
   "model_not_found", "network_error", "stream_interrupted", "response_incomplete",
   "response_too_large", "invalid_stream", "api_error", "invalid_request",
-  "model_not_available", "account_changed", "invalid_argument"
+  "model_not_available", "account_changed", "invalid_argument",
+  "provider_account_conflict","provider_account_not_found","provider_account_disconnected",
+  "conversation_not_found","conversation_not_active","invalid_conversation_title","invalid_model",
+  "invalid_message_role","invalid_message_status","invalid_message_content","message_not_found","invalid_search_query"
 ]);
 export function failure(error: unknown): Result<never> {
   const code = error && typeof error === "object" && "code" in error ? error.code : undefined;

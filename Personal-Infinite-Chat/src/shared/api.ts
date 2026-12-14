@@ -22,6 +22,23 @@ export interface AccountState {
 export interface ModelChoice { slug: string; displayName: string }
 export interface ApiKeyAccount { id:string; label:string; lastFour:string; createdAt:string }
 export interface ApiKeyState { accounts:ApiKeyAccount[]; activeId:string|null }
+export interface ProviderOption {
+  id:string; provider:"chatgpt-plan"|"openai-api"; label:string;
+  status:"connected"|"disconnected"|"reauth_required";
+}
+export interface ConversationSummary {
+  id:string; title:string; providerAccountId:string|null;
+  provider:"chatgpt-plan"|"openai-api"|null; providerLabel:string|null; providerStatus:string|null;
+  model:string|null; status:"active"|"archived"|"deleted"; createdAt:string; updatedAt:string;
+  lastMessageAt:string|null; messageCount:number; lastMessage:string;
+}
+export interface ConversationMessage {
+  id:string; conversationId:string; sequence:number; role:"user"|"assistant"|"developer"|"tool";
+  content:string; status:"pending"|"streaming"|"complete"|"interrupted"|"failed";
+  createdAt:string; updatedAt:string; model:string|null; tokenEstimate:number|null; providerResponseId:string|null;
+}
+export interface ConversationDetail { conversation:ConversationSummary; messages:ConversationMessage[] }
+export interface ConversationSearchHit extends ConversationMessage { conversationTitle:string; rank:number }
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };
 export const TEST_PROMPT = "Reply with exactly: PIC connection OK";
 export interface PicBridge {
@@ -45,4 +62,13 @@ export interface PicBridge {
   cancelApiKeyRequest(): Promise<Result<void>>;
   onApiKeyDelta(listener:(text:string)=>void):()=>void;
   manageApiBilling(): Promise<Result<void>>;
+  listProviders(): Promise<Result<ProviderOption[]>>;
+  listConversations(): Promise<Result<ConversationSummary[]>>;
+  createConversation(providerAccountId:string,model?:string|null,title?:string): Promise<Result<ConversationDetail>>;
+  openConversation(id:string): Promise<Result<ConversationDetail>>;
+  renameConversation(id:string,title:string): Promise<Result<ConversationSummary>>;
+  archiveConversation(id:string): Promise<Result<ConversationSummary>>;
+  appendConversationMessage(id:string,role:"user"|"assistant"|"developer"|"tool",content:string,status?:ConversationMessage["status"],model?:string|null): Promise<Result<ConversationMessage>>;
+  updateConversationAssistant(id:string,messageId:string,content:string,status:"streaming"|"complete"|"interrupted"|"failed"): Promise<Result<ConversationMessage>>;
+  searchConversations(query:string,limit?:number): Promise<Result<ConversationSearchHit[]>>;
 }
