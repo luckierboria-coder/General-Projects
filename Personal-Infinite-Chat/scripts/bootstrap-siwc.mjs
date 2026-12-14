@@ -19,7 +19,7 @@ function gitOutput(args) {
 
 if (!existsSync(target)) {
   mkdirSync(dirname(target), { recursive: true });
-  runGit(["clone", "--filter=blob:none", "--no-checkout", DEVKIT_URL, target]);
+  runGit(["clone", "--filter=blob:none", DEVKIT_URL, target]);
 }
 
 let current = gitOutput(["rev-parse", "HEAD"]);
