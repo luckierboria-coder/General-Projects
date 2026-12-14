@@ -1,5 +1,7 @@
 # General-Projects
 
+**Agent 统一管理入口：** [统一项目管理规范](PROJECT-MANAGEMENT.md) · [本仓库 AGENTS.md](AGENTS.md)。
+
 个人通用软件与自动化工具的公共源码仓库，也是通用项目导航入口。项目相互隔离，不共享默认构建环境。
 
 ## 通用项目
