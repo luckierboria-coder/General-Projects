@@ -62,3 +62,64 @@ python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-012
 ## 构建与测试
 
 运行 python -m unittest discover -s tests -v。GitHub Actions 安装 HTML 渲染依赖、执行离线回归测试、构建 PyInstaller Windows EXE，并做启动冒烟测试；真实联网分享读取仍需要在用户环境确认。
+
+---
+
+# ChatGPT Share Archiver v2.1.1 — HTML-first, high-fidelity offline archiving
+
+Supports ordinary public ChatGPT share links and Codex shared snapshots. The default export is HTML that can be opened offline by double-clicking, not XML; available source data is also saved in a same-named JSON file. This software is not an official OpenAI product.
+
+## Default export formats
+
+- Project name-chat title.html: single-file HTML with embedded CSS and no online scripts. Displays roles, message order, Markdown headings, bold, lists, quotations, code blocks, tables and convertible LaTeX; each message exposes its original Markdown.
+- Project name-chat title.json: structured backup retaining unrendered original conversation fields. Codex saves API JSON snapshots; ordinary shares save React Router indexed data, limited to what the public page actually returns.
+- HTML and JSON are both saved in chat_archives; the browser automatically downloads HTML and offers a JSON backup link. Existing XML files are not overwritten or deleted.
+
+## Supported content and limitations
+
+- Supports public https://chatgpt.com/share/UUID and https://chatgpt.com/s/cx_... shares.
+- Text retains original content and order as far as possible. Original images, attachment binaries and non-public tool results absent from the source cannot be recovered; available resource references and non-text records are retained where possible.
+- Offline HTML displays text, formatting, code, tables and MathML equations. Network images may still require connectivity. No third-party JavaScript loads in exported HTML.
+- Page structure changes, proxies, sharing permissions or API risk controls can cause retrieval failure. Retain diagnostics for future adaptation.
+
+## Windows usage
+
+Download ChatGPT-Share-Archiver-Windows from the GitHub Actions ChatGPT Share Archiver - Windows EXE build, extract and double-click ChatGPT-Share-Archiver.exe. Old EXEs do not read new source changes; stop the old background process before running the new EXE. Local UI: http://127.0.0.1:8791.
+
+## Command line
+
+python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-0123-456789abcdef
+
+Generates HTML and JSON by default. Use --format xml for legacy XML compatibility, or --format json for structured JSON backup only.
+
+## v2.1.0 lossless archive infrastructure (frozen requirements)
+
+- JSON v3 retains original public source data, archive tree, SHA-256 manifest, resource objects and URL-reference mapping. Identical image binaries are stored once. Historical files are not overwritten.
+- HTML/JSON share validated caches in each export. v3 imports are fully offline by default, without repeated downloads; optionally fetch missing images online. Legacy v2 JSON is readable, but images not stored need downloading.
+- Verify message order, count, roles, IDs (report missing IDs separately), body hashes and actual original HTML message text. Compare IDs, roles and bodies when an Octane public source is available. Other legacy formats lack independent semantic comparison and are reported as unverifiable.
+- HTML/JSON include integrity reports distinguishing missing images, original attachment limitations, unverified sources and actual errors. SHA-256 detects corruption; it is not an authentication signature.
+- Supports static options, control values, forms and table grouping; does not execute scripts or infer unknown dynamic states. Unknown components fall back to Markdown/auxiliary data.
+- Individual images limited to 2 MiB, deduplicated resource total to 12 MiB, JSON imports to 128 MiB. Verify Base64, length, MIME signatures and SHA-256; do not claim pixel-level decoding or original image fidelity verification.
+
+## v2.1.1 share-page diagnostics and manual import
+
+- New shell-only pages display structural diagnostics (main JSON, conversation, message count, protocol, settled, transcript, streaming) without conversation text or credentials.
+- After two normal browser retrieval failures with new-format markers, add an extended virtual-time retrieval attempt without relaxing integrity or share-identity checks.
+- New “打开分享页 HTML” (Open share-page HTML): after the public page finishes loading in a normal browser, save HTML with Ctrl+S (or save view-source HTML) for local parsing. Accept only verifiable complete public pages; import corresponding JSON for old archive HTML.
+- No actual sample of this failure is available yet, so adaptation to unknown protocols is unproven. Diagnostics still fail if the normal browser lacks a complete conversation.
+
+## Historical fixes
+
+- v2.0.6: fixed uncaught HTTP IncompleteRead. Retry share/Codex transfer interruptions up to three times; ordinary shares can fall back to browser. Verify declared response length and reject truncation. Isolate individual image network errors; retry interrupted images once more before alternative URLs. Record diagnostics/links on failure without aborting other images or text/JSON export.
+- v2.0.5: local historical JSON import/re-export (offline default; optional image downloads), including CLI --json-file. Safely statically parsable structures render links, citations, images and static controls in place, preserving complete Markdown and JSON. Unknown messages fall back to Markdown and auxiliary data. Image fallback uses CDN, thumbnail and authorized original-image domains; records error types without executing page code, arbitrary downloads or redirects. Historical sandbox files retain references only, not file contents.
+- v2.0.4: restores public attached links, citations, images and public reasoning summaries without altering text/original JSON; preserves static options and recognizable lists without executing page programs. Limited PNG/JPEG/GIF/WebP downloads from public image CDNs only, no redirects; successful images embedded as data URLs, failed ones retain references. Counts links, citations, images and embeddings. Fixed ordinary escaped parentheses misidentified as math. Complex interactions, unparsed components and original attachments still cannot be guaranteed.
+- v2.0.3: structured Octane/Web Mobile protocol 2 reading; verify share identity, completion, message IDs, roles, order, user count and last message; supports virtualized conversation records. JSON retains public conversation/transcript excluding login and session environment; no page script execution or recovery of non-public attachments. Legacy React Router and Codex routes retained.
+- v2.0.2: corrected remaining XML wording, added JSON download and version display; prioritize complete data. If missing, identity-matching visible page messages may be a partial archive, with UI/HTML warning, export confirmation and incomplete JSON flag. Supports streamController aliases and newline records. Real failing pages await verification.
+- v2.0.1: retry nonempty browser pages without complete conversation, verify share ID, support multiple share routes, enqueue whitespace and globalThis variants. Failure diagnostics report only HTML size and stream chunk counts, not conversation text. CLI partial DOM export still requires explicit enabling; real online samples remain unverified.
+- v1.1.2: direct HTTPS for public shares and Chrome/Edge retries for empty HTML.
+- v1.1.1: independent PyInstaller background process extraction to prevent premature base_library.zip deletion.
+- 2026-11-04 Crashpad fix: ignore WinError 5 during temporary browser profile cleanup.
+
+## Build and tests
+
+Run python -m unittest discover -s tests -v. GitHub Actions installs HTML rendering dependencies, runs offline regressions, builds the PyInstaller Windows EXE and performs a startup smoke test. Real online share retrieval still needs confirmation in the user's environment.
