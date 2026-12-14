@@ -33,7 +33,7 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 
 ## 当前实现边界
 
-schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。M0.1a 已通过 Windows CI，真实 Plus 账号验证待用户实测。M0.1b 已实现独立 OpenAI API Key Vault、Windows DPAPI 加密、官方 SDK Models API 验证/模型发现及 Responses 流式测试，当前 CI 待完成。API Key 仅短暂经过密码输入框和本地 IPC，立即清空，不进 SQLite、日志或 localStorage；SQLite 只存元数据。完整聊天界面、上下文压缩和长期记忆检索尚未完成。
+schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。M0.1a 已通过 Windows CI，真实 Plus 账号验证待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key Vault、Windows DPAPI 加密、官方 SDK Models API 验证/模型发现及 Responses 流式测试全部通过；真实 API Key 验证仍待用户实测。API Key 仅短暂经过密码输入框和本地 IPC，立即清空，不进 SQLite、日志或 localStorage；SQLite 只存元数据。完整聊天界面、上下文压缩和长期记忆检索尚未完成。
 
 测试要区分离线测试、Windows CI、真实账号授权、真实模型调用、用户验收。CI 通过不等于 OAuth 已验证或应用已被用户验收。每个阶段更新双语 PROGRESS。
 
@@ -74,6 +74,6 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 
 ## Current implementation boundary
 
-Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. M0.1a passed Windows CI; live Plus account validation awaits user testing. M0.1b implements a separate OpenAI API Key Vault, Windows DPAPI encryption, official SDK Models API verification/model discovery and Responses streaming tests; current CI is pending. An API key passes transiently through a password input and local IPC, is immediately cleared, and never enters SQLite, logs or localStorage; SQLite stores metadata only. Full chat UI, context compaction and long-term memory retrieval remain incomplete.
+Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. M0.1a passed Windows CI; live Plus account validation awaits user testing. M0.1b passed Windows CI: the separate OpenAI API Key Vault, Windows DPAPI encryption, official SDK Models API verification/model discovery and Responses streaming tests all passed; live API-key validation remains a user test. An API key passes transiently through a password input and local IPC, is immediately cleared, and never enters SQLite, logs or localStorage; SQLite stores metadata only. Full chat UI, context compaction and long-term memory retrieval remain incomplete.
 
 Distinguish offline tests, Windows CI, live account authorization, real model calls and user acceptance. CI success does not prove OAuth works or that the user has accepted the app. Update bilingual PROGRESS at every phase.

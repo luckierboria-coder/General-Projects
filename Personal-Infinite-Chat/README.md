@@ -6,7 +6,7 @@
 
 M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub Actions 完整验收：[CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916)，commit 25181204c5b0e31d843db31bb947694b31fefc7a。npm ci、TypeScript 类型检查、数据库回归测试、Electron 构建、原生 SQLite 模块重建、Windows unpacked 打包均通过。已生成 178,703,891-byte Windows artifact。
 
-M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 正在实现独立 OpenAI API Key 加密档案、模型验证及 Responses 流式诊断；当前提交待 CI。完整聊天界面、上下文引擎和长期记忆尚未实现。
+M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key DPAPI 加密档案、Models API 验证、模型发现、Responses 流式诊断、离线测试及打包冒烟全部通过（[CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)）。真实 API Key 和 Plus 账号仍需用户实测。下一步进入 M0.2 持久化多聊天。完整聊天功能、上下文引擎和长期记忆尚未完成。
 
 ## 开发环境（Windows）
 
@@ -47,7 +47,7 @@ A local-first AI chat client for indefinitely continued conversations, permanent
 
 The M0.0 desktop shell and SQLite data layer are implemented and passed the complete Windows GitHub Actions pipeline: [CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916), commit 25181204c5b0e31d843db31bb947694b31fefc7a. npm ci, TypeScript type checking, database regression tests, Electron build, native SQLite rebuild and Windows unpacked packaging all passed. A 178,703,891-byte Windows artifact was generated.
 
-M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b is implementing separate encrypted OpenAI API-key profiles, key verification, model discovery and Responses streaming diagnostics; the current commit awaits CI. Full chat UI, context engine and long-term memory are not implemented yet.
+M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b passed Windows CI: separate DPAPI-encrypted OpenAI API-key profiles, Models API verification, model discovery, Responses streaming diagnostics, offline tests and packaged smoke checks all passed ([CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)). Live API-key and Plus-account tests remain user tasks. Next is M0.2 persistent multi-chat. The complete chat experience, context engine and long-term memory are not implemented yet.
 
 ## Development environment (Windows)
 

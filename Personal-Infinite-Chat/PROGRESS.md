@@ -1,13 +1,15 @@
 # 进度 — 简体中文
 
-## 2026-12-14 — M0.1b API Key 通道（实现，CI 待完成）
+## 2026-12-14 — M0.1b API Key 通道（Windows CI 全部通过）
 
 - 新增 OpenAI 官方 JavaScript SDK 7.74.0 的直接依赖，使用官方 Models API 验证 API Key 和发现模型，使用 Responses API SSE 流式测试。
 - 新增独立 API Key Vault：密钥经 Windows safeStorage/DPAPI 加密，独立文件原子写入；SQLite 只存 provider_accounts 元数据及末四位。renderer 仅在密码输入框中短暂接收密钥，发送 IPC 后立即清空；不使用 localStorage、不写日志。
 - 支持多个 API Key 档案、添加前验证、选择、删除、模型发现、明确点击后执行有计费的测试请求、取消请求和账单用量入口。
 - API Key 归属 OpenAI API 组织，API 用量与 ChatGPT Plus 订阅独立计费；添加密钥时只请求模型目录，不发起生成请求。
 - 新增 vault 加密静态测试、坏文件/重复密钥/无效密钥测试、API 认证失败不落盘、SQLite 元数据不含密钥、模型目录隔离和流式响应测试。
-- 尚未完成：当前提交的 CI 验收；真实 API Key 端到端验证；SIWC Plus 真实登录；完整多聊天 UI、持久化消息、上下文压缩和记忆检索。
+- CI：[49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953) 全部通过：依赖安装、类型检查、15 项离线回归测试、Electron 构建、better-sqlite3 原生模块重建、Windows 打包及打包后 DPAPI/IPC/数据库启动冒烟测试。Windows artifact 178,715,267 bytes，SHA-256 d8cfc4831213d7f7d352cdbd5ee9e28dc490934d3da56186aa831a80e1414a91。
+- CI 过程中修复 Node 24 strip-only 对 parameter properties 的限制，以及测试运行时 .js/.ts 源码模块解析差异；最终 CI 在 commit 2fc8981f53a552ecb6202b1243a65fa2a47425ec 通过。
+- 尚未完成：真实 API Key 端到端验证；SIWC Plus 真实登录；完整多聊天 UI、持久化消息、上下文压缩和记忆检索。
 
 ## 2026-12-14 — M0.1a 账号连接实验版（Windows CI 通过）
 
@@ -34,14 +36,16 @@
 
 # Progress — English
 
-## 2026-12-14 — M0.1b API-key channel (implemented, CI pending)
+## 2026-12-14 — M0.1b API-key channel (Windows CI passed)
 
 - Added OpenAI's official JavaScript SDK 7.74.0 as a direct dependency. The official Models API verifies API keys and discovers models; the Responses API provides SSE streaming diagnostics.
 - Added a separate API Key Vault. Keys are encrypted with Windows safeStorage/DPAPI and written atomically to a separate file. SQLite stores only provider-account metadata and the final four characters. The renderer receives a key transiently in a password field, clears it immediately after IPC submission, and never uses localStorage or logs.
 - Supports multiple API-key profiles, verification before saving, selection, deletion, model discovery, an explicitly initiated billable test request, cancellation and a billing/usage entry point.
 - API-key usage belongs to the OpenAI API organization and is billed separately from ChatGPT Plus. Adding a key only requests the model catalog; it does not generate output.
 - Added static vault-encryption tests, malformed-file/duplicate/invalid-key tests, no-persistence on failed authentication, SQLite metadata secret-exclusion, model-catalog isolation and streaming tests.
-- Not yet complete: CI acceptance for this commit; live API-key end-to-end validation; real SIWC Plus sign-in; full multi-chat UI, persistent messages, context compaction and memory retrieval.
+- CI [49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953) passed all steps: dependency installation, type checking, 15 offline regression tests, Electron build, better-sqlite3 native rebuild, Windows packaging and packaged DPAPI/IPC/database startup smoke test. Windows artifact: 178,715,267 bytes; SHA-256 d8cfc4831213d7f7d352cdbd5ee9e28dc490934d3da56186aa831a80e1414a91.
+- CI fixes included Node 24 strip-only parameter-property restrictions and .js/.ts source-module resolution differences in tests. Final CI passed on commit 2fc8981f53a552ecb6202b1243a65fa2a47425ec.
+- Still pending: live API-key end-to-end validation; real SIWC Plus sign-in; full multi-chat UI, persistent messages, context compaction and memory retrieval.
 
 ## 2026-12-14 — M0.1a account connection lab (Windows CI passed)
 
