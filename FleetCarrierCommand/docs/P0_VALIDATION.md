@@ -56,3 +56,64 @@
 测试 ID / 游戏版本 / CK 版本 / SFSE 版本 / .esm 文件及脚本 SHA / 前置存档信息 / 舰船角色与数量 / 命令 / 日志摘要 / 画面行为 / 是否出现额外 NPC / 返回状态 / PASS-FAIL-UNVERIFIED / 回滚结果。
 
 不得上传含个人本机路径、完整个人存档或受版权保护游戏资产的日志到公开仓库。
+
+---
+
+# P0 Runtime Validation — Starfield 1.16.244
+
+Status: all UNVERIFIED. Manual validation instructions, not test results.
+
+## Prerequisites
+
+- Starfield 1.16.244 + Shattered Space; isolated test save; at least three distinct owned ships A/B/C, A is Home Ship.
+- CK creates FCC_P0_QST, attaches/compiles P0 scripts. Cannot install directly without ESM/PEX.
+- First ProbeOwnedShips for read-only enumeration; record count, index, Home Ship.
+- MutationsEnabled=True experiments require separate save and B/C actually deployed/loaded as physical entities in same visible space scene. API enumeration of non-Home Ship does not prove 3D deployment.
+- ProbeShipIndex and TargetShipIndex are one-shot test indices; re-enumerate after save/modification/purchase/sale. Not persistent IDs.
+- Native Papyrus compilation/CK forms require local installation. Never blindly run EnableAI/PathToReference on real play save.
+
+## P0-01: read-only ownership/identity
+
+Run ProbeOwnedShips.
+
+Pass: enumerate all owned ships, correctly identify Home Ship; index count matches menu; after modification/rename, re-enumeration does not treat names as unique. Stop subsequent tests on failure.
+
+## P0-02: captainless AI
+
+After read-only identification, verify non-Home Ship B actually loaded in space. Set MutationsEnabled=True, ProbeShipIndex=B, call RunAIProbe.
+
+Pass: log IsAIEnabled=True; B can perform AI navigation/attitude control, no generated NPC captain. IsAIEnabled=True alone does not prove movement.
+
+If B stays still, record deployment/package/pilot restriction or other systems blocking AI; do not generate NPC.
+
+## P0-03: one-shot B path to C
+
+B/C in same loaded space scene, A Home Ship. Set ProbeShipIndex=B, TargetShipIndex=C, manually RunOneShotPathProbe.
+
+Observe movement toward C and latent return status (0 Success/1 Failure/2 Stopped/3 Cleared/4 Timeout). Do not label continuous Follow.
+
+## P0-04: continuous ship-to-ship Follow Package
+
+Create independent AI Package in CK targeting dynamic flagship B, run on escort C; player A leaves opposite direction. Observe whether C follows B not A. If stops after initial approach, record Wait Package/reevaluation behavior.
+
+Pass: after multiple departures/returns reliably follows B; distance/wait/recovery meet thresholds; no forced player following or per-second teleport correction.
+
+Package not written/compiled yet; current source only API probes.
+
+## P0-05: 0 escort, 3 escort, role uniqueness
+
+- Only A+B, no escort: flagship logic no error.
+- Add C/D/E and test at least three escorts (distinct actual owned ships).
+- No duplicate Actor/ship assignment; invalid assignment reports error and preserves old state.
+
+## P0-06: modification/sale and save idempotence
+
+- After registration test rename, Ship Builder, Home Ship change, captain dismissal and non-Home Ship sale.
+- Save/quit/reload: no duplicate entities, missing owned ships, reset names or incorrect seating.
+- Failure: safely revert to experimental save and record clear reproduction steps.
+
+## Record template
+
+Test ID / game version / CK version / SFSE version / .esm and script SHA / prerequisite save info / ship roles/count / commands / log summary / visual behavior / extra NPCs / return state / PASS-FAIL-UNVERIFIED / rollback result.
+
+Do not upload logs containing personal local paths, full personal saves or copyrighted game assets to public repository.
