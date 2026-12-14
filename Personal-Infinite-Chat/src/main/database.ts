@@ -223,6 +223,11 @@ export function getSchemaVersion(db: PicDatabase): number {
   return row.version;
 }
 
+export function getOrCreateDefaultProfile(db: PicDatabase): LocalProfile {
+  const existing = db.prepare("SELECT * FROM local_profiles WHERE id = ?").get("local-default") as LocalProfile | undefined;
+  return existing ?? createLocalProfile(db, "Local user", "local-default");
+}
+
 export function createLocalProfile(db: PicDatabase, displayName: string, id = randomUUID()): LocalProfile {
   const normalized = displayName.trim();
   if (!normalized || normalized.length > 100) throw new Error("Profile name must contain 1–100 characters.");
@@ -326,7 +331,7 @@ export function appendMessage(
       .run(now, now, input.conversationId);
     return db.prepare("SELECT * FROM messages WHERE id = ?").get(id) as Message;
   });
-  return insert();
+  return insert.immediate();
 }
 
 export function listMessages(db: PicDatabase, conversationId: string): Message[] {
