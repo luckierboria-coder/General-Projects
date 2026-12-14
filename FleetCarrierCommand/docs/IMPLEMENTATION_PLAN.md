@@ -41,3 +41,49 @@
 ## 后续 M1+
 
 舰队 UI、跨星系部署/召回、持久远征、维修/后勤、大型母舰内部功能等后续推进，不挤占 M0 验收。
+
+---
+
+# Implementation Plan
+
+## P0: reproducible, non-destructive prototype
+
+- [x] Create project and version/constraint docs.
+- [x] Verify native Papyrus owned ship enumeration, AI toggle and one-shot pathing APIs.
+- [x] Write read-only InventoryProbe and manually enabled AI/Path Probe source.
+- [ ] Compile with target Creation Kit; generate test ESM/PEX.
+- [ ] Verify ownership list, Home Ship and dynamic reference identities.
+- [ ] Test captainless EnableAI on actual loaded non-Home Ship.
+- [ ] Test one-shot PathToReference on two player-built ships B/C.
+- [ ] Implement continuous CK Follow AI Package; verify C targets B while A leaves freely.
+- [ ] Check prototype after rename, Ship Builder and sale.
+
+## P1: ship deployment/recovery
+
+- [ ] Find safe way to deploy active non-Home Ship from owned ship list.
+- [ ] Prove no hull clone, ownership change or Home Ship impact.
+- [ ] Define state boundaries for unloaded scenes, docking and recovery.
+- [ ] Every error can stop/rollback without losing ships.
+
+## P2: flagship/escort command
+
+- [ ] Mutually exclusive personal/flagship/escort registry.
+- [ ] Zero escorts allowed; dynamically manage actual owned count.
+- [ ] Flagship fixed as Follow target; enable AI + Escort/Wait Package.
+- [ ] No generated NPC when captainless; evaluate SFSE native controller if native behavior fails.
+- [ ] Existing companion captain assigned to at most one ship; reversible dismissal.
+
+## P3: persistence, recovery and safety
+
+- [ ] Real reference identity and lifecycle detection, not names/array indices.
+- [ ] Save/load idempotently; no duplicate entities.
+- [ ] Stress-test modification, renaming, Home Ship switch, sale, DLC loading.
+- [ ] Pin required SFSE DLL runtime version; add safe degradation and error logs.
+
+## M0 completion definition
+
+Require ESM/PEX (DLL if needed) verified on Starfield 1.16.244. Player selects own flagship and 0..N own escorts and pilots separate personal ship away; captainless does not invent actors; fleet reliably follows flagship in same active space scene; save/quit/load preserves identities. Missing any item means experimental.
+
+## Later M1+
+
+Fleet UI, interstellar deployment/recall, persistent expeditions, repair/logistics and large carrier interiors follow later in this source plan, without displacing M0 acceptance.
