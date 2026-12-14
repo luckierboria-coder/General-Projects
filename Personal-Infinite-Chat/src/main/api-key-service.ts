@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import type { PicDatabase } from "./database.js";
-import { ApiKeyVault, validateApiKey, type ApiKeyAccount } from "./api-key-vault.js";
+import type { ApiKeyVault, ApiKeyAccount } from "./api-key-vault.js";
 import type { ModelChoice, Result, ApiKeyState } from "../shared/api.js";
 
 interface ApiModel { id: string }
@@ -33,6 +33,12 @@ function codeFor(error: unknown): string {
   return "api_request_failed";
 }
 function fail(code: string): never { throw Object.assign(new Error(code), { code }); }
+function validateApiKeyInput(label:unknown,key:unknown):{label:string;key:string} {
+  if(typeof label!=="string" || !label.trim() || label.trim().length>100) fail("invalid_api_key_label");
+  if(typeof key!=="string" || key.length<20 || key.length>4096 || key.trim()!==key || /\\s|[\\u0000-\\u001f\\u007f]/.test(key))
+    fail("invalid_api_key_format");
+  return {label:label.trim(),key};
+}
 
 export class ApiKeyService {
   private activeId: string | null = null;
@@ -97,7 +103,7 @@ export class ApiKeyService {
 
   add(label: unknown, key: unknown): Promise<Result<ApiKeyState>> {
     return this.run(async signal => {
-      const input = validateApiKey(label,key);
+      const input = validateApiKeyInput(label,key);
       const client = this.makeClient(input.key);
       // Authentication check only: GET /v1/models does not generate model output.
       await client.models.list({signal});
