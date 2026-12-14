@@ -57,7 +57,7 @@ function serviceFixture() {
   const makeClient=(key:string)=>({
     models:{list:async({signal}:{signal?:AbortSignal}={})=>{
       if(signal?.aborted)throw Object.assign(new Error("cancelled"),{name:"AbortError"});
-      if(key==="bad-key")throw Object.assign(new Error("unauthorized"),{status:401});
+      if(key.startsWith("sk-invalid-"))throw Object.assign(new Error("unauthorized"),{status:401});
       return {data:[{id:"gpt-test"},{id:"text-embedding-test"}]};
     }},
     responses:{create:async(_body:unknown,{signal}:{signal?:AbortSignal}={})=>{
@@ -80,7 +80,7 @@ test("API key service verifies before saving and writes metadata without the sec
     const vault=new ApiKeyVault(join(folder,"keys.enc"),fakeEncryption());
     const service=new ApiKeyService(vault,f.db,f.profile.id,f.makeClient as never);
     const added=await service.add("Primary",keyA);
-    assert.equal(added.ok,true);
+    assert.equal(added.ok,true,JSON.stringify(added));
     if(!added.ok)return;
     const id=added.value.activeId!;
     assert.equal(added.value.accounts[0].lastFour,keyA.slice(-4));
@@ -105,7 +105,7 @@ test("invalid API key is not persisted and switching invalidates model catalog",
   try {
     const vault=new ApiKeyVault(join(folder,"keys.enc"),fakeEncryption());
     const invalidService=new ApiKeyService(vault,f.db,f.profile.id,(()=>({models:{list:async()=>{throw Object.assign(new Error("unauthorized"),{status:401});}},responses:{create:async()=>{throw new Error("must not run");}}})) as never);
-    assert.deepEqual(await invalidService.add("Bad",keyA),{ok:false,code:"invalid_api_key"});
+    assert.deepEqual(await invalidService.add("Bad","sk-invalid-"+"Z".repeat(40)),{ok:false,code:"invalid_api_key"});
     assert.deepEqual(await vault.list(),[]);
     const service=new ApiKeyService(vault,f.db,f.profile.id,f.makeClient as never);
     const a=await service.add("A",keyA);const b=await service.add("B",keyB);

@@ -35,7 +35,7 @@ function codeFor(error: unknown): string {
 function fail(code: string): never { throw Object.assign(new Error(code), { code }); }
 function validateApiKeyInput(label:unknown,key:unknown):{label:string;key:string} {
   if(typeof label!=="string" || !label.trim() || label.trim().length>100) fail("invalid_api_key_label");
-  if(typeof key!=="string" || key.length<20 || key.length>4096 || key.trim()!==key || /\\s|[\\u0000-\\u001f\\u007f]/.test(key))
+  if(typeof key!=="string" || key.length<20 || key.length>4096 || key.trim()!==key || /\s|[\u0000-\u001f\u007f]/.test(key))
     fail("invalid_api_key_format");
   return {label:label.trim(),key};
 }
