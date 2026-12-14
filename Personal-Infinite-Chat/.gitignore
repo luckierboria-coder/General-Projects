@@ -1,0 +1,14 @@
+node_modules/
+vendor/
+out/
+release/
+dist/
+coverage/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
