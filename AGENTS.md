@@ -1,3 +1,7 @@
+# 跨仓库项目管理入口
+
+所有 Agent 在检索、接手、创建或迁移项目之前必须先读取 [统一项目管理规范](PROJECT-MANAGEMENT.md)。该文档是统一管理规范的唯一维护源；本仓库以下专属规则继续有效。若工作分支文档较旧，另行读取默认分支最新根导航，不盲目合并整个分支。
+
 # AGENTS.md — General-Projects 仓库级导航
 
 > 供 Codex、Claude Code、GitHub Copilot、其他 AI Agent 和自动化编程工具快速定位项目使用。语言：中文优先，代码标识保持原样。
