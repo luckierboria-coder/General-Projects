@@ -19,7 +19,7 @@
     "build": "npm run build:siwc && electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "npm run build:siwc && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/database.test.ts tests/account-service.test.ts",
+    "test": "node --experimental-strip-types --test tests/database.test.ts tests/account-service.test.ts tests/api-key.test.ts",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
     "package:win": "npm run build && npm run rebuild:native && electron-builder --win --dir"
   },

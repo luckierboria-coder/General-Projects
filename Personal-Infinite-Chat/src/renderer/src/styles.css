@@ -64,3 +64,15 @@ h1 em { color: #aaa5f1; font-style: normal; }
 .lab .consent { display: flex; gap: 8px; margin: 12px 0; align-items:center; }
 .lab .response { background:#18191e; border:1px solid #34353e; padding:16px; min-height:65px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .lab .notice { background:#282643; border:1px solid #7772bb; padding:15px; border-radius:8px; }
+
+.api-key-panel { margin-top:36px; padding-top:28px; border-top:1px solid #383943; }
+.api-key-panel h2 { font-size:22px; margin:0 0 10px; }
+.api-key-panel h3 { margin:22px 0 10px; font-size:15px; }
+.api-key-panel p { color:#b5b6c0; font-size:12px; line-height:1.7; }
+.api-key-panel details { border:1px solid #393a44; border-radius:8px; padding:10px 14px; }
+.api-form { display:grid; grid-template-columns:minmax(150px,220px) minmax(240px,1fr) auto; gap:10px; align-items:end; margin:16px 0; }
+.api-form label { display:flex; flex-direction:column; gap:6px; color:#aaaab5; font-size:11px; }
+.api-form input { min-width:0; padding:9px 10px; border:1px solid #505164; border-radius:7px; background:#1b1c22; color:#eee; font:inherit; }
+.api-key-panel button,.api-key-panel select { padding:8px 12px; border:1px solid #505164; border-radius:7px; background:#252632; color:#eee; font:inherit; }
+.api-key-panel button:disabled,.api-key-panel select:disabled { opacity:.45; }
+@media(max-width:1100px){.api-form{grid-template-columns:1fr;}}
