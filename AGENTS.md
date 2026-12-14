@@ -4,7 +4,7 @@
 
 # AGENTS.md — General-Projects 仓库级导航
 
-> 供 Codex、Claude Code、GitHub Copilot、其他 AI Agent 和自动化编程工具快速定位项目使用。语言：中文优先，代码标识保持原样。
+> 供 Codex、Claude Code、GitHub Copilot、其他 AI Agent 和自动化编程工具快速定位项目使用。管理文档须简体中文及英文双语，代码标识保持原样。
 
 ## 仓库定位
 
@@ -49,3 +49,56 @@
 ## 新项目模板
 
 新增 `<Project-Name>/AGENTS.md` 时，建议至少包含：项目目标与范围、当前状态、模块/入口索引、关键数据流与数据格式、运行与测试命令、CI/发布方式、外部依赖及网络约束、已知限制、常见问题与排查、隐私要求、变更记录和后续待办。项目文档要基于真实代码，不要臆测功能已实现。
+
+---
+
+# Cross-repository management entry
+
+Before discovering, taking over, creating or migrating projects, all agents must read the [canonical project management standard](PROJECT-MANAGEMENT.md). It is the sole maintenance source for common rules; the repository-specific rules below remain valid. If a working branch has older documentation, separately read the current default-branch root navigation rather than blindly merging the entire branch.
+
+# AGENTS.md — General-Projects repository navigation
+
+For Codex, Claude Code, GitHub Copilot and other AI agents and automation tools. Management documents must be bilingual in Simplified Chinese and English; retain code identifiers verbatim.
+
+## Repository purpose
+
+This repository is a collection of independent general software projects, not a shared runtime or monolith. Do not assume a single root build/test command; select the workflow within the target project.
+
+## Current projects
+
+| Directory | Purpose | Read first |
+| --- | --- | --- |
+| [ChatGPT-Share-Archiver/](ChatGPT-Share-Archiver/) | Offline HTML/JSON archiving of public ChatGPT/Codex shares, with legacy XML support | [AGENTS.md](ChatGPT-Share-Archiver/AGENTS.md) |
+| [m3u8-finder/](m3u8-finder/) | Authorized HLS discovery and download GUI | [AGENTS.md](m3u8-finder/AGENTS.md) |
+| [Starfield-Transmog-Framework/](Starfield-Transmog-Framework/) | Game category, retained at current path pending migration | [AGENTS.md](Starfield-Transmog-Framework/AGENTS.md) |
+
+## Classification and cross-repository navigation
+
+- This is the main general-project entry; do not add new game mods here.
+- Standalone general engineering project: [SpeakerAgent](https://github.com/luckierboria-coder/speaker-agent); preserve build and release boundaries.
+- Game projects: [Rimworld-Project](https://github.com/luckierboria-coder/Rimworld-Project). Retain Starfield Transmog's current physical location and CI until migration is validated; do not duplicate source.
+- Do not publish private materials. Third-party decompilation material and game assets without explicit distribution authorization may only be kept in lawful restricted environments.
+- Before cross-repository migration check active branches, history, licenses, workflows, releases and external references; retire source paths only after target validation. No force-pushing or history deletion.
+- [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand) exists only on that development branch, not main. It belongs to the game category; continue there before migration and do not recreate it.
+
+User documentation is in each project's README.md. Update the table and root README when adding projects.
+
+## Agent onboarding sequence
+
+1. Identify the target project; read its AGENTS.md and README.md first.
+2. Read current-branch source and tests and check for stale documentation; source and actual test results take precedence over descriptive claims.
+3. Limit changes to the relevant project and modify its workflow under .github/workflows/ only if necessary.
+4. Run project tests; distinguish offline tests, GitHub Actions builds and real online end-to-end validation.
+5. Update project AGENTS.md/README.md so successors know what changed, how to verify it and what limitations remain.
+
+## Common constraints
+
+- Data safety: never commit raw chat XML/JSON archives, chat_archives/, cookies, credentials, proxy credentials, chat content, logs, private materials or sensitive local paths. Public snapshots may contain personal data; use de-identified fixtures for testing.
+- Compatibility and integrity: preserve existing features, consider legacy archives for format changes and never silently overwrite user files.
+- Build strategy: prefer existing project GitHub Actions/environments; do not alter another project or build unrelated infrastructure.
+- Change principles: diagnose first, minimize changes, add regression tests and provide reproducible build information.
+- License: root LICENSE applies unless a subproject explicitly specifies otherwise.
+
+## New project template
+
+A new <Project-Name>/AGENTS.md should cover purpose and scope, status, modules/entry points, key data flows/formats, run/test commands, CI/releases, dependencies/network constraints, known limitations, troubleshooting, privacy, changes and next tasks. Base documentation on actual code; do not invent implemented features.
