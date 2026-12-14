@@ -1,25 +1,79 @@
 # Agent 指南 — 简体中文
 
-先读仓库 PROJECT-MANAGEMENT.md、AGENTS.md、本目录 README.md、ROADMAP.md、PROGRESS.md。权威位置 General-Projects/main/Personal-Infinite-Chat/。仅修改本项目及必要索引/CI。
+## 接手顺序
 
-用户确认：完整历史、自动延续、全历史检索；各自 Plus 账号、多对话并发；A 优先、B 保留；不要求无限调用。技术栈为暂定工程决策。
+先读仓库根 PROJECT-MANAGEMENT.md、根 AGENTS.md，再读本项目 README.md、ROADMAP.md、PROGRESS.md、THIRD-PARTY-NOTICES.md。当前活动开发分支为 feature/pic-m0-foundation；未合并前不要把它描述为 main 已发布。
 
-SIWC 仅用于本应用内经用户授权的功能；通过官方 OAuth 流程及公开 Responses API。令牌只存在用户控制的本地安全存储，不能进入渲染进程、日志、同步服务或仓库。不采集密码/Cookie，不做通用订阅 API 转发、额度池或自动换账号/付费回退。背景模型调用须明确同意。按账号发现模型与能力，不假定网页端完全等价。B 若为托管产品，须先核实官方资格和授权；不得集中保管 Plus 凭证或代他人请求。
+## 已冻结目标
 
-数据必须按用户、账号配置和对话隔离；同一对话的写入有序；独立聊天可并发。长期记忆须附原消息来源和版本状态，压缩不得删除原始历史；用户主动删除及备份恢复另有明确操作。跨聊天记忆由用户控制。不得提交私人聊天数据。
+- 完整聊天原文永久保存；压缩不能删除或覆盖原文。
+- 上下文自动压缩并在同一会话延续。
+- 全历史可全文/语义/时间检索，记忆有来源、状态和修订历史。
+- 每位使用者使用自己的 Plus OAuth 或 API Key；账号、档案、聊天与记忆隔离。
+- 同一用户可并发运行多个独立聊天。
+- A 本地 Windows 客户端优先；B Web/跨设备后续复用核心。
+- 不要求无限调用，不做额度池、自动换号、绕限额或自动付费回退。
 
-测试须区分离线、CI、真实账号验证、用户验收。未获真实授权不可声称 SIWC 成功。每轮更新双语 PROGRESS。
+## 环境
+
+Windows、Git、Node.js 24.23.0、npm 11。首次安装运行 npm run setup；开发 npm run dev；检查 npm run typecheck；测试 npm test；构建 npm run build；打包 npm run package:win。CI 在 Windows runner 上执行，依赖必须由 package-lock 锁定并用 npm ci 安装。
+
+SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8c7a1a29b63d82b96b2e841a 到被忽略的 vendor 目录。不要修改 vendor 源码；升级需审计差异、许可和测试，并同步更新 pin 与 notices。上游 Noncommercial 许可限制项目分发范围，参见 THIRD-PARTY-NOTICES.md。
+
+## 安全与数据约束
+
+- Electron renderer 必须保持 contextIsolation=true、nodeIntegration=false、sandbox 开启；只通过窄化、类型化 IPC 暴露功能。
+- OAuth 凭证只能由可信本地进程管理，并使用操作系统保护的凭证加密实现；绝不写入 SQLite 业务表、renderer、日志、同步服务或 Git。
+- 不收集密码或 Cookie；SIWC 仅走官方授权流程和官方公开接口。背景调用需用户明确同意。
+- 不集中保管朋友的 Plus 凭证，不代表他人调用，不做订阅额度代理或共享。
+- 数据按 local_profile_id、provider_account_id、conversation_id 约束；检索必须强制 profile scope。不能只靠 UI 隐藏其他档案。
+- 同一对话的消息序号必须事务性分配；原始消息不因摘要或向量重建而丢失。
+- memory item 必须有来源 message ID、状态、置信度/修订关系；新决策覆盖旧决策时保留旧版本并标记 superseded。
+- 用户数据默认只保存在本机。导出、同步、分享、删除均需明确的用户动作和边界。
+
+## 当前实现边界
+
+schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。聊天界面、真实 OAuth、API Key、上下文压缩和长期记忆检索尚未实现。
+
+测试要区分离线测试、Windows CI、真实账号授权、真实模型调用、用户验收。CI 通过不等于 OAuth 已验证或应用已被用户验收。每个阶段更新双语 PROGRESS。
 
 ---
 
-# Agent guide — English
+# Agent Guide — English
 
-Read the repository PROJECT-MANAGEMENT.md and AGENTS.md, then this project's README.md, ROADMAP.md and PROGRESS.md. Canonical path: General-Projects/main/Personal-Infinite-Chat/. Limit edits to this project and necessary index/CI changes.
+## Handoff order
 
-Confirmed requirements: complete history, automatic continuation, full-history retrieval; individual Plus accounts and concurrent chats; A first, B retained; no unlimited inference requirement. The stack is a provisional engineering decision.
+Read repository-root PROJECT-MANAGEMENT.md and AGENTS.md, then this project's README.md, ROADMAP.md, PROGRESS.md and THIRD-PARTY-NOTICES.md. The active development branch is feature/pic-m0-foundation; do not describe it as merged or released on main before that happens.
 
-Use SIWC only for authorized in-app features via the official OAuth flow and public Responses API. Tokens stay in user-controlled local protected storage, never in the renderer, logs, sync service or repository. No passwords/cookies, general-purpose subscription API proxy, quota pools, automatic account rotation or paid fallback. Obtain express consent for background inference. Discover models and capabilities per account; do not assume parity with web ChatGPT. A hosted B product requires verification of official eligibility and authorization first; never centrally store Plus credentials or make requests for other users.
+## Frozen goals
 
-Isolate data by user, account profile and conversation; order writes within a conversation and allow independent conversations to run concurrently. Long-term memories require source-message provenance and revision status; compaction must not delete raw history. User-directed deletion and backup recovery are explicit operations. Cross-chat memory is user-controlled. Never commit private chat data.
+- Preserve full raw chat history permanently; compaction must never delete or overwrite it.
+- Automatically compact context and continue within the same conversation.
+- Search all history using full-text, semantic and temporal retrieval; memories carry provenance, state and revision history.
+- Each user uses their own Plus OAuth or API key; profiles, accounts, chats and memories are isolated.
+- Multiple independent chats may run concurrently for one user.
+- A local Windows client first; B web/cross-device later reuses the core.
+- No unlimited-inference requirement, quota pools, account rotation, limit evasion or automatic paid fallback.
 
-Distinguish offline tests, CI, live-account verification and user acceptance. Never claim SIWC works without live authorization and verification. Update bilingual PROGRESS each round.
+## Environment
+
+Windows, Git, Node.js 24.23.0 and npm 11. First-time setup: npm run setup; development: npm run dev; type check: npm run typecheck; tests: npm test; build: npm run build; package: npm run package:win. CI runs on a Windows runner. Dependencies must be pinned by package-lock and installed with npm ci.
+
+scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913055c8c7a1a29b63d82b96b2e841a into the ignored vendor directory. Do not edit vendor source. Upgrades require diff, license and test review plus synchronized pin/notices. The upstream Noncommercial license constrains distribution; see THIRD-PARTY-NOTICES.md.
+
+## Security and data constraints
+
+- Keep Electron renderer contextIsolation=true, nodeIntegration=false and sandbox enabled; expose only narrow, typed IPC.
+- OAuth credentials belong only in the trusted local process with OS-protected credential encryption; never store them in business SQLite tables, renderer, logs, sync services or Git.
+- Do not collect passwords or cookies. SIWC uses only the official authorization flow and public APIs. Background inference requires explicit user consent.
+- Never centrally store friends' Plus credentials, call on their behalf, proxy subscription quotas or pool usage.
+- Enforce data scope by local_profile_id, provider_account_id and conversation_id; every retrieval must require profile scope. UI hiding alone is not isolation.
+- Allocate per-conversation message sequence numbers transactionally; summaries and vector rebuilds must not destroy raw messages.
+- Every memory item needs source message IDs, state, confidence/revision relations. When a new decision supersedes an old one, retain the old version and mark it superseded.
+- Keep user data local by default. Export, sync, sharing and deletion require explicit user actions and boundaries.
+
+## Current implementation boundary
+
+Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. Chat UI, live OAuth, API keys, context compaction and long-term memory retrieval are not implemented yet.
+
+Distinguish offline tests, Windows CI, live account authorization, real model calls and user acceptance. CI success does not prove OAuth works or that the user has accepted the app. Update bilingual PROGRESS at every phase.
