@@ -8,7 +8,7 @@
 
 | 项目 | 用途 | 文档与构建 |
 | --- | --- | --- |
-| [Personal Infinite Chat](Personal-Infinite-Chat/) | 本地优先无限延续聊天；多账号隔离、多对话并发 | [Agent 指南](Personal-Infinite-Chat/AGENTS.md) · [路线](Personal-Infinite-Chat/ROADMAP.md)；M0 规划，未构建 |
+| [Personal Infinite Chat](https://github.com/luckierboria-coder/General-Projects/tree/feature/pic-m0-foundation/Personal-Infinite-Chat/) | 本地优先无限延续聊天；多账号隔离、多对话并发 | [Agent 指南](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-m0-foundation/Personal-Infinite-Chat/AGENTS.md) · [路线](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-m0-foundation/Personal-Infinite-Chat/ROADMAP.md)；M0.0 Windows CI 已通过，功能仍在开发 |
 | [ChatGPT Share Archiver](ChatGPT-Share-Archiver/) | HTML/JSON 离线归档，兼容旧 XML；项目 README 标注 v2.1.1 | [Agent 指南](ChatGPT-Share-Archiver/AGENTS.md) · [README](ChatGPT-Share-Archiver/README.md) · [Windows CI](.github/workflows/build-chatgpt-share-archiver.yml) |
 | [m3u8-finder](m3u8-finder/) | 经授权的 HLS 资源发现与下载 GUI | [Agent 指南](m3u8-finder/AGENTS.md) · [README](m3u8-finder/README.md)；未配置独立 CI |
 | [SpeakerAgent](https://github.com/luckierboria-coder/speaker-agent) | 声学目标驱动的扬声器工程设计工具 | 独立仓库；不复制源码 |
