@@ -12,7 +12,7 @@ export interface ApiKeyAccount {
 interface StoredApiKey extends ApiKeyAccount { key: string }
 interface VaultEnvelope { version: 1; provider: string; ciphertext: string }
 
-function invalid(message: string): never { throw new Error(message); }
+function invalid(message: string): never { throw Object.assign(new Error(message), { code: message }); }
 function validStored(value: unknown): value is StoredApiKey {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
@@ -88,11 +88,15 @@ export class ApiKeyVault {
     const temporary = this.filename + ".tmp-" + randomUUID();
     const handle = await open(temporary, "wx", 0o600);
     try {
-      await handle.writeFile(JSON.stringify(envelope), "utf8");
-      await handle.sync();
-    } finally { await handle.close(); }
-    try { await rename(temporary, this.filename); }
-    catch (error) { try { await unlink(temporary); } catch {} throw error; }
+      try {
+        await handle.writeFile(JSON.stringify(envelope), "utf8");
+        await handle.sync();
+      } finally { await handle.close(); }
+      await rename(temporary, this.filename);
+    } catch (error) {
+      try { await unlink(temporary); } catch {}
+      throw error;
+    }
   }
 
   async list(): Promise<ApiKeyAccount[]> {

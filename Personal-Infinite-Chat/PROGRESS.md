@@ -1,8 +1,19 @@
 # 进度 — 简体中文
 
-## 2026-12-14 — M0.1a 账号连接实验版（实现，待 CI）
+## 2026-12-14 — M0.1b API Key 通道（实现，CI 待完成）
 
-新增官方 SIWC DevKit 主进程适配、Windows DPAPI 加密、手动登录/续授权/选择/断开、按选定账号加载模型、固定测试消息的流式请求及取消、窄化 IPC、隐私告知和用量管理。并发切换锁定，切换后清空模型目录；测试请求不保存聊天记录，不自动调用，不访问网页历史。新增离线账号服务测试及 Windows 打包启动/DPAPI/IPC 冒烟测试。M0.1a 的真实 OAuth、流式响应仍需用户本人授权实测；独立 API Key 通道留待 M0.1b；多会话、永久聊天 UI 和上下文引擎尚未实现。首次 CI 被后续修订取消；显式 CommonJS sandbox preload、取消时序与账号标识修订见 e92a8096a2d791919d70c6bee388badd59797a7b。Node 类型擦除测试兼容性修订后重新触发 CI；本阶段尚未验收。
+- 新增 OpenAI 官方 JavaScript SDK 7.74.0 的直接依赖，使用官方 Models API 验证 API Key 和发现模型，使用 Responses API SSE 流式测试。
+- 新增独立 API Key Vault：密钥经 Windows safeStorage/DPAPI 加密，独立文件原子写入；SQLite 只存 provider_accounts 元数据及末四位。renderer 仅在密码输入框中短暂接收密钥，发送 IPC 后立即清空；不使用 localStorage、不写日志。
+- 支持多个 API Key 档案、添加前验证、选择、删除、模型发现、明确点击后执行有计费的测试请求、取消请求和账单用量入口。
+- API Key 归属 OpenAI API 组织，API 用量与 ChatGPT Plus 订阅独立计费；添加密钥时只请求模型目录，不发起生成请求。
+- 新增 vault 加密静态测试、坏文件/重复密钥/无效密钥测试、API 认证失败不落盘、SQLite 元数据不含密钥、模型目录隔离和流式响应测试。
+- 尚未完成：当前提交的 CI 验收；真实 API Key 端到端验证；SIWC Plus 真实登录；完整多聊天 UI、持久化消息、上下文压缩和记忆检索。
+
+## 2026-12-14 — M0.1a 账号连接实验版（Windows CI 通过）
+
+新增官方 SIWC DevKit 主进程适配、Windows DPAPI 加密、手动登录/续授权/选择/断开、按选定账号加载模型、固定测试消息的流式请求及取消、窄化 IPC、隐私告知和用量管理。并发切换锁定，切换后清空模型目录；测试请求不保存聊天记录，不自动调用，不访问网页历史。新增离线账号服务测试及 Windows 打包启动/DPAPI/IPC 冒烟测试。M0.1a 的真实 OAuth、流式响应仍需用户本人授权实测；独立 API Key 通道已进入 M0.1b。CI：[49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947) 全部步骤成功，生成 Windows artifact 178,710,070 bytes。
+
+显式 CommonJS sandbox preload、取消时序与账号标识修订见 e92a8096a2d791919d70c6bee388badd59797a7b。M0.1a 代码编译、离线测试、打包和无网络启动冒烟均通过；未完成真实 Plus 账号授权及模型调用验收。
 
 ## 2026-12-14 — M0.0 完成（Windows CI 验证）
 
@@ -23,9 +34,20 @@
 
 # Progress — English
 
-## 2026-12-14 — M0.1a account connection lab (implemented, CI pending)
+## 2026-12-14 — M0.1b API-key channel (implemented, CI pending)
 
-Added the official SIWC DevKit main-process adapter, Windows DPAPI encryption, manual sign-in/reconsent/selection/disconnect, account-specific model discovery, a fixed-prompt streamed diagnostic and cancellation, narrow IPC, privacy notice and usage management. Account switching is locked during requests and invalidates the model catalog. Diagnostics are not saved as chat history; no automatic inference or web-history access. Added offline account-service tests and a packaged Windows startup/DPAPI/IPC smoke test. Live OAuth and streaming require user-authorized testing; separate API-key support remains M0.1b; multi-chat, persistent chat UI and context engine are not implemented. The first CI run was superseded by revisions. Explicit CommonJS sandbox preload, cancellation timing and account identity changes are in e92a8096a2d791919d70c6bee388badd59797a7b. CI is retriggered after a Node type-stripping compatibility fix; this stage is not yet accepted.
+- Added OpenAI's official JavaScript SDK 7.74.0 as a direct dependency. The official Models API verifies API keys and discovers models; the Responses API provides SSE streaming diagnostics.
+- Added a separate API Key Vault. Keys are encrypted with Windows safeStorage/DPAPI and written atomically to a separate file. SQLite stores only provider-account metadata and the final four characters. The renderer receives a key transiently in a password field, clears it immediately after IPC submission, and never uses localStorage or logs.
+- Supports multiple API-key profiles, verification before saving, selection, deletion, model discovery, an explicitly initiated billable test request, cancellation and a billing/usage entry point.
+- API-key usage belongs to the OpenAI API organization and is billed separately from ChatGPT Plus. Adding a key only requests the model catalog; it does not generate output.
+- Added static vault-encryption tests, malformed-file/duplicate/invalid-key tests, no-persistence on failed authentication, SQLite metadata secret-exclusion, model-catalog isolation and streaming tests.
+- Not yet complete: CI acceptance for this commit; live API-key end-to-end validation; real SIWC Plus sign-in; full multi-chat UI, persistent messages, context compaction and memory retrieval.
+
+## 2026-12-14 — M0.1a account connection lab (Windows CI passed)
+
+Added the official SIWC DevKit main-process adapter, Windows DPAPI encryption, manual sign-in/reconsent/selection/disconnect, account-specific model discovery, a fixed-prompt streamed diagnostic and cancellation, narrow IPC, privacy notice and usage management. Account switching is locked during requests and invalidates the model catalog. Diagnostics are not saved as chat history; no automatic inference or web-history access. Added offline account-service tests and a packaged Windows startup/DPAPI/IPC smoke test. Live OAuth and streaming still require user-authorized testing; the separate API-key channel is now in M0.1b. CI [49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947) passed all steps and produced a 178,710,070-byte Windows artifact.
+
+The explicit CommonJS sandbox preload, cancellation timing and account identity fixes are recorded in e92a8096a2d791919d70c6bee388badd59797a7b. M0.1a passed compilation, offline tests, packaging and no-network startup smoke checks; live Plus authorization and inference remain unverified.
 
 ## 2026-12-14 — M0.0 complete (Windows CI verified)
 

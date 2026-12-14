@@ -26,7 +26,7 @@ function codeFor(error: unknown): string {
     if (typeof e.status === "number" && e.status >= 500) return "api_provider_unavailable";
     if (typeof e.code === "string" && [
       "storage_encryption_unavailable","api_key_duplicate","api_key_not_found",
-      "api_key_vault_unreadable","api_key_vault_write_failed","invalid_api_key_label",
+      "api_key_vault_unreadable","api_key_vault_write_failed","invalid_api_key_label","api_account_metadata_conflict",
       "invalid_api_key_format","api_key_limit_reached","cancelled","api_response_failed",
       "api_response_incomplete","api_model_not_available","api_connection_busy"
     ].includes(e.code)) return e.code;

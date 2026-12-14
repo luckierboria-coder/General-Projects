@@ -23,7 +23,7 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 ## 安全与数据约束
 
 - Electron renderer 必须保持 contextIsolation=true、nodeIntegration=false、sandbox 开启；只通过窄化、类型化 IPC 暴露功能。
-- OAuth 凭证只能由可信本地进程管理，并使用操作系统保护的凭证加密实现；绝不写入 SQLite 业务表、renderer、日志、同步服务或 Git。
+- OAuth 凭证只能由可信本地进程管理，并使用操作系统保护的凭证加密实现；绝不写入 SQLite 业务表、日志、同步服务或 Git。API Key 只允许通过受信任的密码输入控件短暂进入 renderer，提交后立即清空并经本地 IPC 交给主进程加密；不得进入 localStorage、持久 renderer 状态、日志或 SQLite。
 - 不收集密码或 Cookie；SIWC 仅走官方授权流程和官方公开接口。背景调用需用户明确同意。
 - 不集中保管朋友的 Plus 凭证，不代表他人调用，不做订阅额度代理或共享。
 - 数据按 local_profile_id、provider_account_id、conversation_id 约束；检索必须强制 profile scope。不能只靠 UI 隐藏其他档案。
@@ -33,7 +33,7 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 
 ## 当前实现边界
 
-schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。M0.1a 已实现本地 SIWC 连接实验界面及流式诊断，凭证由官方 DevKit 与 Windows DPAPI 保护；真实账号验证、独立 API Key、完整聊天界面、上下文压缩和长期记忆检索尚未完成。
+schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。M0.1a 已通过 Windows CI，真实 Plus 账号验证待用户实测。M0.1b 已实现独立 OpenAI API Key Vault、Windows DPAPI 加密、官方 SDK Models API 验证/模型发现及 Responses 流式测试，当前 CI 待完成。API Key 仅短暂经过密码输入框和本地 IPC，立即清空，不进 SQLite、日志或 localStorage；SQLite 只存元数据。完整聊天界面、上下文压缩和长期记忆检索尚未完成。
 
 测试要区分离线测试、Windows CI、真实账号授权、真实模型调用、用户验收。CI 通过不等于 OAuth 已验证或应用已被用户验收。每个阶段更新双语 PROGRESS。
 
@@ -64,7 +64,7 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 ## Security and data constraints
 
 - Keep Electron renderer contextIsolation=true, nodeIntegration=false and sandbox enabled; expose only narrow, typed IPC.
-- OAuth credentials belong only in the trusted local process with OS-protected credential encryption; never store them in business SQLite tables, renderer, logs, sync services or Git.
+- OAuth credentials belong only in the trusted local process with OS-protected credential encryption; never store them in business SQLite tables, logs, sync services or Git. An API key may pass transiently through a trusted password input in the renderer, but must be cleared immediately after submission and sent to the main process over local IPC for encryption; never place it in localStorage, persistent renderer state, logs or SQLite.
 - Do not collect passwords or cookies. SIWC uses only the official authorization flow and public APIs. Background inference requires explicit user consent.
 - Never centrally store friends' Plus credentials, call on their behalf, proxy subscription quotas or pool usage.
 - Enforce data scope by local_profile_id, provider_account_id and conversation_id; every retrieval must require profile scope. UI hiding alone is not isolation.
@@ -74,6 +74,6 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 
 ## Current implementation boundary
 
-Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. M0.1a implements a local SIWC connection lab and streaming diagnostic, with credentials protected by the official DevKit and Windows DPAPI. Live-account validation, separate API keys, full chat UI, context compaction and long-term memory retrieval remain incomplete.
+Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. M0.1a passed Windows CI; live Plus account validation awaits user testing. M0.1b implements a separate OpenAI API Key Vault, Windows DPAPI encryption, official SDK Models API verification/model discovery and Responses streaming tests; current CI is pending. An API key passes transiently through a password input and local IPC, is immediately cleared, and never enters SQLite, logs or localStorage; SQLite stores metadata only. Full chat UI, context compaction and long-term memory retrieval remain incomplete.
 
 Distinguish offline tests, Windows CI, live account authorization, real model calls and user acceptance. CI success does not prove OAuth works or that the user has accepted the app. Update bilingual PROGRESS at every phase.

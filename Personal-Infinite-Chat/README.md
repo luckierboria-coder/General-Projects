@@ -6,7 +6,7 @@
 
 M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub Actions 完整验收：[CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916)，commit 25181204c5b0e31d843db31bb947694b31fefc7a。npm ci、TypeScript 类型检查、数据库回归测试、Electron 构建、原生 SQLite 模块重建、Windows unpacked 打包均通过。已生成 178,703,891-byte Windows artifact。
 
-M0.1a 已实现账号连接实验界面、Windows DPAPI 凭证保护、官方 SIWC 登录及断开、模型目录与固定消息流式诊断；自动测试与打包冒烟验收待 CI。真实账号授权与真实模型调用尚未验证，完整聊天界面未实现。
+M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 正在实现独立 OpenAI API Key 加密档案、模型验证及 Responses 流式诊断；当前提交待 CI。完整聊天界面、上下文引擎和长期记忆尚未实现。
 
 ## 开发环境（Windows）
 
@@ -20,11 +20,11 @@ M0.1a 已实现账号连接实验界面、Windows DPAPI 凭证保护、官方 SI
 - 构建：npm run build
 - Windows unpacked 打包：npm run package:win
 
-SQLite 数据库位于 Electron userData 目录的 pic.sqlite。当前 schema v1 包含本地用户档案、Provider 账号元数据、独立会话与消息、摘要、记忆来源、设置和 FTS5 全文索引。OAuth/API 凭证不写入此业务数据库。聊天 UI 尚未接通这些存储 API。
+SQLite 数据库位于 Electron userData 目录的 pic.sqlite。当前 schema v1 包含本地用户档案、Provider 账号元数据、独立会话与消息、摘要、记忆来源、设置和 FTS5 全文索引。OAuth/API 凭证不写入此业务数据库。SIWC 凭证由官方 DevKit 的 Windows DPAPI 存储保护；API Key 保存在独立 DPAPI 加密文件，SQLite 只保存档案元数据。当前连接实验 UI 尚未接通永久聊天存储 API。
 
 ## 技术栈
 
-Electron 45、electron-vite 6、React 19、TypeScript 7、better-sqlite3 13、SQLite FTS5。A（Windows 桌面端）先行；B（网站/跨设备）以后复用核心服务和数据模型。模型能力按各用户实际授权返回的模型目录发现，不硬编码网页端模型能力。
+Electron 45、electron-vite 6、React 19、TypeScript 7、better-sqlite3 13、SQLite FTS5、OpenAI 官方 JavaScript SDK 7.74.0。A（Windows 桌面端）先行；B（网站/跨设备）以后复用核心服务和数据模型。模型能力按各用户实际授权返回的模型目录发现，不硬编码网页端模型能力。
 
 ## 许可与 SIWC
 
@@ -47,7 +47,7 @@ A local-first AI chat client for indefinitely continued conversations, permanent
 
 The M0.0 desktop shell and SQLite data layer are implemented and passed the complete Windows GitHub Actions pipeline: [CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916), commit 25181204c5b0e31d843db31bb947694b31fefc7a. npm ci, TypeScript type checking, database regression tests, Electron build, native SQLite rebuild and Windows unpacked packaging all passed. A 178,703,891-byte Windows artifact was generated.
 
-M0.1a implements an account connection lab, Windows DPAPI credential protection, official SIWC sign-in and disconnect, model discovery and a fixed-prompt streaming diagnostic. Automated tests and packaged smoke acceptance await CI. Live authorization and inference remain unverified; the full chat interface is not implemented.
+M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b is implementing separate encrypted OpenAI API-key profiles, key verification, model discovery and Responses streaming diagnostics; the current commit awaits CI. Full chat UI, context engine and long-term memory are not implemented yet.
 
 ## Development environment (Windows)
 
@@ -61,11 +61,11 @@ M0.1a implements an account connection lab, Windows DPAPI credential protection,
 - Build: npm run build
 - Windows unpacked package: npm run package:win
 
-The SQLite database is pic.sqlite in Electron's userData directory. Schema v1 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. The chat UI is not yet wired to these storage APIs.
+The SQLite database is pic.sqlite in Electron's userData directory. Schema v1 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. SIWC credentials use the official DevKit's Windows DPAPI-backed store; API keys live in a separate DPAPI-encrypted file while SQLite stores metadata only. The connection-lab UI is not yet wired to persistent chat storage.
 
 ## Stack
 
-Electron 45, electron-vite 6, React 19, TypeScript 7, better-sqlite3 13 and SQLite FTS5. A (Windows desktop) comes first; B (website/cross-device) will later reuse core services and data models. Discover models from each user's actual authorized model catalog; do not hard-code web ChatGPT capabilities.
+Electron 45, electron-vite 6, React 19, TypeScript 7, better-sqlite3 13, SQLite FTS5 and the official OpenAI JavaScript SDK 7.74.0. A (Windows desktop) comes first; B (website/cross-device) will later reuse core services and data models. Discover models from each user's actual authorized model catalog; do not hard-code web ChatGPT capabilities.
 
 ## Licensing and SIWC
 
