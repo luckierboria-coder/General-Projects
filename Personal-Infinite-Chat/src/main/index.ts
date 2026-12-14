@@ -7,6 +7,8 @@ import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
 import { openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
+import { ApiKeyVault } from "./api-key-vault.js";
+import { ApiKeyService } from "./api-key-service.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const smoke = process.argv.includes("--pic-smoke-test");
@@ -14,6 +16,7 @@ const smokeDir = smoke ? mkdtempSync(join(tmpdir(), "pic-smoke-")) : undefined;
 if (smokeDir) app.setPath("userData", smokeDir);
 let database: PicDatabase | undefined;
 let accounts: AccountService | undefined;
+let apiKeys: ApiKeyService | undefined;
 let window: BrowserWindow | null = null;
 const rendererPath = resolve(currentDirectory, "../renderer/index.html");
 const rendererUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
@@ -74,6 +77,10 @@ else {
         await shell.openExternal(target.href);
       }
     }));
+    apiKeys = new ApiKeyService(
+      new ApiKeyVault(join(app.getPath("userData"), "api-keys.enc"), encryption),
+      database, "local-default"
+    );
     ipcMain.handle("pic:get-status", event => {
       guard(event);
       return { ready: true, appVersion: app.getVersion(), schemaVersion: getSchemaVersion(database!) };
@@ -89,6 +96,19 @@ else {
     }));
     register("pic:cancel-response", () => accounts!.cancelResponse());
     register("pic:manage-usage", async () => { await shell.openExternal(CHATGPT_USAGE_URL); return { ok: true, value: undefined }; });
+    register("pic:api-key-accounts", () => apiKeys!.list());
+    register("pic:api-key-add", (_e, label, key) => apiKeys!.add(label, key));
+    register("pic:api-key-select", (_e, id) => apiKeys!.select(id));
+    register("pic:api-key-remove", (_e, id) => apiKeys!.remove(id));
+    register("pic:api-key-models", () => apiKeys!.models());
+    register("pic:api-key-test", (e, id, model) => apiKeys!.testResponse(id, model, delta => {
+      if (!e.sender.isDestroyed()) e.sender.send("pic:api-key-delta", delta);
+    }));
+    register("pic:api-key-cancel", () => apiKeys!.cancel());
+    register("pic:manage-api-billing", async () => {
+      await shell.openExternal("https://platform.openai.com/usage");
+      return { ok: true, value: undefined };
+    });
     const win = createWindow();
     await win.loadURL(rendererUrl);
     if (smoke) {
@@ -112,7 +132,7 @@ else {
     }
   }).catch(() => { console.error("PIC startup or smoke test failed."); app.exit(1); });
 }
-app.on("before-quit", () => { accounts?.close(); database?.close(); });
+app.on("before-quit", () => { accounts?.close(); apiKeys?.close(); database?.close(); });
 app.on("window-all-closed", () => app.quit());
 process.on("exit", () => {
   if (smokeDir) { try { database?.close(); } catch {} try { rmSync(smokeDir, { recursive: true, force: true }); } catch {} }

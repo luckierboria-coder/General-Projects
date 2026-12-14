@@ -20,6 +20,8 @@ export interface AccountState {
   profiles: AccountProfile[];
 }
 export interface ModelChoice { slug: string; displayName: string }
+export interface ApiKeyAccount { id:string; label:string; lastFour:string; createdAt:string }
+export interface ApiKeyState { accounts:ApiKeyAccount[]; activeId:string|null }
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };
 export const TEST_PROMPT = "Reply with exactly: PIC connection OK";
 export interface PicBridge {
@@ -34,4 +36,13 @@ export interface PicBridge {
   cancelResponse(): Promise<Result<void>>;
   onDelta(listener: (text: string) => void): () => void;
   manageUsage(): Promise<Result<void>>;
+  apiKeyAccounts(): Promise<Result<ApiKeyState>>;
+  addApiKey(label:string,key:string): Promise<Result<ApiKeyState>>;
+  selectApiKey(id:string): Promise<Result<ApiKeyState>>;
+  removeApiKey(id:string): Promise<Result<ApiKeyState>>;
+  apiKeyModels(): Promise<Result<ModelChoice[]>>;
+  apiKeyTest(id:string,model:string): Promise<Result<{text:string}>>;
+  cancelApiKeyRequest(): Promise<Result<void>>;
+  onApiKeyDelta(listener:(text:string)=>void):()=>void;
+  manageApiBilling(): Promise<Result<void>>;
 }
