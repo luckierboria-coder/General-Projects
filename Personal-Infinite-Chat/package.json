@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "bootstrap:siwc": "node scripts/bootstrap-siwc.mjs",
-    "setup": "npm run bootstrap:siwc && npm install --no-audit --no-fund && npm run rebuild:native",
+    "setup": "npm run bootstrap:siwc && npm ci --no-audit --no-fund && npm run rebuild:native",
     "dev": "npm run build:siwc && electron-vite dev",
     "build:siwc": "npm run build --workspace=@siwc/local && npm run build --workspace=@siwc/react",
     "build": "npm run build:siwc && electron-vite build",
