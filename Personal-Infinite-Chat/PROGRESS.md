@@ -1,5 +1,15 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — Codex App Server M0.1 最新检查点与交接
+
+- 当前分支：`agent/chatgpt/pic-codex-app-server-20261215`；当前 head：`05dff2c76a9f9daf888300218729a8b587c6b4bb`。
+- Draft PR：[PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8)，目标分支为 [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) 的系统代理修复分支；PR #7 仍未合并到 `feature/pic-chat-engine`。PR #8 与其 base 当前 mergeable/clean。合并顺序必须先处理 PR #7，再将 PR #8 retarget 到权威交付分支，避免重复或丢失系统代理修复。
+- 最新 Windows CI：[49486844490](https://github.com/luckierboria-coder/General-Projects/actions/runs/49486844490) 全部通过：依赖安装、类型检查、离线测试、Codex App Server 固定版本下载及 SHA-256、真实二进制 JSON-RPC initialize（无推理）、Electron 构建、打包冒烟、NSIS 安装包、安装/重装/卸载。该 CI 不代表真实 OAuth、模型推理或文件/命令任务已验收。
+- M0.1 交付的是 Codex App Server Node.js 子进程管理器、JSON-RPC 通信、协议测试和真实二进制启动探针。尚未接入 PIC 正式聊天 UI，尚未安全桥接 PIC SIWC access token。
+- 下一步先做 M0.2 Token Broker 可行性审计；当前 SIWC DevKit 没有公开 token lease API。严禁读取私有凭证存储、修改 vendor、将 token 暴露到 renderer/日志/argv/CI，或未经批准另建 OAuth 账号连接。
+- 官方依据：[Codex App Server SIWC 接入](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)、[SIWC Preview Limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)、[Codex App Server Protocol](https://learn.chatgpt.com/docs/app-server)。该集成仍使用 ChatGPT Plan 的 Responses 推理和相应使用额度，不会把 SIWC 请求变成原生 ChatGPT Desktop Instant，也不承诺免除共享额度。
+- 详细实现和后续验收见 [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)；其他 Agent 必须先阅读本项目 AGENTS.md、CLOUD-WORK-HANDOFF.md、PROGRESS.md，再检查 GitHub 实际 PR/CI 状态。
+
 ## 2026-12-15 — Codex App Server 进阶本机 Agent M0.1
 
 - 按用户批准开始将官方 Codex App Server 作为 PIC 本机 Agent Runtime；PIC UI、SQLite 历史、上下文/记忆引擎继续保留。Node.js 作为进程管理与 JSON-RPC Host，不重写 Codex Agent。
@@ -19,6 +29,16 @@
 - Windows CI [49467904387](https://github.com/luckierboria-coder/General-Projects/actions/runs/49467904387) 全部通过：类型检查、离线测试、Electron 构建、打包运行冒烟、NSIS 安装包，以及安装/重装/卸载验证。产物：unpacked 189,023,995 bytes；installer 139,537,493 bytes。真实 ChatGPT OAuth 与用户机器代理实测仍待完成。
 
 # Progress — English
+
+## 2026-12-15 — Codex App Server M0.1 latest checkpoint and handoff
+
+- Branch: `agent/chatgpt/pic-codex-app-server-20261215`; current head: `05dff2c76a9f9daf888300218729a8b587c6b4bb`.
+- Draft [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) is stacked on the system-proxy branch of [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7). PR #7 is not yet merged into `feature/pic-chat-engine`. PR #8 currently reports mergeable/clean against its base. Resolve PR #7 first, then retarget PR #8 to the authoritative delivery branch without duplicating or dropping the proxy fix.
+- Latest Windows CI [49486844490](https://github.com/luckierboria-coder/General-Projects/actions/runs/49486844490) passed dependency installation, typecheck, offline tests, pinned App Server download and SHA-256 verification, real-binary JSON-RPC initialize (no inference), Electron build, packaged smoke, NSIS installer, and install/reinstall/uninstall. This does not validate live OAuth, model inference, or file/command tasks.
+- M0.1 delivers the Node.js Codex App Server process manager, JSON-RPC transport, protocol tests and real-binary startup probe. It is not connected to PIC's production chat UI and does not yet bridge PIC's SIWC access token.
+- Next: M0.2 Token Broker feasibility audit. The pinned SIWC DevKit has no public token-lease API. Never inspect private credential storage, modify vendor, expose tokens in renderer/logs/argv/CI, or create a separate OAuth connection without approval.
+- Official references: [Codex App Server SIWC integration](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server), [SIWC Preview Limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations), [Codex App Server Protocol](https://learn.chatgpt.com/docs/app-server). This integration still uses ChatGPT Plan Responses inference and its applicable usage limits; it does not become native ChatGPT Desktop Instant and does not promise exemption from shared limits.
+- See [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md). Successor agents must read project AGENTS.md, CLOUD-WORK-HANDOFF.md and PROGRESS.md, then verify live PR/CI state.
 
 ## 2026-12-15 — Codex App Server advanced local Agent M0.1
 
