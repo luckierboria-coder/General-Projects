@@ -118,7 +118,7 @@ Windows CI 新增：
 3. 解压并定位可执行文件。
 4. 执行 `npm run codex:probe`。
 
-这项 CI 只证明二进制可启动并完成协议初始化，不证明真实 OAuth、模型推理或本机工具任务已通过。
+Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) 已完整通过：47 项离线测试、真实二进制 digest 和 JSON-RPC initialize、Electron 构建、打包冒烟、NSIS 安装包及安装/重装/卸载。此结果只证明进程/协议集成和既有桌面构建通过，不证明真实 OAuth、模型推理或本机工具任务已通过。
 
 ## 5. 关键阻塞：PIC 当前 SIWC DevKit 没有公开 Access Token Provider
 
@@ -255,7 +255,7 @@ CI downloads it into a temporary folder for protocol smoke testing only. PIC's i
 - `scripts/codex-app-server-probe.mjs` starts the real pinned executable with a synthetic invalid token and performs initialization only; it does not make an inference request.
 - Windows CI downloads the binary, verifies SHA-256, extracts it and runs `npm run codex:probe`.
 
-The real-binary probe proves only process startup and protocol initialization. It does not prove OAuth, inference or local task completion.
+Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) passed end-to-end: 47 offline tests, real-binary digest and JSON-RPC initialize, Electron build, packaged smoke, NSIS installer and install/reinstall/uninstall. This proves process/protocol integration and the existing desktop build only; it does not prove live OAuth, inference or local task completion.
 
 ## 5. Main blocker: current SIWC DevKit does not expose a public access-token provider
 

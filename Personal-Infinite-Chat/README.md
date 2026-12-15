@@ -168,3 +168,8 @@ PIC 正在评估以官方 Codex App Server 作为本机 Agent Runtime，由 Elec
 ## Codex App Server advanced local Agent (experimental)
 
 PIC is evaluating the official Codex App Server as its local Agent Runtime, managed by Node.js in the Electron main process. Only the process/protocol adapter and CI startup probe exist so far; SIWC token injection, model inference and PIC chat UI integration are not complete. The existing text-proposal Local Agent remains the current feature. See [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md) for handoff and constraints.
+
+
+### M0.1 Codex App Server integration status
+
+The initial Node.js process manager and JSON-RPC adapter are in draft [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8), stacked on PR #7. Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) passed 47 offline tests, the pinned Codex App Server 0.177.4 SHA-256 check and real-binary JSON-RPC initialization, desktop build, packaged smoke, installer and install/reinstall/uninstall. The SIWC token bridge and production chat/UI integration are not implemented yet; see [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md).

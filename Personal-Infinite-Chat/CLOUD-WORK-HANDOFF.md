@@ -7,7 +7,7 @@
 - 本阶段目标：以官方 Codex App Server 替换自制文本提议式本机执行层；Node.js 管理原生 App Server 进程和 JSON-RPC。
 - 必读：[CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)、`src/main/codex-app-server-process.ts`、`tests/codex-app-server.test.ts`、`scripts/codex-app-server-probe.mjs`。
 - 固定版本：Codex `rust-v0.177.4`；Windows x64 App Server ZIP SHA-256：`d6f236cfea5b03add5a5e05162b77701f55984503581b743006b7edfbdddfc47`。
-- 当前仅完成进程/JSON-RPC 骨架和协议测试；CI 待运行；真实 SIWC token bridge、模型推理、审批 UI 和 PIC 聊天集成均未完成。
+- 代码检查点：`c5ea7df4e22ddc6d07ecb1087fb3282aed04836e`。Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) 全部通过（47 项测试、真实二进制协议初始化、构建、安装/重装/卸载）；真实 SIWC token bridge、模型推理、审批 UI 和 PIC 聊天集成均未完成。
 - 阻塞：固定 SIWC DevKit 没有公开 access-token lease API。不得解析私有加密存储、修改 vendor、泄露 token 或切换 API Key。先完成 Token Broker 技术审计。
 - 此 PR 以 PR #7 分支为 base，属于堆叠 PR；不要把 PR #7 的改动复制/合并成重复提交。CI 与 PR 状态以 GitHub 实际数据为准。
 
@@ -28,7 +28,7 @@
 - Goal: replace the custom text-proposal local execution layer with official Codex App Server; Node.js manages the native App Server process and JSON-RPC.
 - Read [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md), `src/main/codex-app-server-process.ts`, `tests/codex-app-server.test.ts` and `scripts/codex-app-server-probe.mjs`.
 - Pinned version: Codex `rust-v0.177.4`; Windows x64 App Server ZIP SHA-256: `d6f236cfea5b03add5a5e05162b77701f55984503581b743006b7edfbdddfc47`.
-- Only the process/JSON-RPC skeleton and protocol tests exist. CI is pending. SIWC token bridge, inference, approval UI and PIC chat integration are not complete.
+- Code checkpoint: `c5ea7df4e22ddc6d07ecb1087fb3282aed04836e`. Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) passed (47 tests, real-binary protocol initialization, build and install/reinstall/uninstall); SIWC token bridge, inference, approval UI and PIC chat integration are not complete.
 - Blocker: pinned SIWC DevKit exposes no public access-token lease API. Do not parse private encrypted storage, edit vendor, expose tokens or switch to API keys. Audit the Token Broker first.
 - This is stacked on PR #7's branch. Do not duplicate PR #7 changes. Use actual GitHub PR/CI state.
 

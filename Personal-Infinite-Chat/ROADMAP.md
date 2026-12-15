@@ -15,7 +15,7 @@
 | M0.5 | Provider 能力声明、工具授权 UX 与审计；仅在官方接口支持时评估 Plus tool calling，不修改 SIWC vendor | 未开始 |
 | B | Web/跨设备前端复用核心；SIWC 请求必须由用户控制的运行时发起，支持同一用户的多台自有设备分别官方授权，聊天、摘要和记忆按客户端隔离；托管资格另行核实 | 暂缓开发；保留在路线图，恢复时间未定 |
 
-| M0.6.1 | Codex App Server 进程管理、固定版本、stdio JSON-RPC、Windows 二进制 digest 与启动 probe | 代码/测试已推送；Windows CI 待验证 |
+| M0.6.1 | Codex App Server 进程管理、固定版本、stdio JSON-RPC、Windows 二进制 digest 与启动 probe | Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) 全部通过：47 项测试、真实 0.177.4 二进制 SHA 校验/JSON-RPC initialize、桌面构建、安装包和安装/重装/卸载 |
 | M0.6.2 | 安全 SIWC token lease / broker、刷新、账号隔离、App Server 重启与 thread resume | 阻塞：当前固定 DevKit 没有公开 token lease API，方案审计中 |
 | M0.6.3 | Codex Agent 事件流、文件/命令审批、workspace-write 沙箱、PIC UI 集成 | 未开始 |
 | M0.6.4 | Plus 实机文件读取、修改、PowerShell、编译、取消和额度验证 | 未开始 |
@@ -45,7 +45,7 @@
 | M0.5 | Provider capability declarations, tool-approval UX and audit; evaluate Plus tool calling only if an official supported interface exists; do not modify the SIWC vendor | Not started |
 | B | Web/cross-device frontend reuses the core; SIWC requests must originate from a user-controlled runtime, with independent official authorization on multiple devices owned by the same user, isolation of chats, summaries and memories per client, and separate review of hosted eligibility | Development deferred; retained on the roadmap with no restart date |
 
-| M0.6.1 | Codex App Server process manager, pinned version, stdio JSON-RPC, Windows binary digest and startup probe | Code/tests pushed; Windows CI pending |
+| M0.6.1 | Codex App Server process manager, pinned version, stdio JSON-RPC, Windows binary digest and startup probe | Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) passed: 47 tests, real 0.177.4 binary digest/JSON-RPC initialize, desktop build, installer and install/reinstall/uninstall |
 | M0.6.2 | Secure SIWC token lease/broker, refresh, account isolation, App Server restart and thread resume | Blocked: pinned DevKit exposes no public token lease API; evaluating options |
 | M0.6.3 | Codex Agent event stream, file/command approvals, workspace-write sandbox and PIC UI integration | Not started |
 | M0.6.4 | Live Plus acceptance for file read/edit, PowerShell, builds, cancellation and quota behavior | Not started |

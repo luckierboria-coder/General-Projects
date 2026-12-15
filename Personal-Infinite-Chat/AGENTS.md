@@ -47,7 +47,7 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 
 - 本方向以官方 Codex App Server 替换当前文本提议式 Local Agent；Node.js 负责进程管理和 JSON-RPC Host，实际 Agent Runtime 由官方 App Server 提供。
 - 固定 M0 版本：Codex `rust-v0.177.4`；技术方案、CI digest、协议和限制见 [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)。
-- 当前仅完成进程/JSON-RPC 适配骨架和自动化协议测试；真实二进制 Windows probe 等待 CI。尚未接入 PIC 聊天流程，也尚未把 SIWC access token 传入 App Server。
+- 进程/JSON-RPC 适配骨架、协议测试和真实二进制 Windows probe 已通过 CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062)；47 项离线测试、类型检查、Electron 构建、打包运行冒烟、安装包及安装/重装/卸载全部通过。尚未接入 PIC 聊天流程，也尚未把 SIWC access token 传入 App Server。
 - 固定 SIWC DevKit 没有公开 access-token lease API。不得读取其私有加密存储格式、修改 vendor、把 token 放进 renderer/日志/argv，或切换 API Key。先完成安全 Token Broker 技术审计。
 - 默认 App Server thread 必须使用 `workspace-write` + `on-request`；禁止默认 `danger-full-access`。账号/档案隔离、CODEX_HOME 隔离、token 刷新重启和 thread resume 均为后续验收项。
 - 当前 PIC Local Agent 文本提议闭环继续保留，直到 Codex App Server 通过真实 Plus、权限、文件操作和编译任务验收。
@@ -112,7 +112,7 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 
 - This track evaluates the official Codex App Server as a replacement for the current text-proposal Local Agent. Node.js is the process manager/JSON-RPC host; the official App Server supplies the Agent runtime.
 - M0 is pinned to Codex `rust-v0.177.4`. See [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md) for the protocol, CI digest, constraints and handoff.
-- Only the process/JSON-RPC adapter and protocol tests are implemented so far. The real Windows binary probe is pending CI. It is not connected to PIC chat, and PIC's SIWC access token is not yet passed to App Server.
+- The process/JSON-RPC adapter, protocol tests and real Windows binary probe passed CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062), including 47 offline tests, type checking, Electron build, packaged smoke, installer and install/reinstall/uninstall. It is not connected to PIC chat, and PIC's SIWC access token is not yet passed to App Server.
 - The pinned SIWC DevKit has no public access-token lease API. Do not parse its private encrypted store, edit vendor source, expose tokens in renderer/logs/argv or switch to API keys. Audit a secure Token Broker first.
 - Default App Server threads must use `workspace-write` + `on-request`; never default to `danger-full-access`. Account/profile isolation, isolated CODEX_HOME, token-refresh restart and thread resume remain acceptance items.
 - Keep the current PIC text-proposal Local Agent as fallback until real Plus, approvals, file operations and build tasks pass on the user's Windows machine.
