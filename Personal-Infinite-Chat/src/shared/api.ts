@@ -37,6 +37,7 @@ export interface ConversationMessage {
   content:string; status:"pending"|"streaming"|"complete"|"interrupted"|"failed";
   createdAt:string; updatedAt:string; model:string|null; tokenEstimate:number|null; providerResponseId:string|null;
 }
+export interface ChatUpdate { conversationId: string; messages: ConversationMessage[]; model: string }
 export interface ConversationDetail { conversation:ConversationSummary; messages:ConversationMessage[] }
 export interface ConversationSearchHit extends ConversationMessage { conversationTitle:string; rank:number }
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };
@@ -68,7 +69,9 @@ export interface PicBridge {
   openConversation(id:string): Promise<Result<ConversationDetail>>;
   renameConversation(id:string,title:string): Promise<Result<ConversationSummary>>;
   archiveConversation(id:string): Promise<Result<ConversationSummary>>;
-  appendConversationMessage(id:string,role:"user"|"assistant"|"developer"|"tool",content:string,status?:ConversationMessage["status"],model?:string|null): Promise<Result<ConversationMessage>>;
-  updateConversationAssistant(id:string,messageId:string,content:string,status:"streaming"|"complete"|"interrupted"|"failed"): Promise<Result<ConversationMessage>>;
+  chatModels(id: string): Promise<Result<ModelChoice[]>>;
+  sendChat(id: string, model: string, content: string | null, billingConsent: boolean): Promise<Result<void>>;
+  cancelChat(id: string): Promise<Result<void>>;
+  onChatUpdate(listener: (update: ChatUpdate) => void): () => void;
   searchConversations(query:string,limit?:number): Promise<Result<ConversationSearchHit[]>>;
 }

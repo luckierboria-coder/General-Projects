@@ -3,12 +3,18 @@ import type { PicDatabase } from "./database.js";
 import type { ApiKeyVault, ApiKeyAccount } from "./api-key-vault.js";
 import type { ModelChoice, Result, ApiKeyState } from "../shared/api.js";
 
+import type { ChatInput, ProviderAdapter, ProviderRequest, ProviderResponse } from "./provider-adapter.js";
+
 interface ApiModel { id: string }
-interface ApiStreamEvent { type: string; delta?: string }
+interface ApiStreamEvent {
+  type: string;
+  delta?: string;
+  response?: { id: string; usage?: { input_tokens: number; output_tokens: number } | null };
+}
 interface ApiClient {
   models: { list(options?: { signal?: AbortSignal }): Promise<{ data: ApiModel[] }> };
   responses: {
-    create(body: { model: string; input: string; stream: true }, options?: { signal?: AbortSignal }): Promise<AsyncIterable<ApiStreamEvent>>;
+    create(body: { model: string; input: string | ChatInput[]; stream: true; store: false }, options?: { signal?: AbortSignal }): Promise<AsyncIterable<ApiStreamEvent>>;
   };
 }
 type ClientFactory = (key: string) => ApiClient;
@@ -40,7 +46,8 @@ function validateApiKeyInput(label:unknown,key:unknown):{label:string;key:string
   return {label:label.trim(),key};
 }
 
-export class ApiKeyService {
+export class ApiKeyService implements ProviderAdapter {
+  private readonly chatCatalog = new Map<string, Set<string>>();
   private activeId: string | null = null;
   private catalog: { accountId: string; models: string[] } | null = null;
   private busy = false;
@@ -143,7 +150,8 @@ export class ApiKeyService {
     return this.run(async () => {
       if (typeof id !== "string" || !id) fail("api_key_not_found");
       await this.vault.remove(id);
-      this.db.prepare("DELETE FROM provider_accounts WHERE id=? AND local_profile_id=? AND provider='openai-api'")
+      this.chatCatalog.delete(id);
+      this.db.prepare("UPDATE provider_accounts SET status='disconnected' WHERE id=? AND local_profile_id=? AND provider='openai-api'")
         .run(id,this.localProfileId);
       if (this.activeId === id) { this.activeId = null; this.catalog = null; }
       return this.snapshot();
@@ -170,25 +178,66 @@ export class ApiKeyService {
       if (typeof id !== "string" || typeof model !== "string" || this.activeId !== id) fail("api_key_not_found");
       if (!this.catalog || this.catalog.accountId !== id || !this.catalog.models.includes(model))
         fail("api_model_not_available");
-      const key = await this.vault.get(id);
-      const stream = await this.makeClient(key).responses.create({model,input:TEST_PROMPT,stream:true},{signal});
-      let completed = false;
-      let text = "";
-      for await (const event of stream) {
-        if (signal.aborted) fail("cancelled");
-        if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-          text += event.delta;
-          onDelta(event.delta);
-        } else if (event.type === "response.completed") {
-          completed = true;
-        } else if (event.type === "response.failed" || event.type === "response.incomplete" || event.type === "error") {
-          fail(event.type === "response.incomplete" ? "api_response_incomplete" : "api_response_failed");
-        }
-      }
-      if (signal.aborted) fail("cancelled");
-      if (!completed) fail("api_response_incomplete");
+      const {text} = await this.stream(id, model, TEST_PROMPT, signal, onDelta);
       return {text};
     });
+  }
+
+  private async stream(id: string, model: string, input: string | ChatInput[],
+    signal: AbortSignal, onDelta: (delta: string) => void): Promise<ProviderResponse> {
+    const key = await this.vault.get(id);
+    signal.throwIfAborted();
+    const stream = await this.makeClient(key).responses.create({model,input,stream:true,store:false},{signal});
+    let completed = false;
+    let text = "";
+    let responseId: string | undefined;
+    let usage: ProviderResponse["usage"];
+    for await (const event of stream) {
+      signal.throwIfAborted();
+      if ((event.type === "response.output_text.delta" || event.type === "response.refusal.delta") &&
+          typeof event.delta === "string") {
+        onDelta(event.delta);
+        text += event.delta;
+      } else if (event.type === "response.completed") {
+        completed = true;
+        responseId = event.response?.id;
+        const reported = event.response?.usage;
+        if (reported) usage = {inputTokens: reported.input_tokens, outputTokens: reported.output_tokens};
+      } else if (["response.failed", "response.incomplete", "error"].includes(event.type)) {
+        fail(event.type === "response.incomplete" ? "api_response_incomplete" : "api_response_failed");
+      }
+    }
+    signal.throwIfAborted();
+    if (!completed) fail("api_response_incomplete");
+    return {text, responseId, usage};
+  }
+
+  async chatModels(accountId: string, signal: AbortSignal): Promise<Result<ModelChoice[]>> {
+    try {
+      this.requireChatAccount(accountId);
+      const key = await this.vault.get(accountId);
+      signal.throwIfAborted();
+      const page = await this.makeClient(key).models.list({signal});
+      this.requireChatAccount(accountId);
+      const models = page.data.filter(item => item.id.length > 0 && item.id.length <= 200)
+        .map(item => ({slug:item.id,displayName:item.id}));
+      this.chatCatalog.set(accountId, new Set(models.map(model => model.slug)));
+      return {ok:true,value:models};
+    } catch (error) { return {ok:false,code:codeFor(error)}; }
+  }
+
+  async streamChat(request: ProviderRequest): Promise<Result<ProviderResponse>> {
+    try {
+      this.requireChatAccount(request.accountId);
+      if (!this.chatCatalog.get(request.accountId)?.has(request.model)) fail("api_model_not_available");
+      return {ok:true,value:await this.stream(request.accountId, request.model, request.input, request.signal, request.onDelta)};
+    } catch (error) { return {ok:false,code:codeFor(error)}; }
+  }
+
+  private requireChatAccount(id: string): void {
+    if (!this.db.prepare(`SELECT id FROM provider_accounts
+      WHERE id=? AND local_profile_id=? AND provider='openai-api' AND status='connected'`).get(id,this.localProfileId))
+      fail("api_key_not_found");
   }
 
   cancel(): Result<void> {

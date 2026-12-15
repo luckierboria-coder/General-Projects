@@ -4,12 +4,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
-import { openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
+import { createProviderAccount, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
+import { ChatService } from "./chat-service.js";
 import { ConversationService } from "./conversation-service.js";
+import type { ProviderAdapter } from "./provider-adapter.js";
 import type { AccountState, Result } from "../shared/api.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -19,6 +21,7 @@ if (smokeDir) app.setPath("userData", smokeDir);
 let database: PicDatabase | undefined;
 let accounts: AccountService | undefined;
 let apiKeys: ApiKeyService | undefined;
+let chat: ChatService | undefined;
 let conversations: ConversationService | undefined;
 let window: BrowserWindow | null = null;
 const rendererPath = resolve(currentDirectory, "../renderer/index.html");
@@ -125,6 +128,15 @@ else {
       new ApiKeyVault(join(app.getPath("userData"), "api-keys.enc"), encryption),
       database, "local-default"
     );
+    const smokeAdapter: ProviderAdapter = {
+      chatModels: async () => ({ok:true,value:[{slug:"smoke-model",displayName:"Smoke model"}]}),
+      streamChat: async ({onDelta}) => {
+        onDelta("Offline ");
+        onDelta("reply");
+        return {ok:true,value:{text:"Offline reply"}};
+      }
+    };
+    chat = new ChatService(conversations, {"chatgpt-plan": accounts, "openai-api": smoke ? smokeAdapter : apiKeys});
     ipcMain.handle("pic:get-status", event => {
       guard(event);
       return { ready: true, appVersion: app.getVersion(), schemaVersion: getSchemaVersion(database!) };
@@ -143,7 +155,7 @@ else {
     register("pic:api-key-accounts", () => apiKeys!.list());
     register("pic:api-key-add", (_e, label, key) => apiKeys!.add(label, key));
     register("pic:api-key-select", (_e, id) => apiKeys!.select(id));
-    register("pic:api-key-remove", (_e, id) => apiKeys!.remove(id));
+    register("pic:api-key-remove", (_e, id) => chat!.isAccountActive(id) ? {ok:false,code:"chat_busy"} : apiKeys!.remove(id));
     register("pic:api-key-models", () => apiKeys!.models());
     register("pic:api-key-test", (e, id, model) => apiKeys!.testResponse(id, model, delta => {
       if (!e.sender.isDestroyed()) e.sender.send("pic:api-key-delta", delta);
@@ -158,9 +170,13 @@ else {
     registerData("pic:conversations:create", (_e, providerId, model, title) => conversations!.create(providerId,model,title));
     registerData("pic:conversations:open", (_e, id) => conversations!.open(id));
     registerData("pic:conversations:rename", (_e, id, title) => conversations!.rename(id,title));
-    registerData("pic:conversations:archive", (_e, id) => conversations!.archive(id));
-    registerData("pic:conversations:append", (_e, id, role, content, status, model) => conversations!.append(id,role,content,status,model));
-    registerData("pic:conversations:update-assistant", (_e, id, messageId, content, status) => conversations!.updateAssistant(id,messageId,content,status));
+    register("pic:conversations:archive", (_e, id) => chat!.isActive(id)
+      ? {ok:false,code:"chat_busy"} : {ok:true,value:conversations!.archive(id)});
+    register("pic:chat:models", (_e, id) => chat!.models(id));
+    register("pic:chat:send", (e, id, model, content, consent) => chat!.send(id,model,content,consent,update => {
+      if (!e.sender.isDestroyed() && trusted(e.sender.getURL())) e.sender.send("pic:chat:update",update);
+    }));
+    register("pic:chat:cancel", (_e, id) => chat!.cancel(id));
     registerData("pic:conversations:search", (_e, query, limit) => conversations!.search(query,typeof limit==="number"?limit:20));
     const win = createWindow();
     await win.loadURL(rendererUrl);
@@ -181,11 +197,32 @@ else {
         return {ok:false,code:"connection_busy"};
       })()`);
       if (!state?.ok || state.value.status !== "disconnected") throw new Error("DevKit startup failed");
+      const provider = createProviderAccount(database,{localProfileId:"local-default",provider:"openai-api",label:"Smoke"});
+      database.prepare("UPDATE provider_accounts SET status='connected' WHERE id=?").run(provider.id);
+      const resultChat = await win.webContents.executeJavaScript(`(async () => {
+        const created = await window.pic.createConversation(${JSON.stringify(provider.id)});
+        if (!created.ok) return false;
+        const id = created.value.conversation.id;
+        const models = await window.pic.chatModels(id);
+        if (!models.ok || models.value[0]?.slug !== "smoke-model") return false;
+        let streaming = 0;
+        const off = window.pic.onChatUpdate(update => {
+          if (update.conversationId === id && update.messages.some(message => message.status === "streaming")) streaming++;
+        });
+        try {
+          const sent = await window.pic.sendChat(id,"smoke-model","Offline prompt",true);
+          const saved = await window.pic.openConversation(id);
+          const messages = saved.ok ? saved.value.messages : [];
+          return sent.ok && streaming === 2 && messages.length === 2 && messages[0].content === "Offline prompt" &&
+            messages[1].content === "Offline reply" && messages[1].status === "complete";
+        } finally { off(); }
+      })()`);
+      if (!resultChat) throw new Error("Packaged chat IPC and persistence failed");
       app.exit(0);
     }
   }).catch(() => { console.error("PIC startup or smoke test failed."); app.exit(1); });
 }
-app.on("before-quit", () => { accounts?.close(); apiKeys?.close(); database?.close(); });
+app.on("before-quit", () => { chat?.close(); accounts?.close(); apiKeys?.close(); database?.close(); });
 app.on("window-all-closed", () => app.quit());
 process.on("exit", () => {
   if (smokeDir) { try { database?.close(); } catch {} try { rmSync(smokeDir, { recursive: true, force: true }); } catch {} }

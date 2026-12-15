@@ -1,5 +1,13 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — M0.2b 持久化流式聊天
+
+- 从权威分支创建 `feature/pic-chat-engine`。文档对齐提交 `44fb35312bca2c6214ae9e2cb659a02ff6f20af1` 通过 [Windows CI 49444634438](https://github.com/luckierboria-coder/General-Projects/actions/runs/49444634438)。
+- 聊天绑定账号。用户从该账号目录选择模型。发送时事务性创建用户消息和待生成回复，输出逐段保存。支持独立停止、恢复已保存内容和重试最后一次失败或已停止的回复。OpenAI API 聊天每次发送需确认计费。
+- ChatGPT Plus 使用固定版本 SIWC 的当前已选授权。切换选中授权前需结束该通道的生成。API 通道按聊天绑定的密钥档案请求。
+- Cloud Linux 下类型检查、22 项离线测试和 Electron 构建通过。新增 Windows 打包版离线聊天冒烟。Windows CI 结果及真实账号验收待记录。
+- B 阶段的多设备验收要求为同一用户在多台自有设备上分别完成官方 ChatGPT 授权。详细步骤见 README。
+
 ## 2026-12-15 — M0.2a 持久化聊天工作区
 
 基准 commit `91e0f205d915549b676290e1b698324b89a1b744` 支持账号绑定、新建、打开、重命名、归档和全文历史搜索。启动时将遗留 pending/streaming 消息标记为 interrupted，保留已存内容。聊天输入框尚未启用。
@@ -41,6 +49,14 @@
 ---
 
 # Progress — English
+
+## 2026-12-15 — M0.2b persistent streamed chat
+
+- Created `feature/pic-chat-engine` from the authoritative branch. Documentation reconciliation commit `44fb35312bca2c6214ae9e2cb659a02ff6f20af1` passed [Windows CI 49444634438](https://github.com/luckierboria-coder/General-Projects/actions/runs/49444634438).
+- Each chat is bound to an account and the user picks a model from its catalog. Sending creates the user and pending reply records in one transaction and saves streamed output as it arrives. Supports independent cancellation, recovery of saved content, and retry of the last failed or stopped reply. Each OpenAI API chat send requires billing confirmation.
+- ChatGPT Plus uses the selected authorization in the pinned SIWC release. Plan streams must finish before changing the selected authorization. The API channel uses the key profile bound to the chat.
+- Type checking, 22 offline tests and the Electron build passed on Cloud Linux. Added a packaged offline chat smoke test. Windows CI and live-account acceptance results remain pending.
+- Phase B multi-device acceptance requires the same user to complete official ChatGPT authorization independently on multiple devices they own. See the README for the procedure.
 
 ## 2026-12-15 — M0.2a persistent chat workspace
 

@@ -95,7 +95,7 @@ test("API key service verifies before saving and writes metadata without the sec
     assert.equal(f.requests(),1);
     await service.remove(id);
     assert.equal((await service.list()).ok,true);
-    assert.equal(f.db.prepare("SELECT id FROM provider_accounts WHERE id=?").get(id),undefined);
+    assert.deepEqual(f.db.prepare("SELECT status FROM provider_accounts WHERE id=?").get(id),{status:"disconnected"});
   } finally { f.db.close(); await rm(folder,{recursive:true,force:true}); }
 });
 

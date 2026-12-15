@@ -41,6 +41,18 @@ export default function App(): React.JSX.Element {
   const [chatNotice,setChatNotice] = useState("");
   const [chatSearch,setChatSearch] = useState("");
   const [searchResults,setSearchResults] = useState<ConversationSearchHit[]>([]);
+  const [drafts,setDrafts] = useState<Record<string,string>>({});
+  const [chatModels,setChatModels] = useState<Record<string,ModelChoice[]>>({});
+  const [chatModel,setChatModel] = useState<Record<string,string>>({});
+  const [requestErrors,setRequestErrors] = useState<Record<string,string>>({});
+  const [running,setRunning] = useState<Set<string>>(new Set());
+  const requests = useRef(new Set<string>());
+  const currentChat = activeConversation?.conversation;
+  const chatId = currentChat?.id ?? "";
+  const generating = running.has(chatId);
+  const modelChoice = chatModel[chatId] ?? "";
+  const lastMessage = activeConversation?.messages.at(-1);
+  const canRetry = lastMessage?.role === "assistant" && ["failed","interrupted"].includes(lastMessage.status);
   const active = useRef(false);
   const selected = state?.profiles.find(p => p.id === state.profileId);
   const authorized = state?.status === "connected" && state.sharing;
@@ -157,12 +169,72 @@ export default function App(): React.JSX.Element {
     const result=await window.pic.searchConversations(chatSearch,30);
     if(result.ok)setSearchResults(result.value);else setChatNotice(result.code);
   }
+  async function loadChatModels() {
+    if (!currentChat) return;
+    const id = currentChat.id;
+    setChatBusy(true);
+    setRequestErrors(old => ({...old,[id]:""}));
+    try {
+      const result = await window.pic.chatModels(id);
+      if (!result.ok) {
+        setChatModels(old => ({...old,[id]:[]}));
+        setChatModel(old => ({...old,[id]:""}));
+        setRequestErrors(old => ({...old,[id]:result.code}));
+        return;
+      }
+      setChatModels(old => ({...old,[id]:result.value}));
+      setChatModel(old => ({...old,[id]:result.value.some(item=>item.slug===currentChat.model)
+        ? currentChat.model! : result.value[0]?.slug ?? ""}));
+    } catch { setRequestErrors(old => ({...old,[id]:"operation_failed"})); }
+    finally { setChatBusy(false); }
+  }
+
+  async function sendChat(retry: boolean) {
+    if (!currentChat || !modelChoice || requests.current.has(chatId)) return;
+    const id = chatId;
+    const content = retry ? null : drafts[id] ?? "";
+    if (content !== null && !content.trim()) return;
+    const consent = currentChat.provider === "openai-api" && window.confirm(
+      "将本聊天的相关消息发送至此 OpenAI API 账号。用量由该 API 组织按所选模型独立计费。继续？ / Send this chat's applicable messages to this OpenAI API account? The API organization is billed separately at the selected model's rates.");
+    if (currentChat.provider === "openai-api" && !consent) return;
+    requests.current.add(id);
+    setRunning(new Set(requests.current));
+    setRequestErrors(old => ({...old,[id]:""}));
+    if (!retry) setDrafts(old => ({...old,[id]:""}));
+    try {
+      const result = await window.pic.sendChat(id,modelChoice,content,consent);
+      if (!result.ok && result.code !== "cancelled") {
+        setRequestErrors(old => ({...old,[id]:result.code}));
+        const detail = await window.pic.openConversation(id);
+        if (content !== null && detail.ok && detail.value.messages.at(-1)?.id === lastMessage?.id) {
+          setDrafts(old => ({...old,[id]:old[id] || content}));
+        }
+      }
+      const list = await window.pic.listConversations();
+      if (list.ok) setConversations(list.value);
+    } catch {
+      setRequestErrors(old => ({...old,[id]:"operation_failed"}));
+      if (content !== null) setDrafts(old => ({...old,[id]:old[id] || content}));
+    } finally {
+      requests.current.delete(id);
+      setRunning(new Set(requests.current));
+    }
+  }
+
   useEffect(() => {
     const off = window.pic.onDelta(delta => setOutput(old => old + delta));
     const offApi = window.pic.onApiKeyDelta(delta => setApiOutput(old => old + delta));
+    const offChat = window.pic.onChatUpdate(update => {
+      setActiveConversation(previous => {
+        if (previous?.conversation.id !== update.conversationId) return previous;
+        const messages = new Map(previous.messages.map(message => [message.id,message]));
+        for (const message of update.messages) messages.set(message.id,message);
+        return {conversation:{...previous.conversation,model:update.model},messages:[...messages.values()]};
+      });
+    });
     // No automatic model calls, sign-in, or background inference.
     void refreshWorkspace();
-    return () => { off(); offApi(); };
+    return () => { off(); offApi(); offChat(); };
   }, []);
   return <main className="app-shell">
     <aside className="sidebar">
@@ -171,7 +243,7 @@ export default function App(): React.JSX.Element {
       <div className="sidebar-section-label">CONVERSATIONS / 聊天</div>
       <div className="conversation-list">
         {conversations.map(c=><button key={c.id} className={"conversation-item"+(activeConversation?.conversation.id===c.id?" selected":"")} onClick={()=>void openChat(c.id)} disabled={chatBusy}>
-          <strong>{c.title}</strong><small>{c.lastMessage || c.providerLabel || "No messages yet / 尚无消息"}</small>
+          <strong>{c.title}</strong><small>{(running.has(c.id) ? "Generating… / 正在生成…" : c.lastMessage) || c.providerLabel || "No messages yet / 尚无消息"}</small>
         </button>)}
         {!conversations.length && <div className="empty-list">暂无聊天。创建新对话开始。<br/>No conversations yet. Create one to begin.</div>}
       </div>
@@ -222,7 +294,7 @@ export default function App(): React.JSX.Element {
         {completed && <p role="status">完整响应已收到 / Complete response received.</p>}
         {busy && <p role="status">Working / 处理中: {busy}</p>}
         {notice && <p role="alert" className="error-text">{notice}</p>}
-        <small>测试输出暂不保存；永久聊天历史和多会话将在 M0.2 接入。 / Diagnostic output is not saved yet. Persistent chat and multiple conversations follow in M0.2.</small>
+        <small>连接测试输出不会写入聊天历史。 / Connection diagnostics are kept out of chat history.</small>
         <section className="api-key-panel">
           <h2>OpenAI API Key / API 密钥</h2>
           <p>API Key 与 ChatGPT Plus 是两套独立计费体系。验证密钥只查询模型列表；发送下面的测试消息会产生 API 用量并由密钥所属组织计费。<br/>API billing is separate from ChatGPT Plus. Key verification only lists models; sending the test prompt incurs API usage billed to the organization that owns the key.</p>
@@ -288,12 +360,12 @@ export default function App(): React.JSX.Element {
             <small>{activeConversation?.conversation.providerLabel ?? "Choose an account for a new conversation / 为新对话选择账号"}</small>
           </div>
           <div className="row">
-            <select disabled={chatBusy || !providers.length} value={selectedProviderId} onChange={e=>setSelectedProviderId(e.target.value)}>
+            <select aria-label="Account for new chats / 新聊天账号" disabled={chatBusy || !providers.length} value={selectedProviderId} onChange={e=>setSelectedProviderId(e.target.value)}>
               <option value="">选择账号 / Select account</option>
               {providers.map(p=><option key={p.id} value={p.id} disabled={p.status!=="connected"}>{p.label} · {p.provider} · {p.status}</option>)}
             </select>
             {activeConversation && <button disabled={chatBusy} onClick={()=>void renameChat()}>Rename</button>}
-            {activeConversation && <button disabled={chatBusy} onClick={()=>void archiveChat()}>Archive</button>}
+            {activeConversation && <button disabled={chatBusy || generating || currentChat?.status!=="active"} onClick={()=>void archiveChat()}>Archive</button>}
             <button disabled={chatBusy} onClick={()=>void refreshWorkspace()}>Refresh</button>
           </div>
         </div>
@@ -313,11 +385,28 @@ export default function App(): React.JSX.Element {
               <div className="message-role">{message.role} · {message.status}</div>
               <div className="message-content">{message.content || (message.status==="streaming"?"Generating…":"")}</div>
             </article>)}
-            {!activeConversation.messages.length && <div className="chat-empty">对话已创建，完整聊天发送将在下一阶段接入。<br/>Conversation created. Message sending will be wired in the next stage.</div>}
+            {!activeConversation.messages.length && <div className="chat-empty">加载模型后发送第一条消息。<br/>Load models to send your first message.</div>}
           </div>
           <div className="chat-composer">
-            <textarea disabled placeholder="消息发送与流式生成将在 M0.2b 接入 / Message sending and streaming arrive in M0.2b." />
-            <button disabled>Send / 发送</button>
+            <div className="row">
+              <button disabled={chatBusy || generating || currentChat?.status!=="active"} onClick={()=>void loadChatModels()}>Load models / 加载模型</button>
+              <select aria-label="Chat model / 聊天模型" value={modelChoice} disabled={generating || !chatModels[chatId]?.length}
+                onChange={e=>setChatModel(old=>({...old,[chatId]:e.target.value}))}>
+                <option value="">Select model / 选择模型</option>
+                {chatModels[chatId]?.map(item=><option key={item.slug} value={item.slug}>{item.displayName}</option>)}
+              </select>
+            </div>
+            <textarea aria-label="Message / 消息" disabled={currentChat?.status!=="active"} maxLength={2*1024*1024}
+              value={drafts[chatId] ?? ""} onChange={e=>setDrafts(old=>({...old,[chatId]:e.target.value}))}
+              placeholder="Write a message / 输入消息" />
+            <div className="row">
+              {generating ? <button onClick={()=>void window.pic.cancelChat(chatId)}>Stop / 停止</button> :
+                <button disabled={!modelChoice || !drafts[chatId]?.trim() || currentChat?.status!=="active"}
+                  onClick={()=>void sendChat(false)}>{currentChat?.provider==="openai-api"?"Send (API billing) / 发送（API 计费）":"Send (plan usage) / 发送（使用订阅额度）"}</button>}
+              {canRetry && <button disabled={generating || !modelChoice || currentChat?.status!=="active"}
+                onClick={()=>void sendChat(true)}>Retry last response / 重试上次回复</button>}
+            </div>
+            {requestErrors[chatId] && <p role="alert">{errors[requestErrors[chatId]!] ?? requestErrors[chatId]}</p>}
           </div>
         </> : <div className="chat-empty">
           <div className="welcome-symbol">∞</div>

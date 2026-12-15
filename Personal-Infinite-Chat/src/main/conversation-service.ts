@@ -43,7 +43,7 @@ const SUMMARY_SQL=`
   SELECT c.*, p.provider, p.label AS provider_label, p.status AS provider_status,
     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) AS message_count,
     (SELECT content FROM messages m WHERE m.conversation_id=c.id ORDER BY sequence DESC LIMIT 1) AS last_message
-  FROM conversations c LEFT JOIN provider_accounts p ON p.id=c.provider_account_id
+  FROM conversations c LEFT JOIN provider_accounts p ON p.id=c.provider_account_id AND p.local_profile_id=c.local_profile_id
   WHERE c.local_profile_id=? AND c.id=?
 `;
 
@@ -62,7 +62,7 @@ export class ConversationService {
       SELECT c.*,p.provider,p.label AS provider_label,p.status AS provider_status,
         (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) AS message_count,
         (SELECT content FROM messages m WHERE m.conversation_id=c.id ORDER BY sequence DESC LIMIT 1) AS last_message
-      FROM conversations c LEFT JOIN provider_accounts p ON p.id=c.provider_account_id
+      FROM conversations c LEFT JOIN provider_accounts p ON p.id=c.provider_account_id AND p.local_profile_id=c.local_profile_id
       WHERE c.local_profile_id=? AND c.status='active'
       ORDER BY COALESCE(c.last_message_at,c.updated_at) DESC,c.created_at DESC
     `).all(this.localProfileId) as Record<string,unknown>[];
@@ -94,6 +94,16 @@ export class ConversationService {
     ) VALUES(?,?,?,?,?,'active',?,?,'{}')`)
       .run(id,this.localProfileId,providerAccountId,normalized,model??null,now,now);
     return this.open(id);
+  }
+
+  startTurn(id: string, model: string, content: string | null): MessageDto[] {
+    return this.db.transaction(() => {
+      const result = this.db.prepare(`UPDATE conversations SET model=?
+        WHERE id=? AND local_profile_id=? AND status='active'`).run(model,id,this.localProfileId);
+      if (result.changes !== 1) fail("conversation_not_active");
+      const user = content === null ? [] : [this.append(id,"user",content)];
+      return [...user,this.append(id,"assistant","","pending",model)];
+    }).immediate();
   }
 
   rename(id:unknown,title:unknown):ConversationSummary {
@@ -144,19 +154,19 @@ export class ConversationService {
     return mapMessage(transaction.immediate());
   }
 
-  updateAssistant(id:unknown,messageId:unknown,content:unknown,status:unknown):MessageDto {
+  updateAssistant(id:unknown,messageId:unknown,content:unknown,status:unknown,responseId?:string,usage?:{inputTokens:number;outputTokens:number}):MessageDto {
     if(!validId(id) || !validId(messageId))fail("message_not_found");
     if(typeof content!=="string" || content.length>2*1024*1024)fail("invalid_message_content");
     if(status!=="streaming" && status!=="complete" && status!=="interrupted" && status!=="failed")fail("invalid_message_status");
     if(!content.length && status==="complete")fail("invalid_message_content");
     const now=new Date().toISOString();
     const transaction=this.db.transaction(()=>{
-      const result=this.db.prepare(`UPDATE messages SET content=?,status=?,updated_at=?
+      const result=this.db.prepare(`UPDATE messages SET content=?,status=?,updated_at=?,provider_response_id=?,metadata_json=?
         WHERE id=? AND conversation_id=? AND role='assistant'
           AND status IN('pending','streaming')
           AND EXISTS(SELECT 1 FROM conversations c WHERE c.id=messages.conversation_id
             AND c.local_profile_id=? AND c.status='active')`)
-        .run(content,status,now,messageId,id,this.localProfileId);
+        .run(content,status,now,responseId??null,JSON.stringify(usage?{usage}:{}),messageId,id,this.localProfileId);
       if(result.changes!==1)fail("message_not_found");
       this.db.prepare("UPDATE conversations SET updated_at=? WHERE id=? AND local_profile_id=?")
         .run(now,id,this.localProfileId);

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { PicBridge } from "../shared/api.js";
+import type { ChatUpdate, PicBridge } from "../shared/api.js";
 
 const bridge: PicBridge = {
   getStatus: () => ipcRenderer.invoke("pic:get-status"),
@@ -40,8 +40,14 @@ const bridge: PicBridge = {
   openConversation: id => ipcRenderer.invoke("pic:conversations:open",id),
   renameConversation: (id,title) => ipcRenderer.invoke("pic:conversations:rename",id,title),
   archiveConversation: id => ipcRenderer.invoke("pic:conversations:archive",id),
-  appendConversationMessage: (id,role,content,status,model) => ipcRenderer.invoke("pic:conversations:append",id,role,content,status,model),
-  updateConversationAssistant: (id,messageId,content,status) => ipcRenderer.invoke("pic:conversations:update-assistant",id,messageId,content,status),
+  chatModels: id => ipcRenderer.invoke("pic:chat:models",id),
+  sendChat: (id,model,content,consent) => ipcRenderer.invoke("pic:chat:send",id,model,content,consent),
+  cancelChat: id => ipcRenderer.invoke("pic:chat:cancel",id),
+  onChatUpdate: listener => {
+    const handle = (_event: Electron.IpcRendererEvent, update: ChatUpdate) => listener(update);
+    ipcRenderer.on("pic:chat:update",handle);
+    return () => ipcRenderer.removeListener("pic:chat:update",handle);
+  },
   searchConversations: (query,limit) => ipcRenderer.invoke("pic:conversations:search",query,limit)
 };
 contextBridge.exposeInMainWorld("pic", bridge);
