@@ -1,6 +1,6 @@
 # 项目管理规范（跨仓库统一入口）
 
-版本：1.3 · 2026-12-14
+版本：1.4 · 2026-12-15
 适用：本账号下所有个人软件、游戏、工程研究及私有项目。本文是通用管理规范的唯一维护源；各仓库根 AGENTS.md 引用本文，子项目只补充专属规则。用户最新明确指令优先；不覆盖已冻结的专业需求、许可证或私有仓库保密规则。
 
 ## 1. 仓库归属
@@ -33,6 +33,24 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 
 ## 4. 开发与持续交接
 
+### 4.1 对话成果必须进入 GitHub（强制）
+
+- 任何会改变项目状态的成果都必须在同一工作阶段写回该项目的权威 GitHub 仓库：源码、测试、冻结需求、技术决策、规格、路线、进度、构建/验证结果和未完成事项。聊天只用于讨论和指令，不是唯一存档。
+- 每完成一个可独立验收的里程碑，立即提交并推送；暂停、遇到阻塞或准备交接时，也必须把当前可保存状态和准确阻塞原因提交到 Agent 自己的分支。不得把未提交的聊天结论说成“已同步”。
+- 即使没有代码变更，只要用户确认了会影响后续开发的决策，也要更新对应规格/决策记录和 PROGRESS.md；不要只更新聊天摘要。
+- 提交必须包含必要的测试与双语管理文档。进度至少记录日期、修改内容、阶段状态、commit/PR、测试/CI 证据、限制和下一步。工作未完成时明确标为 WIP/未验证。
+- 结束一个聊天或交给另一个 Agent 前，检查工作区和远端分支；确保所有已完成成果均已提交、推送并有可定位的 SHA/PR。若工具权限或网络导致无法推送，必须明确报告未同步的文件、差异和阻塞，不能声称已完成。
+
+### 4.2 多 Agent 与 Cloud Work 分支隔离（强制）
+
+- 每个 Agent/独立任务使用自己的分支，不直接在 `main`、项目权威交付分支或其他 Agent 的分支上修改。建议命名：`agent/<agent-id>/<project>-<YYYYMMDD>-<purpose>`。只有用户明确指定且确认不存在并发写入时，才可继续使用既有 Agent 分支。
+- 开始前先检查当前工作区：`git status`、未提交 diff、当前分支和最近提交；再 fetch 远端并检查权威分支、开放 PR 和其他 Agent 的新提交。**不得为了同步而先执行 reset --hard、clean -fd、覆盖 checkout 或丢弃未提交修改。**
+- 若工作区存在未提交内容，先在当前 Agent 的独立分支保存为 WIP commit，或以安全方式备份并记录；确认保存后再同步远端。若另一 Agent 已更新同一项目，先 fetch 并比较差异，不得假定 Cloud Work 工作区会自动刷新。
+- Codex Cloud/Cloud Work 的任务工作区彼此隔离，GitHub 是跨 Agent 的共享持久化边界；其他 Agent 推送的提交不会自动出现在正在运行的旧任务中。每个任务开始时必须 fetch/pull 其目标分支，必要时在自己的分支上合并/变基；结束时提交、push 并创建 PR。
+- 所有 Agent 变更通过 Pull Request 合入项目权威分支。合并前检查文件级差异、冲突、目标分支最新 SHA 和 CI；不得强推、重写他人历史或直接覆盖对方提交。冲突时在自己的分支逐项解决并保留双方有效改动；无法确定时暂停并报告，不得盲目合并。
+- 通用 Codex Cloud 环境可供多个项目复用，不为 PIC 或其他单一项目另建专用环境。项目依赖优先由项目自身的锁文件、脚本和 CI 管理；未经用户批准，不修改共享环境的全局配置。
+- PR 合并后再次更新 PROGRESS.md，记录最终合并 SHA 和 CI；仅创建分支、提交或 PR 不等于已合并。
+
 - 聊天用于需求、决策和任务指令，GitHub 保存源码、冻结规格、进度、验证证据及可复现构建配置。优先使用现有 GitHub Actions/工具链，不擅自另建本地环境。
 - 每一项改动限制在目标项目与必需 CI，使用明确 commit message；较大或风险性变更用独立分支，未验证不得声称已合并/发布。避免无关仓库级修改。
 - 每个阶段完成、暂停或遇到阻塞时，在权威开发分支更新唯一进度文件（PROGRESS.md 或现有等价文档）：日期、目标、阶段、实际修改、关键 commit/PR、测试与 CI run、已知限制、下一步、未决事项。提交后报告实际 SHA/链接；不要求文件记录包含自身 commit SHA。
@@ -55,7 +73,7 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 
 ## 7. Agent 启动清单
 
-每次新任务先定位项目分类与唯一权威路径，再读项目规则、冻结规格及最新进度；完成后核对真实结果并更新进度/索引。仅完成检索或规划时明确标记，不声称已完成开发。根目录通用规范有变更时更新本文，不复制多份全文；其他根 AGENTS 保留入口链接和必要的仓库专属规则。
+每次新任务先检查工作区未提交修改，再 fetch 远端、定位项目分类与唯一权威路径，读取项目规则、冻结规格、最新进度和开放 PR；在自己的 Agent 分支工作，通过 PR 合并。完成后核对真实结果并更新进度/索引。仅完成检索或规划时明确标记，不声称已完成开发。根目录通用规范有变更时更新本文，不复制多份全文；其他根 AGENTS 保留入口链接和必要的仓库专属规则。
 
 ## 8. 双语文档规范（强制）
 
@@ -85,7 +103,7 @@ Game-Projects 是拟定目标名称，不代表该仓库已存在。当前实际
 
 # Project Management Standard (Cross-Repository Canonical Entry)
 
-Version: 1.3 · 2026-12-14
+Version: 1.4 · 2026-12-15
 Scope: all personal software, games, engineering research and private projects under this account. This document is the single maintenance source for common management rules; each root AGENTS.md links here, while subprojects add only project-specific rules. The user's latest explicit instructions take precedence; this standard does not override frozen technical requirements, licenses or private-repository confidentiality rules.
 
 ## 1. Repository ownership
@@ -118,6 +136,24 @@ Game-Projects is a proposed name, not evidence that the repository exists. Actua
 
 ## 4. Development and continuous handoff
 
+### 4.1 Conversation outcomes must be persisted to GitHub (mandatory)
+
+- Every outcome that changes project state must be written to that project's authoritative GitHub repository in the same work phase: source, tests, frozen requirements, technical decisions, specifications, roadmap, progress, build/verification results and outstanding work. Chat is for discussion and instructions, not the sole record.
+- Commit and push each independently reviewable milestone promptly. When pausing, blocked or handing off, commit the safely preservable state and exact blocker to the Agent's own branch. Never describe an uncommitted chat conclusion as synchronized.
+- Even without code changes, a user-approved decision that affects future development must update the relevant specification/decision record and PROGRESS.md; do not update only the chat summary.
+- Commits must include required tests and bilingual management docs. Progress must record at least date, changes, stage/status, commit/PR, test/CI evidence, limitations and next steps. Mark unfinished work as WIP/unverified.
+- Before ending a chat or handing off to another Agent, inspect the worktree and remote branch. Ensure all completed outcomes are committed, pushed and addressable by SHA/PR. If permissions or network prevent pushing, report the unsynchronized files, diffs and blocker explicitly; never claim completion.
+
+### 4.2 Multi-agent and Cloud Work branch isolation (mandatory)
+
+- Each Agent/independent task uses its own branch. Do not edit `main`, the project's authoritative delivery branch or another Agent's branch directly. Suggested naming: `agent/<agent-id>/<project>-<YYYYMMDD>-<purpose>`. Reuse an existing Agent branch only when the user explicitly specifies it and concurrent writes are ruled out.
+- Before work, inspect the current worktree: `git status`, uncommitted diffs, current branch and recent commits. Then fetch remote refs and inspect the authoritative branch, open PRs and commits from other Agents. **Never run reset --hard, clean -fd, an overwriting checkout or discard uncommitted changes merely to synchronize.**
+- If the worktree has uncommitted changes, first save them as a WIP commit on the current Agent's own branch or back them up safely and record the location. Synchronize remote state only after preservation. If another Agent has updated the project, fetch and compare; never assume a Cloud Work workspace refreshes automatically.
+- Codex Cloud/Cloud Work task workspaces are isolated. GitHub is the shared persistence boundary across Agents; commits pushed by another Agent do not automatically appear in an already-running task. Each task must fetch/pull its target branch at startup and merge/rebase updates into its own branch when needed; at handoff, commit, push and open a PR.
+- All Agent changes enter the project's authoritative branch through Pull Requests. Before merging, inspect file-level diffs, conflicts, the latest target SHA and CI. Never force-push, rewrite another Agent's history or overwrite their commits. Resolve conflicts item by item on your own branch while preserving valid changes from both sides. If intent is unclear, pause and report instead of blindly merging.
+- The shared Codex Cloud environment may serve multiple projects; do not create a PIC-only or other single-project environment. Manage project dependencies through project lockfiles, scripts and CI. Do not change shared global environment configuration without user approval.
+- After a PR is merged, update PROGRESS.md again with the final merge SHA and CI. Creating a branch, commit or PR does not mean the work has been merged.
+
 - Use chat for requirements, decisions and task instructions; GitHub stores source, frozen specifications, progress, validation evidence and reproducible build configurations. Prefer existing GitHub Actions/toolchains; do not arbitrarily set up a separate local environment.
 - Limit each change to the target project and necessary CI; use clear commit messages. Use separate branches for substantial or risky changes. Do not claim merging or release without verification; avoid unrelated repository changes.
 - At each completed phase, pause or blocker, update the sole progress document (PROGRESS.md or equivalent) on the authoritative development branch: date, goal, stage, actual changes, key commits/PRs, tests and CI runs, known limitations, next steps and open issues. Report actual SHAs/links after committing; the document need not include its own commit SHA.
@@ -140,7 +176,7 @@ Game-Projects is a proposed name, not evidence that the repository exists. Actua
 
 ## 7. Agent startup checklist
 
-For each task, locate the category and sole authoritative path, then read project rules, frozen specifications and latest progress. Verify actual results and update progress/indexes afterward. Mark discovery or planning as such; do not claim development completion. Update this canonical document for common rules rather than duplicating it; other root AGENTS retain links and repository-specific rules.
+For each task, first preserve and inspect uncommitted work, fetch remote refs, locate the category and sole authoritative path, and read project rules, frozen specifications, latest progress and open PRs. Work on your own Agent branch and merge through a PR. Verify actual results and update progress/indexes afterward. Mark discovery or planning as such; do not claim development completion. Update this canonical document for common rules rather than duplicating it; other root AGENTS retain links and repository-specific rules.
 
 ## 8. Bilingual documentation standard (mandatory)
 

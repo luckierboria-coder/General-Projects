@@ -14,7 +14,7 @@
 
 | 项目目录 | 项目简介 | 优先阅读 |
 | --- | --- | --- |
-| [Personal-Infinite-Chat/](https://github.com/luckierboria-coder/General-Projects/tree/feature/pic-m0-foundation/Personal-Infinite-Chat/) | 本地优先持久化聊天与记忆；M0.0 Windows CI 已通过 | [AGENTS.md](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-m0-foundation/Personal-Infinite-Chat/AGENTS.md) |
+| [Personal-Infinite-Chat/](https://github.com/luckierboria-coder/General-Projects/tree/feature/pic-chat-engine/Personal-Infinite-Chat/) | 本地优先聊天客户端；M0.2b/M0.2c、M1–M3 已实现并通过对应 Windows CI；Local Agent 基础实现位于 PR #1，尚待集成 | [AGENTS.md](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/AGENTS.md) · [PROGRESS.md](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/PROGRESS.md) |
 | [`ChatGPT-Share-Archiver/`](ChatGPT-Share-Archiver/) | 公开 ChatGPT 与 Codex 分享页的 HTML/JSON 离线归档工具（兼容旧 XML） | [`ChatGPT-Share-Archiver/AGENTS.md`](ChatGPT-Share-Archiver/AGENTS.md) |
 | [`m3u8-finder/`](m3u8-finder/) | 经授权的 HLS 资源发现及下载 GUI | [`m3u8-finder/AGENTS.md`](m3u8-finder/AGENTS.md) |
 | [`Starfield-Transmog-Framework/`](Starfield-Transmog-Framework/) | **游戏类，暂留原路径，待迁移** | [`Starfield-Transmog-Framework/AGENTS.md`](Starfield-Transmog-Framework/AGENTS.md) |
@@ -30,6 +30,14 @@
 - [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand)：只存在于上述开发分支，不在 main；归入游戏类，迁移前继续在原分支，不新建重复项目。
 
 项目用户文档在各自的 `README.md`。如仓库后续添加项目，更新上述表格及根目录 `README.md`。
+
+## 跨 Agent / Cloud Work 同步（强制）
+
+- GitHub 是项目成果的唯一共享持久化边界；影响项目状态的聊天决策、代码、测试、文档、CI 证据和阻塞必须提交到对应项目，不得只留在聊天或临时 Cloud Work 工作区。
+- 每个 Agent 使用独立分支并通过 PR 合并；禁止直接修改 main、项目交付分支或其他 Agent 的分支。开始先检查 `git status`、未提交 diff、分支和开放 PR，再 fetch 远端。
+- Cloud Work 任务工作区不会因其他 Agent 推送而自动更新。先保护当前未提交修改，再 fetch/pull；严禁用 reset --hard、clean -fd 或覆盖 checkout 丢弃现有工作。
+- 每个里程碑及每次暂停/交接都提交并 push，更新项目双语 PROGRESS.md，记录 SHA、PR、CI、真实状态和下一步。无法推送时明确报告未同步内容。
+- 通用 Codex Cloud 环境由多个项目复用，不擅自创建 PIC 专用环境或修改共享全局配置。详见 PROJECT-MANAGEMENT.md 第 4 节。
 
 ## Agent 入门顺序
 
@@ -76,7 +84,7 @@ This repository is a collection of independent general software projects, not a 
 
 | Directory | Purpose | Read first |
 | --- | --- | --- |
-| [Personal-Infinite-Chat/](Personal-Infinite-Chat/) | Local-first persistent chat and memory; M0 planning | [AGENTS.md](Personal-Infinite-Chat/AGENTS.md) |
+| [Personal-Infinite-Chat/](https://github.com/luckierboria-coder/General-Projects/tree/feature/pic-chat-engine/Personal-Infinite-Chat/) | Local-first chat client; M0.2b/M0.2c and M1–M3 implemented with Windows CI passing; Local Agent foundation is in PR #1 and awaits integration | [AGENTS.md](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/AGENTS.md) · [PROGRESS.md](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/PROGRESS.md) |
 | [ChatGPT-Share-Archiver/](ChatGPT-Share-Archiver/) | Offline HTML/JSON archiving of public ChatGPT/Codex shares, with legacy XML support | [AGENTS.md](ChatGPT-Share-Archiver/AGENTS.md) |
 | [m3u8-finder/](m3u8-finder/) | Authorized HLS discovery and download GUI | [AGENTS.md](m3u8-finder/AGENTS.md) |
 | [Starfield-Transmog-Framework/](Starfield-Transmog-Framework/) | Game category, retained at current path pending migration | [AGENTS.md](Starfield-Transmog-Framework/AGENTS.md) |
@@ -91,6 +99,14 @@ This repository is a collection of independent general software projects, not a 
 - [Fleet Carrier Command](https://github.com/luckierboria-coder/General-Projects/tree/feature/starfield-fleet-carrier-command-m0/FleetCarrierCommand) exists only on that development branch, not main. It belongs to the game category; continue there before migration and do not recreate it.
 
 User documentation is in each project's README.md. Update the table and root README when adding projects.
+
+## Cross-Agent / Cloud Work synchronization (mandatory)
+
+- GitHub is the shared persistence boundary for project outcomes. Decisions, code, tests, docs, CI evidence and blockers that change project state must be committed to the relevant project, never left only in chat or a temporary Cloud Work workspace.
+- Each Agent uses an isolated branch and merges through a PR. Never edit main, the project's delivery branch or another Agent's branch directly. Before work inspect `git status`, uncommitted diffs, branch and open PRs, then fetch remote refs.
+- A Cloud Work task workspace does not automatically update when another Agent pushes. Preserve uncommitted changes before fetch/pull; never discard work with reset --hard, clean -fd or an overwriting checkout.
+- Commit and push each milestone and every pause/handoff; update bilingual PROGRESS.md with SHAs, PRs, CI, actual status and next steps. Explicitly report unsynchronized work if pushing is unavailable.
+- The shared Codex Cloud environment is reused across projects. Do not create a PIC-only environment or modify shared global configuration without approval. See Section 4 of PROJECT-MANAGEMENT.md.
 
 ## Agent onboarding sequence
 
