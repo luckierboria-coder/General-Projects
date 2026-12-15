@@ -1,4 +1,4 @@
-import Ajv from "ajv";
+import { Ajv } from "ajv";
 import type { McpCallResult, McpToolDescriptor, ProviderAdapter, ProviderInputItem, ProviderToolDefinition } from "@pic2/core";
 import type { McpHost } from "@pic2/mcp-host";
 import type { ApprovalHandler, PermissionPolicy } from "@pic2/permissions";

@@ -8,7 +8,7 @@ server.registerTool(
   "echo",
   {
     description: "Return the supplied text unchanged for PIC2 integration tests.",
-    inputSchema: z.object({ text: z.string() }),
+    inputSchema: { text: z.string() },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
   },
   async ({ text }) => ({

@@ -50,9 +50,14 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
 
 function normalizeTool(serverId: string, tool: {
   name: string;
-  description?: string;
+  description?: string | undefined;
   inputSchema: unknown;
-  annotations?: Record<string, unknown>;
+  annotations?: {
+    readOnlyHint?: boolean;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+    openWorldHint?: boolean;
+  } | undefined;
 }): McpToolDescriptor {
   return {
     serverId,
@@ -117,16 +122,16 @@ export class McpHost extends EventEmitter {
 
     const transport = new StdioClientTransport({
       command: managed.definition.command,
-      args: managed.definition.args,
-      cwd: managed.definition.cwd,
-      env: managed.definition.env,
+      args: managed.definition.args ?? [],
+      cwd: managed.definition.cwd ?? process.cwd(),
+      env: managed.definition.env ?? {},
       stderr: "pipe"
     });
     managed.client = client;
     managed.transport = transport;
 
     const stderr = transport.stderr as Stream | null;
-    stderr?.on("data", chunk => {
+    stderr?.on("data", (chunk: Buffer | string) => {
       const message = String(chunk).trim();
       if (message) this.emit("serverLog", { serverId, level: "stderr", message });
     });

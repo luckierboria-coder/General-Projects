@@ -82,3 +82,22 @@
 - Added Windows GitHub Actions. The first run generates and commits package-lock.json before installation, type checking, tests and Electron build.
 
 **Note:** This code has not passed CI yet; M1 is not accepted. Live SIWC OAuth, live Plus model calls, the Windows AppContainer Broker and local file/command tools remain unimplemented.
+
+
+## 2026-12-15 — M1 首轮 CI 失败与修复
+
+- Windows CI Run 49487157219：Node 24.23.0 / npm 11.21.3。
+- 已通过：lockfile 生成、GitHub Actions 自动提交 package-lock.json、npm ci。
+- 失败阶段：TypeScript build/type check；测试和 Electron build 因前置步骤失败而跳过。
+- 根因：Node 类型未纳入项目 tsconfig；NodeNext 下 Ajv v8 应使用命名导出；MCP SDK v2 的 registerTool 接收 Zod raw shape；严格可选属性检查与部分可选参数定义不匹配。
+- 修复：纳入 @types/node、使用 Ajv 命名导出、按 MCP SDK v2 传入 raw shape、调整可选属性策略；新增 npm allowScripts 精确版本白名单并启用 strict-allow-scripts，避免 native/esbuild 安装脚本被静默跳过。
+- 下一步：重新运行完整 Windows CI。未通过前 M1 仍未验收。
+
+## 2026-12-15 — M1 first CI failure and remediation
+
+- Windows CI Run 49487157219: Node 24.23.0 / npm 11.21.3.
+- Passed: lockfile generation, GitHub Actions lockfile commit and npm ci.
+- Failed stage: TypeScript build/type check; tests and Electron build were skipped because the prerequisite failed.
+- Root causes: Node types were not included in project tsconfig; Ajv v8 requires a named import under this NodeNext setup; MCP SDK v2 registerTool expects a Zod raw shape; strict optional-property checking conflicted with optional parameter declarations.
+- Remediation: include @types/node, use the Ajv named export, pass the MCP SDK v2 raw shape, adjust optional-property policy, add exact-version npm allowScripts approvals and enable strict-allow-scripts so native/esbuild install scripts are not silently skipped.
+- Next: rerun full Windows CI. M1 remains unaccepted until it passes.
