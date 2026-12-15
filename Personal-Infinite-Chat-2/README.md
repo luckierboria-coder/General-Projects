@@ -50,7 +50,7 @@ PIC2 is the independent next-generation implementation of PIC1: a local-first, p
 ### Current status
 
 - **M0 technical audit and architecture: complete (documentary audit; not live-account end-to-end validation).**
-- **M1 foundation: first end-to-end CI passed; security hardening and additional tests are in progress, not finally accepted.**
+- **M1 foundation: accepted.** Windows CI Run 49490363431 passed type checking, 9 tests and Electron bundle build. Live SIWC authorization and the production Process Broker remain pending.
 - A supported ChatGPT Plus tool-calling route has been identified: use official SIWC OAuth authorization, call the official Responses API directly, and provide function tools through input additional_tools items as required by the SIWC preview. PIC1's pinned DevKit does not expose this interface.
 - PIC2's MCP Host/Client will discover and call local MCP tools, then map their schemas to structured model function tools. Plain-text JSON code blocks are not Tool Calling.
 - AppContainer + Job Objects is the selected Windows process-isolation direction. The native broker has not been tested; do not claim sandboxing is implemented.
@@ -78,7 +78,9 @@ PIC2 is the independent next-generation implementation of PIC1: a local-first, p
 
 All development, builds, tests and CI run on GitHub branches in this repository. PIC2 owns its package-lock, workflow and installer; it does not reuse PIC1 runtime or database.
 
-M1 acceptance: a mock Provider emits a real structured function_call event, the Agent Runtime calls a test MCP Server through the MCP TypeScript SDK, receives the tool result and continues to a final answer. M1 is not accepted until GitHub Actions proves this chain.
+M1 foundation acceptance: passed in Windows CI Run 49490363431. A Mock Provider emitted a structured function_call; Agent Runtime validated arguments, called a real test MCP Server through the MCP TypeScript SDK, received function_call_output and completed the turn. Six test files / nine tests passed, desktop TypeScript checking and Electron bundle layout checks passed. See [M1 acceptance evidence](docs/M1-ACCEPTANCE.md).
+
+This acceptance is limited to the foundation. Live SIWC OAuth/model calls, the production AppContainer Process Broker, local tools, context compaction, long-term memory, multi-account UI and Windows installer are not complete.
 
 ### License
 

@@ -169,3 +169,52 @@
 - Fix: MockProvider.capabilitiesFor now accepts modelId, matching the ProviderAdapter contract.
 - Added MCP Server environment hardening: M1 rejects tokens, API keys, passwords, cookies and credentials passed through ordinary env variables; secure credential references will be added with the OS vault.
 - The next CI run will verify Provider model discovery, secret-env rejection, permission policy, Agent/MCP integration and Electron desktop type checking.
+
+
+## 2026-12-15 — M1 基础架构验收通过
+
+**CI：Run 49490363431，结果 success；验证提交 e9c9ca901a4494fe6b4df178253f57fd8529a5d8。**
+
+- 环境：GitHub Actions Windows Latest；Node 24.23.0；npm 11.21.3。
+- 依赖安装：npm ci 成功，164 packages。
+- 类型检查：`tsc -b --pretty false` 与 Electron 桌面 `tsc -p apps/desktop/tsconfig.json --noEmit` 均通过。
+- 自动化测试：6 个测试文件、9 项测试全部通过。
+  - MCP STDIO 真实子进程端到端：tools/list → 结构化 function_call → Ajv2020 Schema 验证 → 权限判断 → MCP tools/call → function_call_output → Provider 最终回复。
+  - MCP 默认禁止直接进程启动；拒绝普通环境变量注入 API Key/Token。
+  - 不信任 untrusted Server 自报的 readOnlyHint；trusted Server 的只读工具才可自动放行。
+  - SQLite FTS5、profile 数据隔离、Provider 模型能力列表、SIWC additional_tools 请求结构均通过。
+- Electron：main/preload/renderer 构建成功；bundle 路径检查通过（main/index.js、preload/index.mjs、renderer/index.html）。
+- Artifact：ID 16855142819；100,558 bytes。该产物是 Electron 构建输出，不是 Windows 安装包。
+- 结论：**M1 基础架构验收通过**。M1 的 Agent/MCP 链路由 Mock Provider 和 CI 测试 MCP Server 验证；尚未进行真实 ChatGPT Plus 登录与 live model call。
+
+### 当前明确未完成项
+
+1. SIWC OAuth/凭证库尚未接入桌面 UI；SIWC Provider 的 additional_tools 请求适配已实现，真实 Plus 账号调用仍待用户端授权验证。
+2. 生产环境 MCP STDIO 进程启动默认禁用；M1 测试专用开关只用于 CI。必须等 M2 Windows AppContainer Process Broker 验收后才能开放真实 MCP Server。
+3. 本机文件系统、命令执行、PowerShell、Git 等工具尚未实现，属于 M2。
+4. 无限历史上下文压缩与恢复属于 M3；跨聊天长期记忆属于 M4。
+5. 多账号授权、并发聊天完整 UI 属于 M5；安装升级和完整安全验收属于 M6。
+
+## 2026-12-15 — M1 foundation accepted
+
+**CI: Run 49490363431, conclusion success; verified commit e9c9ca901a4494fe6b4df178253f57fd8529a5d8.**
+
+- Environment: GitHub Actions Windows Latest; Node 24.23.0; npm 11.21.3.
+- Dependency installation: npm ci passed, 164 packages.
+- Type checking: both `tsc -b --pretty false` and Electron desktop `tsc -p apps/desktop/tsconfig.json --noEmit` passed.
+- Automated tests: all 9 tests across 6 test files passed.
+  - Real MCP STDIO child-process integration: tools/list → structured function_call → Ajv2020 schema validation → permission decision → MCP tools/call → function_call_output → final Provider response.
+  - MCP direct process launch denied by default; ordinary environment injection of API keys/tokens rejected.
+  - readOnlyHint from an untrusted Server is not trusted; only read-only tools on explicitly trusted Servers may be auto-allowed.
+  - SQLite FTS5, profile isolation, Provider model capability listing and SIWC additional_tools payload tests passed.
+- Electron: main/preload/renderer builds succeeded; bundle layout verified (main/index.js, preload/index.mjs, renderer/index.html).
+- Artifact: ID 16855142819; 100,558 bytes. This is Electron build output, not a Windows installer.
+- Conclusion: **M1 foundation accepted**. The Agent/MCP chain was validated with a Mock Provider and CI test MCP Server; no live ChatGPT Plus login or model call has been performed.
+
+### Explicit remaining work
+
+1. SIWC OAuth and credential vault are not yet connected to the desktop UI. The SIWC Provider's additional_tools request adapter is implemented; real Plus-account invocation still requires user-side authorization testing.
+2. Production MCP STDIO process launch is disabled by default. The M1 test-only override is used only by CI. Real MCP Server launch must wait until the M2 Windows AppContainer Process Broker passes acceptance.
+3. Local filesystem, command execution, PowerShell and Git tools are not implemented yet; these belong to M2.
+4. Infinite history compaction/recovery belongs to M3; cross-chat long-term memory belongs to M4.
+5. Multi-account authorization and complete concurrent-chat UI belong to M5; installer, upgrade and full security acceptance belong to M6.

@@ -122,7 +122,7 @@ Native Process Broker:
 - MCP Servers default to trustLevel=untrusted. Server-supplied annotations such as readOnlyHint are not proof of trust. Only after explicit user review and trust approval may read-only tools from a trusted Server be eligible for automatic approval.
 - MCP Servers are executable third-party programs. Before registration, display and review command, args, cwd, environment and source.
 - Prefer STDIO; reserve stdout for MCP protocol and capture stderr separately.
-- Use an environment allowlist; never inherit SIWC tokens, API keys, plaintext DPAPI data or unnecessary system variables.
+- M1 rejects token-, API-key-, password-, cookie- and credential-like values in ordinary MCP Server env. Once implemented, use an environment allowlist and OS-vault credential references; never inherit SIWC tokens, API keys, plaintext DPAPI data or unnecessary system variables.
 - Treat tool schemas and outputs as untrusted. Validate arguments before calls, truncate model-facing output and retain complete local audit records.
 - Give each server independent timeout, cancellation, restart policy and permission domain. A crash must not take down other chats or servers.
 

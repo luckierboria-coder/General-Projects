@@ -19,7 +19,7 @@
 | Stage | Goal | Acceptance | Status |
 |---|---|---|---|
 | M0 | Audit PIC1, SIWC, MCP SDK and Windows security; freeze architecture | Audit, Provider feasibility, security and architecture documents | **Complete** |
-| M1 | Desktop foundation, SQLite, Provider Adapter, MCP Host, Agent Runtime and permission skeleton | Mock Provider uses a structured function_call to call a test MCP Server, receives its result and completes the turn | **In progress** |
+| M1 | Desktop foundation, SQLite, Provider Adapter, MCP Host, Agent Runtime and permission skeleton | Mock Provider uses a structured function_call to call a test MCP Server, receives its result and completes the turn | **Complete — CI 49490363431** |
 | M2 | Real local Agent: filesystem, command execution, Git, PowerShell, process management and Windows isolation | Model analyzes a real workspace without manual copying; AppContainer/Job Object security tests pass | Planned |
 | M3 | Infinite-chat context and history engine | One chat crosses multiple compaction points, still retrieves early information and preserves searchable originals | Planned |
 | M4 | Independent long-term memory | Create, retrieve, edit, delete and trace memories across chats | Planned |

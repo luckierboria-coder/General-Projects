@@ -98,6 +98,21 @@ M1 正在建立 Node.js 24 / npm 11 的独立工程。完成 package.json 与 CI
 - Never commit tokens, cookies, real chat content, personal files, test accounts, real local paths or private user logs.
 - Pin dependencies and review licenses, security advisories and transitive dependencies before release.
 
-## Current command convention
+## Verified project commands
 
-M1 is creating an independent Node.js 24 / npm 11 project. Once package.json and CI exist, update this file with verified setup, typecheck, test, build and packaging commands. Do not claim a command works before it exists.
+The latest verified Windows CI run is 49490363431. These commands passed on Node 24.23.0 / npm 11.21.3:
+
+- `npm ci` — install the committed lockfile.
+- `npm run typecheck` — build package references and type-check the Electron desktop app.
+- `npm test` — build packages and run Vitest unit/integration tests.
+- `npm run build` — build packages and Electron main/preload/renderer bundles.
+- `npm run dev` — start the Electron development shell (not yet runtime-acceptance tested).
+
+### M1 security boundary
+
+- MCP Servers default to untrusted. Never auto-allow a tool based only on Server-supplied annotations.
+- Direct MCP process spawning is disabled by default. The unsafe override is CI-test-only; production code must not set it.
+- Do not pass tokens, API keys, passwords, cookies or credentials in ordinary MCP Server env variables. Use OS-vault credential references once implemented.
+- M2 must implement and test the Windows AppContainer Process Broker before enabling production MCP Server processes.
+- The latest M1 foundation passed CI, but live SIWC OAuth, local tools, context/memory engines and multi-account UI remain unimplemented.
+
