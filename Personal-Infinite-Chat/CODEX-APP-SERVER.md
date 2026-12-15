@@ -1,6 +1,6 @@
 # Codex App Server 本机 Agent 进阶集成 — 简体中文
 
-状态：M0.1 实施中（等待 Windows CI）；尚未接入 PIC 正式聊天流程。
+状态：M0.1 实施中；[PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) draft，head `8744e0a36b5d023f1d9add9ae3b43fefac360245`，堆叠在 [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) 之上。尚未接入 PIC 正式聊天流程。
 
 ## 1. 目标与结论
 
@@ -212,7 +212,7 @@ C. 让 Codex App Server 自己单独 OAuth 登录。此方案可能可运行，�
 
 # Codex App Server local Agent integration — English
 
-Status: M0.1 in progress (Windows CI pending); not yet connected to PIC's production chat flow.
+Status: M0.1 in progress; draft [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8), head `8744e0a36b5d023f1d9add9ae3b43fefac360245`, stacked on [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7). Not connected to PIC's production chat flow.
 
 ## 1. Goal and architecture
 
