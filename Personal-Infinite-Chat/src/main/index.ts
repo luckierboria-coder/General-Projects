@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -7,6 +7,7 @@ import { homedir, tmpdir } from "node:os";
 import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
 import { createProviderAccount, LATEST_SCHEMA_VERSION, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 import { makeCredentialEncryption } from "./credential-encryption.js";
+import { SignInBrowser } from "./sign-in-browser.js";
 import { AccountService, failure } from "./account-service.js";
 import { prepareDeviceDirectory } from "./device-storage.js";
 import { applyDeviceRecovery, saveDeviceBackup, stageDeviceRecovery } from "./device-recovery.js";
@@ -144,15 +145,16 @@ else {
     database = openDatabase(join(userData, "pic.sqlite"));
     getOrCreateDefaultProfile(database);
     const encryption = makeCredentialEncryption(safeStorage);
+    const signInBrowser = new SignInBrowser(url => shell.openExternal(url),url => clipboard.writeText(url),state => {
+      if (window && !window.isDestroyed() && trusted(window.webContents.getURL()))
+        window.webContents.send("pic:sign-in-browser",state);
+    });
+    app.on("before-quit",()=>signInBrowser.cancel());
     accounts = new AccountService(createChatGPT({
       appName: "Personal Infinite Chat", appId: "personal-infinite-chat",
       redirectPort: 0, storageDir: join(userData, "siwc"),
       credentialEncryption: encryption, sendHostId: true,
-      openBrowser: async url => {
-        const target = new URL(url);
-        if (target.origin !== "https://auth.openai.com" || target.username || target.password) throw new Error("Invalid authorization destination");
-        await shell.openExternal(target.href);
-      }
+      openBrowser: url => signInBrowser.open(url)
     }));
     conversations = new ConversationService(database,"local-default");
     conversations.recoverInterrupted();
@@ -199,8 +201,12 @@ else {
       return { ready: true, appVersion: app.getVersion(), schemaVersion: getSchemaVersion(database!) };
     });
     register("pic:accounts", async () => syncPlanAccounts(await accounts!.accounts()));
-    register("pic:sign-in", async (_e, mode, id) => syncPlanAccounts(await accounts!.signIn(mode, id)));
-    register("pic:cancel-sign-in", () => accounts!.cancelSignIn());
+    register("pic:sign-in", (_e, mode, id) => signInBrowser.run(async () => syncPlanAccounts(await accounts!.signIn(mode,id))));
+    register("pic:cancel-sign-in", () => {
+      signInBrowser.cancel();
+      return accounts!.cancelSignIn();
+    });
+    registerData("pic:copy-sign-in-link", () => signInBrowser.copy());
     register("pic:select-account", async (_e, id) => syncPlanAccounts(await accounts!.select(id)));
     register("pic:disconnect", async () => syncPlanAccounts(await accounts!.disconnect()));
     register("pic:models", () => accounts!.models());

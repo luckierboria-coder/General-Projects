@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ChatGPTClient } from "@siwc/local";
+import { SignInBrowser } from "../src/main/sign-in-browser.ts";
 import { AccountService, failure } from "../src/main/account-service.ts";
 import { makeCredentialEncryption } from "../src/main/credential-encryption.ts";
 import { TEST_PROMPT } from "../src/shared/api.ts";
@@ -71,4 +72,46 @@ test("credential adapter fails closed outside Windows or without OS encryption",
 test("raw provider errors are not serialized",()=>{
   assert.deepEqual(failure({code:"network_error",message:"private secret",token:"secret"}),{ok:false,code:"network_error"});
   assert.deepEqual(failure(new Error("secret")),{ok:false,code:"operation_failed"});
+});
+
+test("browser launch failure keeps the official authorization available until the sign-in ends", async () => {
+  const events: string[] = [];
+  const copied: string[] = [];
+  const authorization = "https://auth.openai.com/oauth/authorize?state=synthetic";
+  const browser = new SignInBrowser(async () => { throw new Error("Default browser unavailable"); },
+    url => copied.push(url),state => events.push(state));
+  assert.throws(() => browser.copy(),{code:"sign_in_link_unavailable"});
+  await browser.run(async () => {
+    assert.throws(() => browser.copy(),{code:"sign_in_link_unavailable"});
+    await browser.open(authorization);
+    browser.copy();
+  });
+  assert.deepEqual(events,["preparing","opening","browser_unavailable","idle"]);
+  assert.deepEqual(copied,[authorization]);
+  assert.throws(() => browser.copy(),{code:"sign_in_link_unavailable"});
+});
+
+test("sign-in cancels the manual link and never hands off a foreign origin", async () => {
+  const opened: string[] = [];
+  const browser = new SignInBrowser(async url => {opened.push(url);},()=>assert.fail("Unexpected copy"),()=>{});
+  await browser.run(async () => {
+    await assert.rejects(browser.run(async () => {}),{code:"connection_busy"});
+    await assert.rejects(browser.open("https://auth.openai.com.example.org/synthetic"),{code:"discovery_failed"});
+    await assert.rejects(browser.open("https://synthetic@auth.openai.com/synthetic"),{code:"discovery_failed"});
+    await browser.open("https://auth.openai.com/synthetic");
+    browser.cancel();
+    assert.throws(() => browser.copy(),{code:"sign_in_link_unavailable"});
+    await assert.rejects(browser.open("https://auth.openai.com/synthetic"),{code:"cancelled"});
+  });
+  assert.deepEqual(opened,["https://auth.openai.com/synthetic"]);
+});
+
+test("sign-in reports preparation errors without creating a manual authorization link", async () => {
+  const events: string[] = [];
+  const browser = new SignInBrowser(async()=>assert.fail("Unexpected launch"),()=>assert.fail("Unexpected copy"),
+    state=>events.push(state));
+  await assert.rejects(browser.run(async()=>{throw {code:"discovery_failed"};}),{code:"discovery_failed"});
+  assert.deepEqual(events,["preparing","idle"]);
+  assert.deepEqual(failure({code:"discovery_failed",message:"raw provider details"}),{ok:false,code:"discovery_failed"});
+  assert.throws(()=>browser.copy(),{code:"sign_in_link_unavailable"});
 });

@@ -1,9 +1,15 @@
 import LocalAgentSettings from "./LocalAgentSettings.js";
 import { MemoryPanel } from "./MemoryPanel.js";
 import { useEffect, useRef, useState } from "react";
-import { TEST_PROMPT, type LocalChatAction, type LocalWorkspace, type ContextUsage, type AccountState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
+import { TEST_PROMPT, type SignInBrowserState, type LocalChatAction, type LocalWorkspace, type ContextUsage, type AccountState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
 
 const errors: Record<string,string> = {
+  discovery_failed: "无法验证 OpenAI 登录配置。请检查 auth.openai.com 是否可以访问，然后再试。 / Could not verify OpenAI sign-in configuration. Check that auth.openai.com is reachable and retry.",
+  network_error: "无法连接 OpenAI。请检查此电脑的网络连接。 / Could not reach OpenAI. Check the network connection on this PC.",
+  callback_port_unavailable: "此电脑无法打开登录回调端口，请重试。 / Could not open the local sign-in callback port. Try again.",
+  callback_failed: "未收到有效的登录回调，请重新授权。 / The local sign-in callback failed. Start authorization again.",
+  browser_unavailable: "Windows 无法打开默认浏览器。 / Windows could not open the default browser.",
+  sign_in_link_unavailable: "授权链接已失效，请重新发起登录。 / The sign-in link has expired. Start sign-in again.",
   storage_encryption_unavailable: "Windows 安全存储不可用 / Windows secure storage unavailable.",
   sharing_not_enabled: "尚未授权订阅用量 / Plan usage not authorized.",
   subscription_sharing_usage_limit_exceeded: "已达到使用限额，请管理用量 / Usage limit reached. Manage usage.",
@@ -21,6 +27,8 @@ export default function App(): React.JSX.Element {
   const [notice, setNotice] = useState("");
   const [output, setOutput] = useState("");
   const [consent, setConsent] = useState(false);
+  const [browserState,setBrowserState] = useState<SignInBrowserState>("idle");
+  const [linkCopied,setLinkCopied] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [view,setView] = useState<"chat"|"settings">("chat");
@@ -81,6 +89,22 @@ export default function App(): React.JSX.Element {
   function change(name: string, action: () => Promise<Result<AccountState>>) {
     setModels([]); setModel(""); setOutput(""); setCompleted(false);
     void execute(name, action, updateState);
+  }
+  function startSignIn(mode: "new" | "selected", id?: string) {
+    if (!consent) {
+      setNotice("请先勾选「我已阅读并同意上述说明」。 / Read the notice and tick the checkbox to continue.");
+      return;
+    }
+    setLinkCopied(false);
+    change("sign-in",()=>window.pic.signIn(mode,id));
+  }
+  async function copySignInLink() {
+    setLinkCopied(false);
+    try {
+      const result = await window.pic.copySignInLink();
+      if (result.ok) setLinkCopied(true);
+      else showError(result.code);
+    } catch { showError("sign_in_link_unavailable"); }
   }
   async function changeFolder(next: ConversationSummary["status"]) {
     setChatBusy(true);
@@ -270,6 +294,7 @@ export default function App(): React.JSX.Element {
   }
 
   useEffect(() => {
+    const offBrowser = window.pic.onSignInBrowserState(setBrowserState);
     const off = window.pic.onDelta(delta => setOutput(old => old + delta));
     const offChat = window.pic.onChatUpdate(update => {
       const usage = update.context;
@@ -284,7 +309,7 @@ export default function App(): React.JSX.Element {
     // No automatic model calls, sign-in, or background inference.
     void refreshWorkspace();
     void window.pic.getConcurrency().then(result=>{if(result.ok)setConcurrency(result.value);}).catch(()=>{});
-    return () => { off(); offChat(); };
+    return () => { offBrowser(); off(); offChat(); };
   }, []);
   useEffect(()=>{
     if (!sourceMessage || !activeConversation?.messages.some(message=>message.id===sourceMessage)) return;
@@ -331,21 +356,30 @@ export default function App(): React.JSX.Element {
         <h2>Use your ChatGPT plan / 使用 ChatGPT 订阅</h2>
         <p>仅用于本应用中的授权请求。订阅资格和使用限额仍适用；不共享账号、不自动换号、不自动付费。<br/>Eligible in-app requests use your plan or credits. Existing limits apply. No account sharing, automatic account rotation or paid fallback.</p>
         <details><summary>隐私说明 / Privacy notice</summary><p>PIC 在本设备保存连接档案；OAuth 凭证由 Windows DPAPI 加密。账号基础信息由官方授权流程提供，测试请求仅发送下方固定文本给 OpenAI。不读取网页聊天历史，不上传本地数据库，不运行后台推理。断开可撤销当前连接；在 ChatGPT 设置中管理授权和用量。</p><p>Connection profiles stay on this device; OAuth credentials are protected by Windows DPAPI. OpenAI authorization provides account metadata. The test sends only the fixed prompt below to OpenAI. No web history access, database uploads or background inference. Disconnect the selected connection or manage authorization and usage in ChatGPT settings.</p></details>
-        <label className="consent"><input type="checkbox" checked={consent} disabled={!!busy} onChange={e=>setConsent(e.target.checked)}/> 我已阅读并同意上述说明 / I have read and agree to this notice.</label>
+        <label className="consent"><input type="checkbox" checked={consent} disabled={!!busy} onChange={e=>{setConsent(e.target.checked);setNotice("");}}/> 我已阅读并同意上述说明 / I have read and agree to this notice.</label>
         <div className="row">
-          <button disabled={!!busy || !consent} onClick={()=>change("sign-in",()=>window.pic.signIn("new"))}>Continue with ChatGPT</button>
+          <button disabled={!!busy} onClick={()=>startSignIn("new")}>Continue with ChatGPT</button>
           {busy==="sign-in" && <button onClick={()=>void window.pic.cancelSignIn()}>取消登录 / Cancel sign-in</button>}
           <button disabled={!!busy} onClick={()=>void execute("load",()=>window.pic.accounts(),updateState)}>刷新 / Refresh</button>
           <button onClick={()=>void window.pic.manageUsage()}>Manage usage / 管理用量</button>
         </div>
+        {notice && <p role="alert" className="error-text">{notice}</p>}
+        {busy==="sign-in" && browserState!=="idle" && <div className="notice">
+          <p role="status">{browserState==="preparing" ? "正在获取 OpenAI 登录配置… / Getting OpenAI sign-in configuration…" :
+            browserState==="browser_unavailable" ? "Windows 无法打开默认浏览器。请复制授权链接，在此电脑的浏览器中打开。 / Windows could not open the default browser. Copy the link and open it in a browser on this PC." :
+            browserState==="opening" ? "正在打开浏览器… / Opening the browser…" : "请在浏览器中完成授权。 / Complete authorization in your browser."}</p>
+          {browserState!=="preparing" && <button onClick={()=>void copySignInLink()}>复制官方授权链接 / Copy official sign-in link</button>}
+          {linkCopied && <p role="status">已复制。请在此电脑的浏览器地址栏中打开。 / Copied. Paste it into the address bar on this PC.</p>}
+        </div>}
+
         <h3>连接档案 / Connections</h3>
         <select disabled={!!busy} value={state?.profileId ?? ""} onChange={e=>change("select",()=>window.pic.selectAccount(e.target.value))}>
           <option value="" disabled>选择账号 / Select connection</option>
           {state?.profiles.filter(p=>!p.pending).map(p=><option key={p.id} value={p.id}>{p.label}{p.identityLabel ? " · " + p.identityLabel : ""} · {p.status}</option>)}
         </select>
         <div className="row">
-          {state?.profiles.filter(p=>p.pending).map(p=><button key={p.id} disabled={!!busy || !consent} onClick={()=>change("sign-in",()=>window.pic.signIn("selected",p.id))}>继续 / Resume {p.label}</button>)}
-          <button disabled={!!busy || !consent || !selected || selected.requiresNewRegistration} onClick={()=>selected && change("sign-in",()=>window.pic.signIn("selected",selected.id))}>重新授权 / Reconnect</button>
+          {state?.profiles.filter(p=>p.pending).map(p=><button key={p.id} disabled={!!busy} onClick={()=>startSignIn("selected",p.id)}>继续 / Resume {p.label}</button>)}
+          <button disabled={!!busy || !selected || selected.requiresNewRegistration} onClick={()=>selected && startSignIn("selected",selected.id)}>重新授权 / Reconnect</button>
           <button disabled={!!busy || !selected || selected.status!=="connected"} onClick={()=>change("disconnect",()=>window.pic.disconnect())}>断开 / Disconnect</button>
         </div>
         {welcome && authorized && <div className="notice" role="dialog"><strong>You're using your ChatGPT plan / 正在使用 ChatGPT 订阅</strong><p>Eligible requests use your ChatGPT plan. Manage usage in ChatGPT settings.</p><button onClick={()=>{if(state?.profileId)localStorage.setItem("pic.welcome."+state.profileId,"1");setWelcome(false);}}>Got it / 知道了</button></div>}
@@ -363,7 +397,7 @@ export default function App(): React.JSX.Element {
         <pre className="response">{output || "No response yet / 尚无响应"}</pre>
         {completed && <p role="status">完整响应已收到 / Complete response received.</p>}
         {busy && <p role="status">Working / 处理中: {busy}</p>}
-        {notice && <p role="alert" className="error-text">{notice}</p>}
+
         <small>连接测试输出不会写入聊天历史。 / Connection diagnostics are kept out of chat history.</small>
       <LocalAgentSettings />
       <section className="settings-panel">
