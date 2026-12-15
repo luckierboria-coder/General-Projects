@@ -1,7 +1,16 @@
-import type { ProviderAdapter, ProviderCapabilities, ProviderEvent, ProviderRequest } from "@pic2/core";
+import type { ProviderAdapter, ProviderCapabilities, ProviderEvent, ProviderModel, ProviderRequest } from "@pic2/core";
 
 export class MockProvider implements ProviderAdapter {
   readonly id = "mock-structured";
+
+  async listModels(): Promise<ProviderModel[]> {
+    return [{
+      id: "mock-model",
+      displayName: "Mock Structured Model",
+      contextWindow: 32_000,
+      capabilities: this.capabilitiesFor("mock-model")
+    }];
+  }
 
   capabilitiesFor(): ProviderCapabilities {
     return {

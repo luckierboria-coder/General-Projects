@@ -131,3 +131,26 @@
 - The Agent + MCP STDIO integration test failed because MCP Server tools/list returned JSON Schema Draft 2020-12 while the default Ajv instance only registers Draft-07.
 - Fix: Agent Runtime now uses Ajv2020 and preserves assistant text from tool-call responses in the next input/persisted result rather than dropping it.
 - Next: rerun Windows CI to validate the real STDIO tool-call chain.
+
+
+## 2026-12-15 — M1 首轮端到端 CI 通过，安全加固继续
+
+- Windows CI Run 49488584308：**成功**。
+- Node 24.23.0 / npm 11.21.3；npm ci 成功；TypeScript package build/type check 成功；Vitest 3 个测试文件、4 项测试全部通过。
+- 核心验收证据：真实 STDIO 子进程启动 MCP Server；MCP tools/list 发现 echo；Mock Provider 产生结构化 function_call；Agent Runtime 通过 MCP tools/call 执行；工具结果作为 function_call_output 返回；Provider 输出最终回复。
+- SQLite：FTS5 搜索与 profile 隔离测试通过；SIWC additional_tools payload 测试通过。
+- Electron main/preload/renderer bundle 构建成功；Artifact ID 16854936112，大小 100,557 bytes。
+- 构建检查发现 preload 输出扩展名为 .mjs，已修正主进程引用并加入 bundle layout 验证。
+- 继续安全加固：MCP 直接进程启动默认禁用（仅 CI 测试开关可用）；Server 默认 untrusted；只读 annotations 不再单独构成自动授权；Schema 校验限制外部 $ref、大小、深度和节点数；增加 Draft-07 与 Draft 2020-12 兼容；Provider 增加 listModels()；SQLite 增加 response_items、summary_sources、memory_versions、memory_sources 表。
+- 因安全加固和新增测试尚未通过下一轮 CI，M1 暂不标记最终验收完成。
+
+## 2026-12-15 — M1 first end-to-end CI passed; security hardening continues
+
+- Windows CI Run 49488584308: **success**.
+- Node 24.23.0 / npm 11.21.3; npm ci passed; TypeScript package build/type check passed; all 4 tests across 3 Vitest files passed.
+- Core acceptance evidence: a real STDIO child process started the MCP Server; tools/list discovered echo; Mock Provider emitted a structured function_call; Agent Runtime executed MCP tools/call; the result returned as function_call_output; the Provider produced a final response.
+- SQLite FTS5 search and profile-isolation tests passed; SIWC additional_tools payload test passed.
+- Electron main/preload/renderer bundles built successfully; artifact ID 16854936112, size 100,557 bytes.
+- Build inspection found the preload output extension is .mjs; the main-process reference has been corrected and a bundle-layout assertion added.
+- Further hardening: direct MCP process launch is disabled by default (CI-test-only switch); Servers default to untrusted; readOnly annotations alone no longer grant automatic permission; schema validation limits external $ref, size, depth and node count; Draft-07 and Draft 2020-12 are supported; Provider listModels() is added; SQLite adds response_items, summary_sources, memory_versions and memory_sources tables.
+- M1 is not marked finally accepted until the security hardening and new tests pass in the next CI run.

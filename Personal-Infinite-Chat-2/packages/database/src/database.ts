@@ -61,6 +61,19 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS idx_messages_profile_conversation_sequence
   ON messages(profile_id, conversation_id, sequence);
 
+CREATE TABLE IF NOT EXISTS response_items (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  conversation_id TEXT NOT NULL,
+  sequence INTEGER NOT NULL,
+  item_type TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(conversation_id, sequence),
+  FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
+  FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS tool_calls (
   id TEXT PRIMARY KEY,
   profile_id TEXT NOT NULL,
@@ -101,6 +114,18 @@ CREATE TABLE IF NOT EXISTS summaries (
   FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS summary_sources (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  summary_id TEXT NOT NULL,
+  message_id TEXT NOT NULL,
+  source_sequence INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
+  FOREIGN KEY(summary_id) REFERENCES summaries(id) ON DELETE CASCADE,
+  FOREIGN KEY(message_id) REFERENCES messages(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS memories (
   id TEXT PRIMARY KEY,
   profile_id TEXT NOT NULL,
@@ -112,6 +137,30 @@ CREATE TABLE IF NOT EXISTS memories (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS memory_versions (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  memory_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  source_ref TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE(memory_id, version),
+  FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
+  FOREIGN KEY(memory_id) REFERENCES memories(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS memory_sources (
+  id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL,
+  memory_id TEXT NOT NULL,
+  source_type TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
+  FOREIGN KEY(memory_id) REFERENCES memories(id) ON DELETE CASCADE
 );
 
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts

@@ -12,7 +12,7 @@ function createWindow(): void {
     minHeight: 600,
     backgroundColor: "#111827",
     webPreferences: {
-      preload: join(currentDir, "../preload/index.js"),
+      preload: join(currentDir, "../preload/index.mjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true

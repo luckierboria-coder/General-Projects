@@ -7,7 +7,7 @@ PIC2 是 PIC1 的下一代独立实现，目标是建立本机优先、长期持
 ### 当前状态
 
 - **M0 技术审计与架构设计：完成（文档审计，不等于真实账号端到端验证）。**
-- **M1 基础架构：开始实施。**
+- **M1 基础架构：端到端首轮 CI 已通过；安全加固和补充测试进行中，尚未最终验收。**
 - ChatGPT Plus 原生工具调用的可行路线已确认：使用官方 SIWC OAuth 授权后，直接调用官方 Responses API，并按 SIWC 预览规范通过 input 中的 additional_tools 项提供函数工具。PIC1 固定版 DevKit 本身不暴露此接口。
 - 本地 MCP 工具将由 PIC2 的 MCP Host/Client 发现和调用，再映射为模型可识别的结构化函数工具。禁止使用普通文本 JSON 代码块模拟 Tool Calling。
 - Windows 进程隔离选定 AppContainer + Job Objects 作为实施方向；尚未完成原生 Broker 实测，不得宣称沙箱已经实现。
@@ -50,7 +50,7 @@ PIC2 is the independent next-generation implementation of PIC1: a local-first, p
 ### Current status
 
 - **M0 technical audit and architecture: complete (documentary audit; not live-account end-to-end validation).**
-- **M1 foundation: implementation started.**
+- **M1 foundation: first end-to-end CI passed; security hardening and additional tests are in progress, not finally accepted.**
 - A supported ChatGPT Plus tool-calling route has been identified: use official SIWC OAuth authorization, call the official Responses API directly, and provide function tools through input additional_tools items as required by the SIWC preview. PIC1's pinned DevKit does not expose this interface.
 - PIC2's MCP Host/Client will discover and call local MCP tools, then map their schemas to structured model function tools. Plain-text JSON code blocks are not Tool Calling.
 - AppContainer + Job Objects is the selected Windows process-isolation direction. The native broker has not been tested; do not claim sandboxing is implemented.

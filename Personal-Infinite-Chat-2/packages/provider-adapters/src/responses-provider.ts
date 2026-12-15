@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import type { ProviderAdapter, ProviderCapabilities, ProviderEvent, ProviderInputItem, ProviderRequest, ProviderToolDefinition } from "@pic2/core";
+import type { ProviderAdapter, ProviderCapabilities, ProviderEvent, ProviderInputItem, ProviderModel, ProviderRequest, ProviderToolDefinition } from "@pic2/core";
 
 export interface TokenSource {
   getAccessToken(): Promise<string>;
@@ -68,6 +68,20 @@ abstract class ResponsesProviderBase implements ProviderAdapter {
   protected abstract createClient(): Promise<OpenAI>;
 
   constructor(private readonly resolveModel: ModelCapabilityResolver) {}
+
+  async listModels(): Promise<ProviderModel[]> {
+    const client = await this.createClient();
+    const page = await client.models.list();
+    return page.data.map(model => {
+      const capabilities = this.capabilitiesFor(model.id);
+      return {
+        id: model.id,
+        displayName: model.id,
+        ...(capabilities.contextWindow !== undefined ? { contextWindow: capabilities.contextWindow } : {}),
+        capabilities
+      };
+    });
+  }
 
   capabilitiesFor(modelId: string): ProviderCapabilities {
     const model = this.resolveModel(modelId);
