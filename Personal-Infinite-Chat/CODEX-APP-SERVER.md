@@ -1,6 +1,6 @@
 # Codex App Server 本机 Agent 进阶集成 — 简体中文
 
-状态：M0.1 实施中；[PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) draft，head `8744e0a36b5d023f1d9add9ae3b43fefac360245`，堆叠在 [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) 之上。尚未接入 PIC 正式聊天流程。
+状态：M0.1 代码与 CI 验收完成；[PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) 仍为 draft，当前 head `05dff2c76a9f9daf888300218729a8b587c6b4bb`，堆叠在 [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) 之上。尚未接入 PIC 正式聊天流程，真实 SIWC 推理与本机 Agent 任务尚未验收。
 
 ## 1. 目标与结论
 
@@ -118,7 +118,7 @@ Windows CI 新增：
 3. 解压并定位可执行文件。
 4. 执行 `npm run codex:probe`。
 
-Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) 已完整通过：47 项离线测试、真实二进制 digest 和 JSON-RPC initialize、Electron 构建、打包冒烟、NSIS 安装包及安装/重装/卸载。此结果只证明进程/协议集成和既有桌面构建通过，不证明真实 OAuth、模型推理或本机工具任务已通过。
+最新 Windows CI [49486844490](https://github.com/luckierboria-coder/General-Projects/actions/runs/49486844490) 已完整通过：类型检查、离线测试、真实二进制 digest 和 JSON-RPC initialize、Electron 构建、打包冒烟、NSIS 安装包及安装/重装/卸载。此结果只证明进程/协议集成和既有桌面构建通过，不证明真实 OAuth、模型推理或本机工具任务已通过。
 
 ## 5. 关键阻塞：PIC 当前 SIWC DevKit 没有公开 Access Token Provider
 
@@ -212,7 +212,7 @@ C. 让 Codex App Server 自己单独 OAuth 登录。此方案可能可运行，�
 
 # Codex App Server local Agent integration — English
 
-Status: M0.1 in progress; draft [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8), head `8744e0a36b5d023f1d9add9ae3b43fefac360245`, stacked on [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7). Not connected to PIC's production chat flow.
+Status: M0.1 code and CI acceptance complete; [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) remains draft, current head `05dff2c76a9f9daf888300218729a8b587c6b4bb`, stacked on [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7). Not connected to PIC's production chat flow; live SIWC inference and local Agent tasks remain unverified.
 
 ## 1. Goal and architecture
 
@@ -255,7 +255,7 @@ CI downloads it into a temporary folder for protocol smoke testing only. PIC's i
 - `scripts/codex-app-server-probe.mjs` starts the real pinned executable with a synthetic invalid token and performs initialization only; it does not make an inference request.
 - Windows CI downloads the binary, verifies SHA-256, extracts it and runs `npm run codex:probe`.
 
-Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) passed end-to-end: 47 offline tests, real-binary digest and JSON-RPC initialize, Electron build, packaged smoke, NSIS installer and install/reinstall/uninstall. This proves process/protocol integration and the existing desktop build only; it does not prove live OAuth, inference or local task completion.
+Latest Windows CI [49486844490](https://github.com/luckierboria-coder/General-Projects/actions/runs/49486844490) passed end-to-end: typecheck, offline tests, real-binary digest and JSON-RPC initialize, Electron build, packaged smoke, NSIS installer and install/reinstall/uninstall. This proves process/protocol integration and the existing desktop build only; it does not prove live OAuth, inference or local task completion.
 
 ## 5. Main blocker: current SIWC DevKit does not expose a public access-token provider
 
