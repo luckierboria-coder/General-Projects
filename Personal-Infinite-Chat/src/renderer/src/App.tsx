@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { TEST_PROMPT, type AccountState, type ApiKeyState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
+import { TEST_PROMPT, type ContextUsage, type AccountState, type ApiKeyState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
 
 const errors: Record<string,string> = {
   storage_encryption_unavailable: "Windows 安全存储不可用 / Windows secure storage unavailable.",
@@ -47,6 +47,7 @@ export default function App(): React.JSX.Element {
   const [chatNotice,setChatNotice] = useState("");
   const [chatSearch,setChatSearch] = useState("");
   const [searchResults,setSearchResults] = useState<ConversationSearchHit[]>([]);
+  const [contexts,setContexts] = useState<Record<string,ContextUsage>>({});
   const [drafts,setDrafts] = useState<Record<string,string>>({});
   const [chatModels,setChatModels] = useState<Record<string,ModelChoice[]>>({});
   const [chatModel,setChatModel] = useState<Record<string,string>>({});
@@ -56,6 +57,7 @@ export default function App(): React.JSX.Element {
   const currentChat = activeConversation?.conversation;
   const chatId = currentChat?.id ?? "";
   const generating = running.has(chatId);
+  const contextUsage = contexts[chatId];
   const modelChoice = chatModel[chatId] ?? "";
   const lastMessage = activeConversation?.messages.at(-1);
   const canRetry = lastMessage?.role === "assistant" && ["failed","interrupted"].includes(lastMessage.status);
@@ -270,6 +272,8 @@ export default function App(): React.JSX.Element {
     const off = window.pic.onDelta(delta => setOutput(old => old + delta));
     const offApi = window.pic.onApiKeyDelta(delta => setApiOutput(old => old + delta));
     const offChat = window.pic.onChatUpdate(update => {
+      const usage = update.context;
+      if (usage) setContexts(old=>({...old,[update.conversationId]:usage}));
       setActiveConversation(previous => {
         if (previous?.conversation.id !== update.conversationId) return previous;
         const messages = new Map(previous.messages.map(message => [message.id,message]));
@@ -468,6 +472,11 @@ export default function App(): React.JSX.Element {
             {!activeConversation.messages.length && <div className="chat-empty">加载模型后发送第一条消息。<br/>Load models to send your first message.</div>}
           </div>
           <div className="chat-composer">
+            {contextUsage && <small className="chat-status">
+              上下文 / Context: {contextUsage.inputTokens.toLocaleString()} / {contextUsage.inputLimit.toLocaleString()} tokens
+              {contextUsage.estimated ? " (estimated / 估算)" : ""} ·
+              摘要版本 / Summary revision: {contextUsage.summaryRevision}
+            </small>}
             <div className="row">
               <button disabled={chatBusy || generating || currentChat?.status!=="active"} onClick={()=>void loadChatModels()}>Load models / 加载模型</button>
               <select aria-label="Chat model / 聊天模型" value={modelChoice} disabled={generating || !chatModels[chatId]?.length}

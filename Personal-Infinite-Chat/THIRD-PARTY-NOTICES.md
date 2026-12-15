@@ -18,6 +18,12 @@
 - 用途：仅在 Electron 主进程使用标准 OpenAI API Key 调用 Models API 和 Responses API；不在 renderer 中初始化 SDK。
 - API Key 属于 OpenAI API 凭证，其用量独立于 ChatGPT Plus；用户自行承担密钥所属组织产生的 API 费用。
 
+## js-tiktoken
+
+- 固定版本为 1.0.21，采用 MIT 许可。
+- 上游仓库见 [dqbd/tiktoken](https://github.com/dqbd/tiktoken)。
+- 主进程使用本地 BPE 编码估算文本 Token。对话内容不提交给 Tokenizer 服务。
+
 ## 其他依赖
 
 运行 npm install 后应生成 package-lock.json。发布前必须生成并审查完整第三方依赖清单、许可证和安全公告。不得仅凭 npm 包元数据推断所有传递依赖许可。
@@ -43,6 +49,12 @@
 - License: Apache-2.0.
 - Purpose: use only in the Electron main process for standard OpenAI API-key authentication through the Models and Responses APIs; never initialize the SDK in the renderer.
 - An API key is an OpenAI API credential. Its usage is billed separately from ChatGPT Plus to the organization that owns the key.
+
+## js-tiktoken
+
+- Version 1.0.21 is pinned and licensed under MIT.
+- The upstream repository is [dqbd/tiktoken](https://github.com/dqbd/tiktoken).
+- The main process uses local BPE encoding to estimate text tokens. Conversation text stays on the device during tokenization.
 
 ## Other dependencies
 

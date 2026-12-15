@@ -11,6 +11,7 @@ import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
 import { checkIntegrity, exportChats, importChats, MAX_BACKUP_BYTES } from "./chat-portability.js";
+import { ContextEngine } from "./context-engine.js";
 import { ChatService } from "./chat-service.js";
 import { ConversationService } from "./conversation-service.js";
 import type { ProviderAdapter } from "./provider-adapter.js";
@@ -138,7 +139,8 @@ else {
         return {ok:true,value:{text:"Offline reply"}};
       }
     };
-    chat = new ChatService(conversations, {"chatgpt-plan": accounts, "openai-api": smoke ? smokeAdapter : apiKeys});
+    chat = new ChatService(conversations, {"chatgpt-plan": accounts, "openai-api": smoke ? smokeAdapter : apiKeys},
+      new ContextEngine(database,"local-default"));
     ipcMain.handle("pic:get-status", event => {
       guard(event);
       return { ready: true, appVersion: app.getVersion(), schemaVersion: getSchemaVersion(database!) };

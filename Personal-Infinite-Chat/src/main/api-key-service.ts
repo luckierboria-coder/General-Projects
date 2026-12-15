@@ -14,7 +14,7 @@ interface ApiStreamEvent {
 interface ApiClient {
   models: { list(options?: { signal?: AbortSignal }): Promise<{ data: ApiModel[] }> };
   responses: {
-    create(body: { model: string; input: string | ChatInput[]; stream: true; store: false }, options?: { signal?: AbortSignal }): Promise<AsyncIterable<ApiStreamEvent>>;
+    create(body: { model: string; input: string | ChatInput[]; stream: true; store: false; instructions?: string; max_output_tokens?: number }, options?: { signal?: AbortSignal }): Promise<AsyncIterable<ApiStreamEvent>>;
   };
 }
 type ClientFactory = (key: string) => ApiClient;
@@ -61,7 +61,10 @@ export class ApiKeyService implements ProviderAdapter {
     this.vault = vault;
     this.db = db;
     this.localProfileId = localProfileId;
-    this.makeClient = makeClient ?? (key => new OpenAI({ apiKey: key, maxRetries: 0, timeout: 60_000 }) as unknown as ApiClient);
+    this.makeClient = makeClient ?? (key => new OpenAI({ apiKey:key, baseURL:"https://api.openai.com/v1",
+      organization:null,project:null,maxRetries:0,timeout:60_000,logLevel:"warn",
+      fetchOptions:{redirect:"error"},defaultHeaders:{authorization:`Bearer ${key}`,
+        "openai-organization":null,"openai-project":null} }) as unknown as ApiClient);
   }
 
   private async run<T>(action: (signal: AbortSignal) => Promise<T>): Promise<Result<T>> {
@@ -184,10 +187,13 @@ export class ApiKeyService implements ProviderAdapter {
   }
 
   private async stream(id: string, model: string, input: string | ChatInput[],
-    signal: AbortSignal, onDelta: (delta: string) => void): Promise<ProviderResponse> {
+    signal: AbortSignal, onDelta: (delta: string) => void,
+    instructions?: string, maxOutputTokens?: number): Promise<ProviderResponse> {
     const key = await this.vault.get(id);
     signal.throwIfAborted();
-    const stream = await this.makeClient(key).responses.create({model,input,stream:true,store:false},{signal});
+    const stream = await this.makeClient(key).responses.create({model,input,stream:true,store:false,
+      ...(instructions ? {instructions} : {}),
+      ...(maxOutputTokens === undefined ? {} : {max_output_tokens:maxOutputTokens})},{signal});
     let completed = false;
     let text = "";
     let responseId: string | undefined;
@@ -230,7 +236,8 @@ export class ApiKeyService implements ProviderAdapter {
     try {
       this.requireChatAccount(request.accountId);
       if (!this.chatCatalog.get(request.accountId)?.has(request.model)) fail("api_model_not_available");
-      return {ok:true,value:await this.stream(request.accountId, request.model, request.input, request.signal, request.onDelta)};
+      return {ok:true,value:await this.stream(request.accountId, request.model, request.input, request.signal,
+        request.onDelta, request.instructions, request.maxOutputTokens)};
     } catch (error) { return {ok:false,code:codeFor(error)}; }
   }
 

@@ -1,6 +1,7 @@
 import type { ChatUpdate, ModelChoice, Result } from "../shared/api.js";
 import type { ConversationService, ConversationSummary } from "./conversation-service.js";
-import type { ChatInput, ProviderAdapter } from "./provider-adapter.js";
+import type { ContextEngine } from "./context-engine.js";
+import type { ProviderAdapter } from "./provider-adapter.js";
 
 const MESSAGE_LIMIT = 2 * 1024 * 1024;
 const fail = (code: string): Result<never> => ({ok:false,code});
@@ -14,11 +15,13 @@ interface ChatTask {
 export class ChatService {
   private readonly tasks = new Map<string, ChatTask>();
   private readonly conversations: ConversationService;
+  private readonly context: ContextEngine;
   private readonly adapters: Record<ChatTask["provider"], ProviderAdapter>;
 
-  constructor(conversations: ConversationService, adapters: Record<ChatTask["provider"], ProviderAdapter>) {
+  constructor(conversations: ConversationService, adapters: Record<ChatTask["provider"], ProviderAdapter>, context: ContextEngine) {
     this.conversations = conversations;
     this.adapters = adapters;
+    this.context = context;
   }
 
   private provider(chat: ConversationSummary) {
@@ -50,27 +53,18 @@ export class ChatService {
           !messages.some(message => message.role === "user")) return fail("retry_unavailable");
     }
 
-    const input: ChatInput[] = [];
-    for (const message of messages) {
-      if (message.role !== "tool" && message.status === "complete")
-        input.push({role:message.role,content:message.content});
-    }
-    if (content !== null) input.push({role:"user",content});
-    // Guard request size until the model-aware context engine takes over.
-    if (input.reduce((size, message) => size + Buffer.byteLength(message.content),0) > MESSAGE_LIMIT)
-      return fail("chat_context_too_large");
-
+    const {input,instructions,usage} = this.context.build({conversation,messages},model,content);
     const controller = new AbortController();
     const chatId = conversation.id;
     this.tasks.set(chatId,{controller,accountId:connection.accountId,provider:connection.provider});
     try {
       const created = this.conversations.startTurn(chatId,model,content);
       const assistant = created.at(-1)!;
-      publish({conversationId:chatId,messages:created,model});
+      publish({conversationId:chatId,messages:created,model,context:usage});
       let text = "";
       let writeError = false;
       const response = await connection.adapter.streamChat({
-        accountId:connection.accountId, model, input, signal:controller.signal,
+        accountId:connection.accountId, model, input, instructions, maxOutputTokens:usage.reservedOutputTokens, signal:controller.signal,
         onDelta: delta => {
           if (controller.signal.aborted || !delta) return;
           if (text.length + delta.length > MESSAGE_LIMIT) {
@@ -90,7 +84,7 @@ export class ChatService {
       }).catch(() => fail("operation_failed"));
 
       const status = writeError ? "failed" : controller.signal.aborted ? "interrupted" :
-        response.ok && response.value.text ? "complete" : "failed";
+        response.ok && response.value.text && response.value.text.length <= MESSAGE_LIMIT ? "complete" : "failed";
       const completed = status === "complete" && response.ok ? response.value : undefined;
       const saved = this.conversations.updateAssistant(chatId,assistant.id,completed?.text ?? text,status,
         completed?.responseId,completed?.usage);

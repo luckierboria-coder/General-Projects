@@ -1,10 +1,16 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — M1 本机上下文引擎
+
+- 采用本机 BPE 分词、模型预算、输出预留、近期完整对话、按聊天检索及分版本本机提取摘要。摘要保留来源序号和摘要输入摘要值，完整聊天原文仍在原表。
+- 估算保留服务端格式余量，未知模型使用保守预算。OpenAI API 通道传递输出上限；当前 SIWC 接口只允许本机预留预算。系统不会单独调用模型压缩。
+- Cloud Linux 类型检查及 26 项离线测试通过。长对话回归覆盖 162 条消息、多次压缩、旧消息取回和聊天隔离。Windows CI 和真实长聊天验收待记录。
+
 ## 2026-12-15 — M0.2c 并发与聊天数据管理
 
 - 并发限制可在设置中配置，每个聊天有自己的取消信号；同账号同时最多运行三个生成任务。
 - 增加归档、回收站、聊天导出、聊天记录 JSON 备份与事务性导入恢复，以及 SQLite、外键、消息顺序和索引完整性检查。导入保存到独立归档副本，凭证与账号绑定不进入备份。
-- Cloud Linux 类型检查及 24 项离线测试通过。其中一项在两个独立设备数据库中使用同一模拟账号，验证一台设备的消息不会出现在另一台设备，除非显式导入归档副本。Windows CI 和真实双设备 OAuth 待验证。
+- Cloud Linux 类型检查及 24 项离线测试通过。其中一项在两个独立设备数据库中使用同一模拟账号，验证一台设备的消息不会出现在另一台设备，除非显式导入归档副本。[Windows CI 49445846705](https://github.com/luckierboria-coder/General-Projects/actions/runs/49445846705) 已通过；真实双设备 OAuth 待验证。
 
 ## 2026-12-15 — M0.2b 持久化流式聊天
 
@@ -56,11 +62,17 @@
 
 # Progress — English
 
+## 2026-12-15 — M1 local context engine
+
+- Added local BPE tokenization, model budgets, output reserves, complete recent turns, chat-scoped retrieval and versioned local extractive summaries. Summaries carry source sequence numbers and a digest of source data. Full chat text stays in the message table.
+- Estimates reserve headroom for server framing. Unknown models receive a conservative budget. The OpenAI API channel sends an output cap. The current SIWC interface supports only local budgeting for output. Compaction makes no separate inference calls.
+- Cloud Linux type checking and 26 offline tests passed. The long-chat regression covers 162 messages, repeated compaction, retrieval of an old message and chat isolation. Windows CI and live long-chat acceptance remain pending.
+
 ## 2026-12-15 — M0.2c concurrency and chat data management
 
 - Settings controls concurrent chat count. Each chat has its own cancellation signal, with up to three simultaneous generations per account.
 - Added archive, trash, chat export, JSON history backups with transactional restore/import, and integrity checks for SQLite, foreign keys, message order and the index. Imports create detached archived copies. Backups exclude credentials and account bindings.
-- Cloud Linux type checking and 24 offline tests passed. One test uses the same simulated account in two separate device databases and verifies that messages on one device stay absent from the other until an explicit archived-copy import. Windows CI and live OAuth on two devices remain to be verified.
+- Cloud Linux type checking and 24 offline tests passed. One test uses the same simulated account in two separate device databases and verifies that messages on one device stay absent from the other until an explicit archived-copy import. [Windows CI 49445846705](https://github.com/luckierboria-coder/General-Projects/actions/runs/49445846705) passed; live OAuth on two devices remains to be verified.
 
 ## 2026-12-15 — M0.2b persistent streamed chat
 

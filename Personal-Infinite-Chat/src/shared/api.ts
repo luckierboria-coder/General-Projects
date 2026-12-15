@@ -37,7 +37,19 @@ export interface ConversationMessage {
   content:string; status:"pending"|"streaming"|"complete"|"interrupted"|"failed";
   createdAt:string; updatedAt:string; model:string|null; tokenEstimate:number|null; providerResponseId:string|null;
 }
-export interface ChatUpdate { conversationId: string; messages: ConversationMessage[]; model: string }
+export interface ContextUsage {
+  inputTokens: number;
+  inputLimit: number;
+  reservedOutputTokens: number;
+  summaryRevision: number;
+  estimated: boolean;
+}
+export interface ChatUpdate {
+  conversationId: string;
+  messages: ConversationMessage[];
+  model: string;
+  context?: ContextUsage;
+}
 export interface ConversationDetail { conversation:ConversationSummary; messages:ConversationMessage[] }
 export interface ConversationSearchHit extends ConversationMessage { conversationTitle:string; rank:number }
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };

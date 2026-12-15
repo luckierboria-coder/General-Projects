@@ -9,6 +9,8 @@ export interface ProviderRequest {
   accountId: string;
   model: string;
   input: ChatInput[];
+  instructions: string;
+  maxOutputTokens: number;
   signal: AbortSignal;
   onDelta(delta: string): void;
 }

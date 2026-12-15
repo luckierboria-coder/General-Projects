@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ContextEngine } from "../src/main/context-engine.ts";
 import { ChatService } from "../src/main/chat-service.ts";
 import { ConversationService } from "../src/main/conversation-service.ts";
 import { createProviderAccount, getOrCreateDefaultProfile, openDatabase } from "../src/main/database.ts";
@@ -15,7 +16,7 @@ function fixture(streamChat: ProviderAdapter["streamChat"]) {
   return {
     db, conversations,
     create: () => conversations.create(account.id).conversation.id,
-    chat: new ChatService(conversations,{"openai-api":adapter,"chatgpt-plan":adapter})
+    chat: new ChatService(conversations,{"openai-api":adapter,"chatgpt-plan":adapter},new ContextEngine(db,profile.id))
   };
 }
 
