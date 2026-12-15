@@ -124,9 +124,9 @@ export class CodexAppServerProcess extends EventEmitter {
   private exited = false;
   private resolveExit!: () => void;
   private readonly exitPromise = new Promise<void>(resolve => { this.resolveExit = resolve; });
-  readonly initializeResult: unknown;
+  initializeResult: unknown;
 
-  private constructor(child: CodexChildProcess, initializeResult: unknown) {
+  constructor(child: CodexChildProcess, initializeResult: unknown) {
     super();
     this.child = child;
     this.initializeResult = initializeResult;
@@ -318,5 +318,6 @@ export class CodexAppServerProcess extends EventEmitter {
 }
 
 export function isCodexAppServerExecutable(path: string): CodexExecutableKind {
-  return basename(path).toLowerCase().startsWith("codex-app-server") ? "app-server" : "codex-cli";
+  const executableName = path.split(/[\\\\/]/).pop()?.toLowerCase() ?? "";
+  return executableName.startsWith("codex-app-server") ? "app-server" : "codex-cli";
 }
