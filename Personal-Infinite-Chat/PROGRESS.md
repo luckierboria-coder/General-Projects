@@ -1,11 +1,17 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — M0.2c 并发与聊天数据管理
+
+- 并发限制可在设置中配置，每个聊天有自己的取消信号；同账号同时最多运行三个生成任务。
+- 增加归档、回收站、聊天导出、聊天记录 JSON 备份与事务性导入恢复，以及 SQLite、外键、消息顺序和索引完整性检查。导入保存到独立归档副本，凭证与账号绑定不进入备份。
+- Cloud Linux 类型检查及 24 项离线测试通过。其中一项在两个独立设备数据库中使用同一模拟账号，验证一台设备的消息不会出现在另一台设备，除非显式导入归档副本。Windows CI 和真实双设备 OAuth 待验证。
+
 ## 2026-12-15 — M0.2b 持久化流式聊天
 
 - 从权威分支创建 `feature/pic-chat-engine`。文档对齐提交 `44fb35312bca2c6214ae9e2cb659a02ff6f20af1` 通过 [Windows CI 49444634438](https://github.com/luckierboria-coder/General-Projects/actions/runs/49444634438)。
 - 聊天绑定账号。用户从该账号目录选择模型。发送时事务性创建用户消息和待生成回复，输出逐段保存。支持独立停止、恢复已保存内容和重试最后一次失败或已停止的回复。OpenAI API 聊天每次发送需确认计费。
 - ChatGPT Plus 使用固定版本 SIWC 的当前已选授权。切换选中授权前需结束该通道的生成。API 通道按聊天绑定的密钥档案请求。
-- Cloud Linux 下类型检查、22 项离线测试和 Electron 构建通过。新增 Windows 打包版离线聊天冒烟。Windows CI 结果及真实账号验收待记录。
+- Cloud Linux 下类型检查、22 项离线测试和 Electron 构建通过。[Windows CI 49445247266](https://github.com/luckierboria-coder/General-Projects/actions/runs/49445247266) 在 `b2729ac6a27638e0756fe0de69132bb5dcc9fd8e` 通过，包含 Windows 打包版的离线聊天 IPC 和持久化冒烟。真实账号验收待做。
 - B 阶段的多设备验收要求为同一用户在多台自有设备上分别完成官方 ChatGPT 授权。详细步骤见 README。
 
 ## 2026-12-15 — M0.2a 持久化聊天工作区
@@ -50,12 +56,18 @@
 
 # Progress — English
 
+## 2026-12-15 — M0.2c concurrency and chat data management
+
+- Settings controls concurrent chat count. Each chat has its own cancellation signal, with up to three simultaneous generations per account.
+- Added archive, trash, chat export, JSON history backups with transactional restore/import, and integrity checks for SQLite, foreign keys, message order and the index. Imports create detached archived copies. Backups exclude credentials and account bindings.
+- Cloud Linux type checking and 24 offline tests passed. One test uses the same simulated account in two separate device databases and verifies that messages on one device stay absent from the other until an explicit archived-copy import. Windows CI and live OAuth on two devices remain to be verified.
+
 ## 2026-12-15 — M0.2b persistent streamed chat
 
 - Created `feature/pic-chat-engine` from the authoritative branch. Documentation reconciliation commit `44fb35312bca2c6214ae9e2cb659a02ff6f20af1` passed [Windows CI 49444634438](https://github.com/luckierboria-coder/General-Projects/actions/runs/49444634438).
 - Each chat is bound to an account and the user picks a model from its catalog. Sending creates the user and pending reply records in one transaction and saves streamed output as it arrives. Supports independent cancellation, recovery of saved content, and retry of the last failed or stopped reply. Each OpenAI API chat send requires billing confirmation.
 - ChatGPT Plus uses the selected authorization in the pinned SIWC release. Plan streams must finish before changing the selected authorization. The API channel uses the key profile bound to the chat.
-- Type checking, 22 offline tests and the Electron build passed on Cloud Linux. Added a packaged offline chat smoke test. Windows CI and live-account acceptance results remain pending.
+- Type checking, 22 offline tests and the Electron build passed on Cloud Linux. [Windows CI 49445247266](https://github.com/luckierboria-coder/General-Projects/actions/runs/49445247266) passed on `b2729ac6a27638e0756fe0de69132bb5dcc9fd8e`, including the packaged Windows offline chat IPC and persistence smoke test. Live-account acceptance remains pending.
 - Phase B multi-device acceptance requires the same user to complete official ChatGPT authorization independently on multiple devices they own. See the README for the procedure.
 
 ## 2026-12-15 — M0.2a persistent chat workspace

@@ -1,7 +1,8 @@
-import { app, BrowserWindow, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtemp, open as openFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
 import { createProviderAccount, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
@@ -9,6 +10,7 @@ import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
+import { checkIntegrity, exportChats, importChats, MAX_BACKUP_BYTES } from "./chat-portability.js";
 import { ChatService } from "./chat-service.js";
 import { ConversationService } from "./conversation-service.js";
 import type { ProviderAdapter } from "./provider-adapter.js";
@@ -166,12 +168,68 @@ else {
       return { ok: true, value: undefined };
     });
     registerData("pic:providers", () => conversations!.providers());
-    registerData("pic:conversations:list", () => conversations!.list());
+    registerData("pic:conversations:list", (_e,status) => conversations!.list(status));
     registerData("pic:conversations:create", (_e, providerId, model, title) => conversations!.create(providerId,model,title));
     registerData("pic:conversations:open", (_e, id) => conversations!.open(id));
     registerData("pic:conversations:rename", (_e, id, title) => conversations!.rename(id,title));
     register("pic:conversations:archive", (_e, id) => chat!.isActive(id)
       ? {ok:false,code:"chat_busy"} : {ok:true,value:conversations!.archive(id)});
+    register("pic:conversations:trash", (_e,id) => {
+      if (chat!.isActive(id)) return {ok:false,code:"chat_busy"};
+      conversations!.trash(id);
+      return {ok:true,value:undefined};
+    });
+    registerData("pic:conversations:restore", (_e,id) => conversations!.restore(id));
+    registerData("pic:chat:concurrency", () => conversations!.concurrency());
+    registerData("pic:chat:set-concurrency", (_e,limit) => conversations!.setConcurrency(limit));
+    registerData("pic:data:export", async (_e,id) => {
+      const destination = await dialog.showSaveDialog(window!, {
+        title:"Export chat history / 导出聊天历史",
+        defaultPath:id === undefined ? "pic-backup.json" : "pic-chat.json",
+        filters:[{name:"PIC JSON",extensions:["json"]}]
+      });
+      if (destination.canceled || !destination.filePath) return false;
+      const content = exportChats(database!,conversations!,id);
+      let staging: string | undefined;
+      try {
+        staging = await mkdtemp(join(dirname(destination.filePath),".pic-export-"));
+        const temporary = join(staging,"backup.json");
+        await writeFile(temporary,content,{encoding:"utf8",mode:0o600,flush:true});
+        await rename(temporary,destination.filePath);
+      } catch { throw {code:"chat_backup_io_failed"}; }
+      finally { if (staging) await rm(staging,{recursive:true,force:true}).catch(()=>{}); }
+      return true;
+    });
+    registerData("pic:data:import", async () => {
+      const source = await dialog.showOpenDialog(window!, {
+        title:"Import chat history / 导入聊天历史",properties:["openFile"],
+        filters:[{name:"PIC JSON",extensions:["json"]}]
+      });
+      if (source.canceled || !source.filePaths[0]) return null;
+      let content;
+      try {
+        const file = await openFile(source.filePaths[0],"r");
+        try {
+          const info = await file.stat();
+          if (!info.isFile() || info.size > MAX_BACKUP_BYTES) throw {code:"chat_backup_too_large"};
+          const bytes = Buffer.alloc(info.size+1);
+          let length = 0;
+          while (length < bytes.length) {
+            const {bytesRead} = await file.read(bytes,length,bytes.length-length,length);
+            if (!bytesRead) break;
+            length += bytesRead;
+          }
+          if (length !== info.size || (await file.stat()).mtimeMs !== info.mtimeMs) throw {code:"chat_backup_io_failed"};
+          content = bytes.toString("utf8",0,length);
+        } finally { await file.close(); }
+      } catch (error) {
+        const result = failure(error);
+        if (!result.ok && result.code === "chat_backup_too_large") throw error;
+        throw {code:"chat_backup_io_failed"};
+      }
+      return importChats(database!,"local-default",content);
+    });
+    registerData("pic:data:integrity", () => checkIntegrity(database!,"local-default"));
     register("pic:chat:models", (_e, id) => chat!.models(id));
     register("pic:chat:send", (e, id, model, content, consent) => chat!.send(id,model,content,consent,update => {
       if (!e.sender.isDestroyed() && trusted(e.sender.getURL())) e.sender.send("pic:chat:update",update);

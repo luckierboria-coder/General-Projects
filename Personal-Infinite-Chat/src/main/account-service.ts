@@ -24,6 +24,8 @@ const knownCodes = new Set([
   "provider_account_conflict","provider_account_not_found","provider_account_disconnected",
   "conversation_not_found","conversation_not_active","invalid_conversation_title","invalid_model",
   "chat_busy","provider_busy","retry_unavailable","billing_consent_required","chat_context_too_large",
+  "invalid_conversation_status","conversation_not_restorable","invalid_concurrency","invalid_chat_backup",
+  "chat_backup_too_large","chat_backup_io_failed","data_integrity_failed",
   "invalid_message_role","invalid_message_status","invalid_message_content","message_not_found","invalid_search_query"
 ]);
 export function failure(error: unknown): Result<never> {

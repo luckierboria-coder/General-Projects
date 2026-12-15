@@ -42,7 +42,7 @@ export class ChatService {
       return fail("invalid_message_content");
     if (connection.provider === "openai-api" && billingConsent !== true) return fail("billing_consent_required");
     if (this.tasks.has(conversation.id)) return fail("chat_busy");
-    if (this.tasks.size >= 8 || [...this.tasks.values()].filter(task => task.accountId === connection.accountId).length >= 3)
+    if (this.tasks.size >= this.conversations.concurrency() || [...this.tasks.values()].filter(task => task.accountId === connection.accountId).length >= 3)
       return fail("provider_busy");
     if (content === null) {
       const last = messages.at(-1);

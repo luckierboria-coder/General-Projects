@@ -6,13 +6,17 @@
 
 M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub Actions 完整验收：[CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916)，commit 25181204c5b0e31d843db31bb947694b31fefc7a。npm ci、TypeScript 类型检查、数据库回归测试、Electron 构建、原生 SQLite 模块重建、Windows unpacked 打包均通过。已生成 178,703,891-byte Windows artifact。
 
-M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key DPAPI 加密档案、Models API 验证、模型发现、Responses 流式诊断、离线测试及打包冒烟全部通过（[CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)）。真实 API Key 和 Plus 账号仍需用户实测。M0.2a 已实现持久化聊天列表、账号选择、新建、打开、重命名、归档、历史搜索和中断状态恢复，并通过 [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047)。M0.2b 增加模型选择、流式聊天、停止和重试。真实账号验收见下方。
+M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key DPAPI 加密档案、Models API 验证、模型发现、Responses 流式诊断、离线测试及打包冒烟全部通过（[CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)）。真实 API Key 和 Plus 账号仍需用户实测。M0.2a 已实现持久化聊天列表、账号选择、新建、打开、重命名、归档、历史搜索和中断状态恢复，并通过 [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047)。M0.2b 增加模型选择、流式聊天、停止和重试。M0.2c 增加并发设置、归档和回收站、JSON 备份及完整性检查。真实账号验收见下方。
+
+## 聊天数据管理
+
+聊天归档后仍能通过搜索查看。移到回收站后从普通搜索隐藏，可恢复到归档。设置中可备份原始聊天记录及进行完整性检查。每个 JSON 文件上限 128 MiB，含聊天明文。导入将聊天恢复为独立的归档副本，保留回收站状态，移除账号绑定且不覆盖已有聊天。
 
 ## 真实账号验收
 
 1. 从进度文档中的 Windows CI 下载并解压 Windows 构建，运行 `Personal Infinite Chat.exe`。
 2. 在 Connections 里走官方 ChatGPT 授权，用已授权账号新建聊天并加载模型。选择实际列出的模型，发送短消息，确认实时输出。再发送一条，点停止，确认部分回复保留，并重试。退出重开应用后确认记录仍可读取。
-3. 如需验证同一 ChatGPT 账号的多设备使用，在第二台自有 Windows 设备重复安装与官方授权。两台设备分别生成短回复。设备各自加密保存授权，聊天记录目前留在各自设备。跨设备加密同步属于 B 阶段。
+3. 如需验证同一 ChatGPT 账号的多设备使用，在第二台自有 Windows 设备重复安装与官方授权。在两台设备分别生成短回复，然后搜索另一台设备上的测试消息，确认找不到。授权各自在本机加密保存。每台设备的聊天、摘要和记忆各自保存。同一 ChatGPT 账号只用于模型授权，不会合并或自动同步设备数据。
 4. 在 Connections 添加自己的 API Key，另建 API 聊天并加载模型。阅读计费确认后再发送短消息，验证输出、取消和重试。该请求按所选模型向 API 组织计费。
 
 ## 开发环境（Windows）
@@ -54,13 +58,17 @@ A local-first AI chat client for indefinitely continued conversations, permanent
 
 The M0.0 desktop shell and SQLite data layer are implemented and passed the complete Windows GitHub Actions pipeline: [CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916), commit 25181204c5b0e31d843db31bb947694b31fefc7a. npm ci, TypeScript type checking, database regression tests, Electron build, native SQLite rebuild and Windows unpacked packaging all passed. A 178,703,891-byte Windows artifact was generated.
 
-M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b passed Windows CI: separate DPAPI-encrypted OpenAI API-key profiles, Models API verification, model discovery, Responses streaming diagnostics, offline tests and packaged smoke checks all passed ([CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)). Live API-key and Plus-account tests remain user tasks. M0.2a implements the persistent chat list, account selection, create/open/rename/archive, history search and interrupted-state recovery. It passed [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047). M0.2b adds model selection, streamed chat, cancellation and retry. See the live-account checks below.
+M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b passed Windows CI: separate DPAPI-encrypted OpenAI API-key profiles, Models API verification, model discovery, Responses streaming diagnostics, offline tests and packaged smoke checks all passed ([CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)). Live API-key and Plus-account tests remain user tasks. M0.2a implements the persistent chat list, account selection, create/open/rename/archive, history search and interrupted-state recovery. It passed [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047). M0.2b adds model selection, streamed chat, cancellation and retry. M0.2c adds concurrency settings, archive and trash, JSON backup and integrity checks. See the live-account checks below.
+
+## Chat data management
+
+Archived chats remain searchable. Trash hides chats from normal search and supports restoring them to the archive. Settings provides chat history backup and database integrity checks. Each JSON file is limited to 128 MiB and contains plaintext chat records. Imports restore detached copies into the archive, preserve trash status, and leave existing chats intact.
 
 ## Live-account acceptance
 
 1. Download and extract the Windows build linked from the progress document. Run `Personal Infinite Chat.exe`.
 2. Complete the official ChatGPT authorization in Connections. Create a chat using the authorized account and load models. Pick a listed model and send a short prompt. Verify the live stream, then send another prompt, stop the stream, confirm the partial response remains, and retry. Restart and reopen the chat to verify the saved history.
-3. To verify the same ChatGPT account across devices, install and complete the official authorization on a second Windows device you own. Generate a short reply on each device. Each device encrypts its own authorization and currently retains its own chat history. Encrypted cross-device sync is planned for phase B.
+3. To verify the same ChatGPT account across devices, install and complete the official authorization on a second Windows device you own. Generate a short reply on each device, then search for the other device’s test message and verify it is absent. Each device encrypts its authorization locally and retains its own chats, summaries and memories. The shared ChatGPT identity authorizes model requests without merging or automatically syncing device data.
 4. Add your own API key in Connections, then create a separate API chat and load models. Read and approve the billing confirmation before sending a short prompt. Test streaming, cancellation and retry. The API organization is billed at the selected model's rates.
 
 ## Development environment (Windows)

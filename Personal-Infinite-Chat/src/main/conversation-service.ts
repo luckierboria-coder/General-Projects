@@ -57,22 +57,23 @@ export class ConversationService {
       WHERE local_profile_id=? ORDER BY provider,label`).all(this.localProfileId) as ProviderOption[];
   }
 
-  list():ConversationSummary[] {
+  list(status: unknown = "active"):ConversationSummary[] {
+    if (status !== "active" && status !== "archived" && status !== "deleted") fail("invalid_conversation_status");
     const rows=this.db.prepare(`
       SELECT c.*,p.provider,p.label AS provider_label,p.status AS provider_status,
         (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) AS message_count,
         (SELECT content FROM messages m WHERE m.conversation_id=c.id ORDER BY sequence DESC LIMIT 1) AS last_message
       FROM conversations c LEFT JOIN provider_accounts p ON p.id=c.provider_account_id AND p.local_profile_id=c.local_profile_id
-      WHERE c.local_profile_id=? AND c.status='active'
+      WHERE c.local_profile_id=? AND c.status=?
       ORDER BY COALESCE(c.last_message_at,c.updated_at) DESC,c.created_at DESC
-    `).all(this.localProfileId) as Record<string,unknown>[];
+    `).all(this.localProfileId,status) as Record<string,unknown>[];
     return rows.map(mapSummary);
   }
 
-  open(id:unknown):ConversationDetail {
+  open(id:unknown, includeTrash = false):ConversationDetail {
     if(!validId(id))fail("conversation_not_found");
     const row=this.db.prepare(SUMMARY_SQL).get(this.localProfileId,id) as Record<string,unknown>|undefined;
-    if(!row || row.status==="deleted")fail("conversation_not_found");
+    if(!row || (row.status==="deleted" && !includeTrash))fail("conversation_not_found");
     const messages=this.db.prepare(`SELECT id,conversation_id,sequence,role,content,status,created_at,updated_at,
       model,token_estimate,provider_response_id FROM messages WHERE conversation_id=? ORDER BY sequence`)
       .all(id) as Record<string,unknown>[];
@@ -126,6 +127,40 @@ export class ConversationService {
       if(!existing || existing.status!=="archived")fail("conversation_not_found");
     }
     return this.open(id).conversation;
+  }
+
+  trash(id: unknown): void {
+    if (!validId(id)) fail("conversation_not_found");
+    const result = this.db.prepare(`UPDATE conversations SET status='deleted',updated_at=?
+      WHERE id=? AND local_profile_id=? AND status IN ('active','archived')`)
+      .run(new Date().toISOString(),id,this.localProfileId);
+    if (result.changes !== 1) fail("conversation_not_found");
+  }
+
+  restore(id: unknown): ConversationSummary {
+    if (!validId(id)) fail("conversation_not_found");
+    const result = this.db.prepare(`UPDATE conversations SET status=CASE
+        WHEN status='deleted' THEN 'archived' ELSE 'active' END,updated_at=?
+      WHERE id=? AND local_profile_id=? AND (status='deleted' OR
+        (status='archived' AND provider_account_id IS NOT NULL))`)
+      .run(new Date().toISOString(),id,this.localProfileId);
+    if (result.changes !== 1) fail("conversation_not_restorable");
+    return this.open(id).conversation;
+  }
+
+  concurrency(): number {
+    const value = this.db.prepare(`SELECT value_json FROM settings
+      WHERE local_profile_id=? AND key='chat.concurrency'`).pluck().get(this.localProfileId);
+    const limit = Number(value);
+    return Number.isInteger(limit) && limit >= 1 && limit <= 16 ? limit : 8;
+  }
+
+  setConcurrency(limit: unknown): number {
+    if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 16) fail("invalid_concurrency");
+    this.db.prepare(`INSERT INTO settings(local_profile_id,key,value_json,updated_at) VALUES (?,'chat.concurrency',?,?)
+      ON CONFLICT(local_profile_id,key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at`)
+      .run(this.localProfileId,JSON.stringify(limit),new Date().toISOString());
+    return limit;
   }
 
   append(id:unknown,role:unknown,content:unknown,status:unknown="complete",model?:unknown):MessageDto {

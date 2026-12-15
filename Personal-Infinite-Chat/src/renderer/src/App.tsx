@@ -37,6 +37,12 @@ export default function App(): React.JSX.Element {
   const [selectedProviderId,setSelectedProviderId] = useState("");
   const [conversations,setConversations] = useState<ConversationSummary[]>([]);
   const [activeConversation,setActiveConversation] = useState<ConversationDetail|null>(null);
+  const [folder,setFolder] = useState<ConversationSummary["status"]>("active");
+  const currentFolder = useRef<ConversationSummary["status"]>("active");
+  const [rename,setRename] = useState<string|null>(null);
+  const [concurrency,setConcurrency] = useState(8);
+  const [dataNotice,setDataNotice] = useState("");
+  const [dataBusy,setDataBusy] = useState(false);
   const [chatBusy,setChatBusy] = useState(false);
   const [chatNotice,setChatNotice] = useState("");
   const [chatSearch,setChatSearch] = useState("");
@@ -100,6 +106,19 @@ export default function App(): React.JSX.Element {
     setModels([]); setModel(""); setOutput(""); setCompleted(false);
     void execute(name, action, updateState);
   }
+  async function changeFolder(next: ConversationSummary["status"]) {
+    setChatBusy(true);
+    currentFolder.current = next;
+    setFolder(next);
+    setActiveConversation(null);
+    setRename(null);
+    try {
+      const result = await window.pic.listConversations(next);
+      if (result.ok) setConversations(result.value);
+      else setChatNotice(result.code);
+    } catch { setChatNotice("operation_failed"); }
+    finally { setChatBusy(false); }
+  }
   async function refreshWorkspace() {
     setChatBusy(true);setChatNotice("");
     try {
@@ -108,7 +127,7 @@ export default function App(): React.JSX.Element {
       const api=await window.pic.apiKeyAccounts();
       if(api.ok)updateApiState(api.value);else showApiError(api.code);
       const [providerResult,conversationResult]=await Promise.all([
-        window.pic.listProviders(),window.pic.listConversations()
+        window.pic.listProviders(),window.pic.listConversations(folder)
       ]);
       if(providerResult.ok) {
         setProviders(providerResult.value);
@@ -132,6 +151,9 @@ export default function App(): React.JSX.Element {
       setSelectedProviderId(provider.id);
       const result=await window.pic.createConversation(provider.id,null);
       if(!result.ok){setChatNotice(result.code);return;}
+      currentFolder.current = "active";
+      setFolder("active");
+      setRename(null);
       setActiveConversation(result.value);
       const list=await window.pic.listConversations();
       if(list.ok)setConversations(list.value);
@@ -143,18 +165,19 @@ export default function App(): React.JSX.Element {
     setChatBusy(true);setChatNotice("");
     try {
       const result=await window.pic.openConversation(id);
-      if(result.ok)setActiveConversation(result.value);else setChatNotice(result.code);
+      if(result.ok) {setRename(null);setActiveConversation(result.value);}else setChatNotice(result.code);
     } catch {setChatNotice("读取聊天失败 / Failed to open conversation.");}
     finally {setChatBusy(false);}
   }
   async function renameChat() {
     if(!activeConversation)return;
-    const title=window.prompt("输入新的聊天名称 / Enter a new chat title",activeConversation.conversation.title);
-    if(title===null)return;
-    const result=await window.pic.renameConversation(activeConversation.conversation.id,title);
+    if (!rename?.trim()) return;
+    const id = activeConversation.conversation.id;
+    const result=await window.pic.renameConversation(id,rename);
     if(!result.ok){setChatNotice(result.code);return;}
-    setActiveConversation({...activeConversation,conversation:result.value});
-    const list=await window.pic.listConversations();if(list.ok)setConversations(list.value);
+    setRename(null);
+    setActiveConversation(old=>old?.conversation.id===id?{...old,conversation:result.value}:old);
+    const list=await window.pic.listConversations(folder);if(list.ok)setConversations(list.value);
   }
   async function archiveChat() {
     if(!activeConversation)return;
@@ -162,8 +185,28 @@ export default function App(): React.JSX.Element {
     const result=await window.pic.archiveConversation(activeConversation.conversation.id);
     if(!result.ok){setChatNotice(result.code);return;}
     setActiveConversation(null);
-    const list=await window.pic.listConversations();if(list.ok)setConversations(list.value);
+    const list=await window.pic.listConversations(folder);if(list.ok)setConversations(list.value);
   }
+  async function moveChat(id: string, action: "trash"|"restore") {
+    setChatBusy(true);
+    try {
+      const result = action === "trash" ? await window.pic.trashConversation(id) : await window.pic.restoreConversation(id);
+      if (!result.ok) { setChatNotice(result.code); return; }
+      await changeFolder(folder);
+      setSearchResults([]);
+    } catch { setChatNotice("operation_failed"); }
+    finally { setChatBusy(false); }
+  }
+  async function runData<T>(action: () => Promise<Result<T>>, describe: (value: T) => string) {
+    setDataBusy(true);
+    setDataNotice("");
+    try {
+      const result = await action();
+      setDataNotice(result.ok ? describe(result.value) : result.code);
+    } catch { setDataNotice("operation_failed"); }
+    finally { setDataBusy(false); }
+  }
+
   async function searchChats() {
     if(!chatSearch.trim()){setSearchResults([]);return;}
     const result=await window.pic.searchConversations(chatSearch,30);
@@ -210,8 +253,10 @@ export default function App(): React.JSX.Element {
           setDrafts(old => ({...old,[id]:old[id] || content}));
         }
       }
-      const list = await window.pic.listConversations();
-      if (list.ok) setConversations(list.value);
+      if (currentFolder.current === "active") {
+        const list = await window.pic.listConversations("active");
+        if (list.ok && currentFolder.current === "active") setConversations(list.value);
+      }
     } catch {
       setRequestErrors(old => ({...old,[id]:"operation_failed"}));
       if (content !== null) setDrafts(old => ({...old,[id]:old[id] || content}));
@@ -234,6 +279,7 @@ export default function App(): React.JSX.Element {
     });
     // No automatic model calls, sign-in, or background inference.
     void refreshWorkspace();
+    void window.pic.getConcurrency().then(result=>{if(result.ok)setConcurrency(result.value);}).catch(()=>{});
     return () => { off(); offApi(); offChat(); };
   }, []);
   return <main className="app-shell">
@@ -241,11 +287,17 @@ export default function App(): React.JSX.Element {
       <div className="brand"><div className="brand-mark">∞</div><div><div className="brand-name">PIC</div><div className="brand-caption">PERSONAL INFINITE CHAT</div></div></div>
       <button className="new-chat" disabled={chatBusy || !providers.some(p=>p.status==="connected")} onClick={()=>void createChat()}>＋ New chat / 新对话</button>
       <div className="sidebar-section-label">CONVERSATIONS / 聊天</div>
+      <select className="chat-folder" aria-label="Chat folder / 聊天文件夹" value={folder} disabled={chatBusy}
+        onChange={event=>void changeFolder(event.target.value as ConversationSummary["status"])}>
+        <option value="active">Chats / 聊天</option>
+        <option value="archived">Archive / 归档</option>
+        <option value="deleted">Trash / 回收站</option>
+      </select>
       <div className="conversation-list">
-        {conversations.map(c=><button key={c.id} className={"conversation-item"+(activeConversation?.conversation.id===c.id?" selected":"")} onClick={()=>void openChat(c.id)} disabled={chatBusy}>
-          <strong>{c.title}</strong><small>{(running.has(c.id) ? "Generating… / 正在生成…" : c.lastMessage) || c.providerLabel || "No messages yet / 尚无消息"}</small>
+        {conversations.map(c=><button key={c.id} className={"conversation-item"+(activeConversation?.conversation.id===c.id?" selected":"")} onClick={()=>folder === "deleted" ? void moveChat(c.id,"restore") : void openChat(c.id)} disabled={chatBusy}>
+          <strong>{c.title}</strong><small>{folder === "deleted" ? "Restore to archive / 恢复到归档" : ((running.has(c.id) ? "Generating… / 正在生成…" : c.lastMessage) || c.providerLabel || "No messages yet / 尚无消息")}</small>
         </button>)}
-        {!conversations.length && <div className="empty-list">暂无聊天。创建新对话开始。<br/>No conversations yet. Create one to begin.</div>}
+        {!conversations.length && <div className="empty-list">此处没有聊天 / No chats here.</div>}
       </div>
       <div className="sidebar-footer"><div className="profile-avatar">A</div><div className="profile-label"><strong>Local profile</strong><span>Private on this device</span></div></div>
     </aside>
@@ -295,6 +347,23 @@ export default function App(): React.JSX.Element {
         {busy && <p role="status">Working / 处理中: {busy}</p>}
         {notice && <p role="alert" className="error-text">{notice}</p>}
         <small>连接测试输出不会写入聊天历史。 / Connection diagnostics are kept out of chat history.</small>
+      <section className="api-key-panel">
+        <h2>Local data / 本机数据</h2>
+        <p>此设备的历史单独保存。JSON 备份含聊天原文，请妥善保管。导入会创建归档副本。 / This device keeps its own history. JSON backups contain the chat text. Imports create archived copies.</p>
+        <div className="row">
+          <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.exportChats(),saved=>saved?"Backup saved / 已保存备份":"")}>Back up chats / 备份聊天</button>
+          <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.importChats(),count=>count===null?"":`Imported / 已导入 ${count}`)}>Import or restore / 导入或恢复</button>
+          <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.checkIntegrity(),()=>"Database checks passed / 数据库检查通过")}>Check database / 检查数据库</button>
+        </div>
+        <label>Concurrent chats / 并发聊天
+          <select aria-label="Concurrent chats / 并发聊天" disabled={dataBusy} value={concurrency}
+            onChange={event=>{const value=Number(event.target.value);void runData(()=>window.pic.setConcurrency(value),
+              updated=>{setConcurrency(updated);return "Concurrency saved / 并发设置已保存";});}}>
+            {Array.from({length:16},(_,index)=>index+1).map(value=><option key={value}>{value}</option>)}
+          </select>
+        </label>
+        {dataNotice && <p role="status">{dataNotice}</p>}
+      </section>
         <section className="api-key-panel">
           <h2>OpenAI API Key / API 密钥</h2>
           <p>API Key 与 ChatGPT Plus 是两套独立计费体系。验证密钥只查询模型列表；发送下面的测试消息会产生 API 用量并由密钥所属组织计费。<br/>API billing is separate from ChatGPT Plus. Key verification only lists models; sending the test prompt incurs API usage billed to the organization that owns the key.</p>
@@ -364,11 +433,22 @@ export default function App(): React.JSX.Element {
               <option value="">选择账号 / Select account</option>
               {providers.map(p=><option key={p.id} value={p.id} disabled={p.status!=="connected"}>{p.label} · {p.provider} · {p.status}</option>)}
             </select>
-            {activeConversation && <button disabled={chatBusy} onClick={()=>void renameChat()}>Rename</button>}
+            {currentChat?.status === "active" && <button disabled={chatBusy} onClick={()=>setRename(currentChat.title)}>Rename / 重命名</button>}
+            {currentChat?.status === "archived" && currentChat.providerAccountId &&
+              <button disabled={chatBusy} onClick={()=>void moveChat(chatId,"restore")}>Unarchive / 取消归档</button>}
+            {currentChat && <button disabled={chatBusy || generating} onClick={()=>void moveChat(chatId,"trash")}>Move to trash / 移到回收站</button>}
+            {currentChat && <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.exportChats(chatId),
+              saved=>saved?"Chat exported / 已导出聊天":"")}>Export / 导出</button>}
             {activeConversation && <button disabled={chatBusy || generating || currentChat?.status!=="active"} onClick={()=>void archiveChat()}>Archive</button>}
             <button disabled={chatBusy} onClick={()=>void refreshWorkspace()}>Refresh</button>
           </div>
         </div>
+        {dataNotice && <div role="status" className="chat-status">{dataNotice}</div>}
+        {rename !== null && <form className="chat-search" onSubmit={event=>{event.preventDefault();void renameChat();}}>
+          <input aria-label="Chat title / 聊天名称" autoFocus value={rename} maxLength={200} onChange={event=>setRename(event.target.value)}/>
+          <button disabled={!rename.trim()}>Save / 保存</button>
+          <button type="button" onClick={()=>setRename(null)}>Cancel / 取消</button>
+        </form>}
         <div className="chat-search">
           <input value={chatSearch} placeholder="Search all saved messages / 搜索全部历史消息" onChange={e=>setChatSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void searchChats();}} />
           <button disabled={chatBusy} onClick={()=>void searchChats()}>Search</button>

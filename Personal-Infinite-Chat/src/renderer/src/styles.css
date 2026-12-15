@@ -112,3 +112,5 @@ h1 em { color: #aaa5f1; font-style: normal; }
 .chat-empty p { font-size:13px; }
 .chat-status { color:#a8a3ed; font-size:11px; }
 .chat-error { color:#e18c8c; font-size:12px; }
+
+.chat-folder { color:#eee; background:#252632; border:1px solid #505164; padding:7px; border-radius:7px; }
