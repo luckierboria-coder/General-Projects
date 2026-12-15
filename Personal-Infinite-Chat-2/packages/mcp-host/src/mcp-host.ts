@@ -11,6 +11,7 @@ export interface McpServerDefinition {
   args?: string[];
   cwd?: string;
   env?: Record<string, string>;
+  trustLevel?: "untrusted" | "trusted";
   startupTimeoutMs?: number;
   toolTimeoutMs?: number;
 }
@@ -21,9 +22,15 @@ export interface McpServerStatus {
   id: string;
   name: string;
   state: McpServerState;
+  trustLevel: "untrusted" | "trusted";
   pid?: number;
   lastError?: string;
   tools: number;
+}
+
+export interface McpHostOptions {
+  /** Test-only escape hatch; production launch remains disabled until the Windows Process Broker exists. */
+  unsafeDirectLaunchForTests?: boolean;
 }
 
 interface ManagedServer {
@@ -48,7 +55,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
   });
 }
 
-function normalizeTool(serverId: string, tool: {
+function normalizeTool(serverId: string, serverTrust: "untrusted" | "trusted", tool: {
   name: string;
   description?: string | undefined;
   inputSchema: unknown;
@@ -61,6 +68,7 @@ function normalizeTool(serverId: string, tool: {
 }): McpToolDescriptor {
   return {
     serverId,
+    serverTrust,
     name: tool.name,
     ...(tool.description ? { description: tool.description } : {}),
     inputSchema: (tool.inputSchema ?? { type: "object", properties: {} }) as Record<string, unknown>,
@@ -78,6 +86,10 @@ function normalizeTool(serverId: string, tool: {
 export class McpHost extends EventEmitter {
   private readonly servers = new Map<string, ManagedServer>();
 
+  constructor(private readonly options: McpHostOptions = {}) {
+    super();
+  }
+
   registerServer(definition: McpServerDefinition): void {
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(definition.id)) {
       throw new Error("MCP server id must contain only letters, numbers, underscore or hyphen");
@@ -85,7 +97,12 @@ export class McpHost extends EventEmitter {
     if (!definition.command.trim()) throw new Error("MCP server command is required");
     if (this.servers.has(definition.id)) throw new Error(`MCP server already registered: ${definition.id}`);
     this.servers.set(definition.id, {
-      definition: { ...definition, args: [...(definition.args ?? [])], env: { ...(definition.env ?? {}) } },
+      definition: {
+        ...definition,
+        args: [...(definition.args ?? [])],
+        env: { ...(definition.env ?? {}) },
+        trustLevel: definition.trustLevel ?? "untrusted"
+      },
       state: "registered",
       tools: []
     });
@@ -95,6 +112,9 @@ export class McpHost extends EventEmitter {
   async startServer(serverId: string): Promise<McpServerStatus> {
     const managed = this.requireServer(serverId);
     if (managed.state === "connected") return this.getServerStatus(serverId);
+    if (!this.options.unsafeDirectLaunchForTests) {
+      throw new Error("Direct MCP process spawning is disabled until the Windows AppContainer Process Broker is implemented. The direct-launch override is test-only.");
+    }
     if (managed.client) await this.stopServer(serverId);
 
     managed.state = "starting";
@@ -112,7 +132,7 @@ export class McpHost extends EventEmitter {
                 this.emit("serverLog", { serverId, level: "error", message: error.message });
                 return;
               }
-              managed.tools = (tools ?? []).map(tool => normalizeTool(serverId, tool));
+              managed.tools = (tools ?? []).map(tool => normalizeTool(serverId, managed.definition.trustLevel ?? "untrusted", tool));
               this.emit("toolsChanged", this.getToolCatalog());
             }
           }
@@ -140,7 +160,7 @@ export class McpHost extends EventEmitter {
       const startupTimeout = managed.definition.startupTimeoutMs ?? 10_000;
       await withTimeout(client.connect(transport), startupTimeout, `MCP server ${serverId} connect`);
       const response = await withTimeout(client.listTools(), startupTimeout, `MCP server ${serverId} tools/list`);
-      managed.tools = response.tools.map(tool => normalizeTool(serverId, tool));
+      managed.tools = response.tools.map(tool => normalizeTool(serverId, managed.definition.trustLevel ?? "untrusted", tool));
       managed.pid = transport.pid ?? undefined;
       managed.state = "connected";
       this.emit("serverStatus", this.getServerStatus(serverId));
@@ -200,6 +220,7 @@ export class McpHost extends EventEmitter {
       id: server.definition.id,
       name: server.definition.name,
       state: server.state,
+      trustLevel: server.definition.trustLevel ?? "untrusted",
       ...(server.pid !== undefined ? { pid: server.pid } : {}),
       ...(server.lastError ? { lastError: server.lastError } : {}),
       tools: server.tools.length

@@ -6,7 +6,7 @@ import { MockProvider } from "@pic2/provider-adapters";
 import { DefaultPermissionPolicy } from "@pic2/permissions";
 
 describe("M1 structured Agent + MCP STDIO integration", () => {
-  const host = new McpHost();
+  const host = new McpHost({ unsafeDirectLaunchForTests: true });
 
   afterAll(async () => {
     await host.dispose();
@@ -21,6 +21,7 @@ describe("M1 structured Agent + MCP STDIO integration", () => {
       args: [serverPath],
       cwd: process.cwd(),
       env: {},
+      trustLevel: "trusted",
       startupTimeoutMs: 15_000,
       toolTimeoutMs: 10_000
     });

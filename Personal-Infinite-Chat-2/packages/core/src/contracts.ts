@@ -32,14 +32,23 @@ export type ProviderEvent =
   | { type: "response_completed" }
   | { type: "provider_error"; code: string; message: string };
 
+export interface ProviderModel {
+  id: string;
+  displayName: string;
+  contextWindow?: number;
+  capabilities: ProviderCapabilities;
+}
+
 export interface ProviderAdapter {
   readonly id: string;
+  listModels(): Promise<ProviderModel[]>;
   capabilitiesFor(modelId: string): ProviderCapabilities;
   stream(request: ProviderRequest): AsyncIterable<ProviderEvent>;
 }
 
 export interface McpToolDescriptor {
   serverId: string;
+  serverTrust: "untrusted" | "trusted";
   name: string;
   description?: string;
   inputSchema: Record<string, unknown>;

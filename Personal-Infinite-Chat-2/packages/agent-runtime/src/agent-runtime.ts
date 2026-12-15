@@ -1,3 +1,4 @@
+import { Ajv } from "ajv";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import type { McpCallResult, McpToolDescriptor, ProviderAdapter, ProviderInputItem, ProviderToolDefinition } from "@pic2/core";
 import type { McpHost } from "@pic2/mcp-host";
@@ -57,8 +58,43 @@ function serializeResult(result: McpCallResult): string {
   return JSON.stringify({ untrusted: true, result });
 }
 
+function assertSafeSchema(schema: Record<string, unknown>): void {
+  const serialized = JSON.stringify(schema);
+  if (serialized.length > 65_536) throw new Error("MCP tool schema exceeds the 64 KiB limit");
+
+  let visited = 0;
+  const visit = (value: unknown, depth: number): void => {
+    if (depth > 32) throw new Error("MCP tool schema exceeds the maximum nesting depth");
+    visited += 1;
+    if (visited > 10_000) throw new Error("MCP tool schema exceeds the maximum node count");
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, depth + 1);
+    } else if (typeof value === "object" && value !== null) {
+      const object = value as Record<string, unknown>;
+      if (typeof object.$ref === "string" && !object.$ref.startsWith("#")) {
+        throw new Error("External JSON Schema references are not allowed");
+      }
+      for (const child of Object.values(object)) visit(child, depth + 1);
+    }
+  };
+  visit(schema, 0);
+}
+
 export class AgentRuntime {
-  private readonly ajv = new Ajv2020({ allErrors: true, strict: false });
+  private readonly ajvDraft7 = new Ajv({ allErrors: true, strict: false });
+  private readonly ajv2020 = new Ajv2020({ allErrors: true, strict: false });
+
+  private validateArguments(schema: Record<string, unknown>, args: Record<string, unknown>): string | undefined {
+    try {
+      assertSafeSchema(schema);
+      const declaredDraft = typeof schema.$schema === "string" ? schema.$schema : "";
+      const validator = declaredDraft.includes("draft-07") ? this.ajvDraft7 : this.ajv2020;
+      const validate = validator.compile(schema);
+      return validate(args) ? undefined : validator.errorsText(validate.errors);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
 
   async run(request: AgentRunRequest): Promise<AgentRunResult> {
     const capabilities = request.provider.capabilitiesFor(request.model);
@@ -153,9 +189,9 @@ export class AgentRuntime {
             continue;
           }
 
-          const validate = this.ajv.compile(binding.descriptor.inputSchema);
-          if (!validate(args)) {
-            const message = this.ajv.errorsText(validate.errors);
+          const validationError = this.validateArguments(binding.descriptor.inputSchema, args);
+          if (validationError) {
+            const message = validationError;
             output = JSON.stringify({ error: "schema_validation_failed", message });
             record = {
               callId: call.callId,
