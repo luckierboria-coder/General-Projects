@@ -16,11 +16,14 @@ class FakeChild extends EventEmitter {
   stdout = new PassThrough();
   stderr = new PassThrough();
   pid = 123;
+  constructor() {
+    super();
+    this.stdin.on("finish", () => this.emit("exit", 0, null));
+  }
   kill(): boolean { this.emit("exit", 0, null); return true; }
 }
 
 function fakeServer(child: FakeChild) {
-  child.stdin.on("finish", () => child.emit("exit", 0, null));
   child.stdin.on("data", chunk => {
     for (const line of String(chunk).split("\n").filter(Boolean)) {
       const request = JSON.parse(line) as { id?: string | number; method?: string };
