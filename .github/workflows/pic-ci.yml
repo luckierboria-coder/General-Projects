@@ -46,6 +46,24 @@ jobs:
       - name: Offline regression tests
         run: npm test
 
+      - name: Download and verify pinned Codex App Server
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "codex-app-server-0.177.4.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "codex-app-server-0.177.4"
+          curl.exe -fL --retry 3 "https://github.com/openai/codex/releases/download/rust-v0.177.4/codex-app-server-x86_64-pc-windows-msvc.exe.zip" -o $archive
+          if ($LASTEXITCODE -ne 0) { throw "Codex App Server download failed" }
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "d6f236cfea5b03add5a5e05162b77701f55984503581b743006b7edfbdddfc47"
+          if ($actual -ne $expected) { throw "Codex App Server SHA-256 mismatch: $actual" }
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $exe = Get-ChildItem -Path $destination -Recurse -Filter "codex-app-server*.exe" | Select-Object -First 1
+          if (!$exe) { throw "Pinned Codex App Server executable missing from release archive" }
+          "CODEX_APP_SERVER_PATH=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Codex App Server JSON-RPC startup probe (no inference)
+        run: npm run codex:probe
+
       - name: Build desktop application
         run: npm run build
 
