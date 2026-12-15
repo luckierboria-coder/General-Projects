@@ -1,4 +1,4 @@
-import { Ajv } from "ajv";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import type { McpCallResult, McpToolDescriptor, ProviderAdapter, ProviderInputItem, ProviderToolDefinition } from "@pic2/core";
 import type { McpHost } from "@pic2/mcp-host";
 import type { ApprovalHandler, PermissionPolicy } from "@pic2/permissions";
@@ -58,7 +58,7 @@ function serializeResult(result: McpCallResult): string {
 }
 
 export class AgentRuntime {
-  private readonly ajv = new Ajv({ allErrors: true, strict: false });
+  private readonly ajv = new Ajv2020({ allErrors: true, strict: false });
 
   async run(request: AgentRunRequest): Promise<AgentRunResult> {
     const capabilities = request.provider.capabilitiesFor(request.model);
@@ -109,9 +109,12 @@ export class AgentRuntime {
       }
 
       if (pendingCalls.length === 0) {
+        if (responseText) input.push({ type: "message", role: "assistant", content: responseText });
         request.onEvent?.({ type: "turn_completed", text: responseText });
         return { text: responseText, toolCalls, input };
       }
+
+      if (responseText) input.push({ type: "message", role: "assistant", content: responseText });
 
       for (const call of pendingCalls) {
         if (request.signal?.aborted) throw request.signal.reason ?? new Error("Agent turn cancelled");

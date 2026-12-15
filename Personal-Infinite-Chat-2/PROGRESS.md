@@ -116,3 +116,18 @@
 - Root cause: MCP TypeScript SDK v2.5.0's runtimeShared catalog requires Zod ^4.2.0; PIC2 initially pinned Zod 4.1.12, making the MCP SDK Standard Schema type incompatible with the Zod type.
 - Fix: upgrade the test MCP Server to Zod 4.2.0 and restore the official SDK example's z.object inputSchema.
 - Next: rerun Windows CI and continue resolving integration issues.
+
+
+## 2026-12-15 — M1 第三轮 CI：Draft 2020-12 Schema 校验器修复
+
+- Windows CI Run 49488203356：TypeScript build/type check 通过；数据库隔离测试 2/2 通过；SIWC additional_tools payload 测试 1/1 通过。
+- Agent + MCP STDIO 集成测试失败，原因是 MCP Server tools/list 返回 JSON Schema Draft 2020-12，而默认 Ajv 实例只注册 Draft-07 meta-schema。
+- 修复：Agent Runtime 改用 Ajv2020，并确保工具调用响应中的 assistant 文本也进入下一轮 input/持久化结果，避免在工具调用轮次丢失模型文本。
+- 下一步：重跑 Windows CI，验证真实 STDIO 工具调用链。
+
+## 2026-12-15 — M1 third CI run: Draft 2020-12 validator fix
+
+- Windows CI Run 49488203356: TypeScript build/type check passed; database isolation tests passed 2/2; SIWC additional_tools payload test passed 1/1.
+- The Agent + MCP STDIO integration test failed because MCP Server tools/list returned JSON Schema Draft 2020-12 while the default Ajv instance only registers Draft-07.
+- Fix: Agent Runtime now uses Ajv2020 and preserves assistant text from tool-call responses in the next input/persisted result rather than dropping it.
+- Next: rerun Windows CI to validate the real STDIO tool-call chain.
