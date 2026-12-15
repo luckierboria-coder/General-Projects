@@ -20,6 +20,7 @@ class FakeChild extends EventEmitter {
 }
 
 function fakeServer(child: FakeChild) {
+  child.stdin.on("finish", () => child.emit("exit", 0, null));
   child.stdin.on("data", chunk => {
     for (const line of String(chunk).split("\n").filter(Boolean)) {
       const request = JSON.parse(line) as { id?: string | number; method?: string };
@@ -83,7 +84,7 @@ test("JSON-RPC handshake, thread start, turn start and notifications work over s
   const initResult = await initialized;
   assert.equal((initResult as { platformOs: string }).platformOs, "windows");
   client.notify("initialized");
-  const threadId = await client.startThread({ cwd: "C:\\Projects\\Sample", model: "gpt-6.2-sol" });
+  const threadId = await client.startThread({ cwd: tmpdir(), model: "gpt-6.2-sol" });
   assert.equal(threadId, "thread-test");
   const turn = await client.startTurn(threadId, "List the files in this workspace.");
   assert.equal((turn as { turn: { id: string } }).turn.id, "turn-test");
