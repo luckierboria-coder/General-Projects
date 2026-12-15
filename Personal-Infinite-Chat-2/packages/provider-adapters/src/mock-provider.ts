@@ -12,7 +12,7 @@ export class MockProvider implements ProviderAdapter {
     }];
   }
 
-  capabilitiesFor(): ProviderCapabilities {
+  capabilitiesFor(_modelId: string): ProviderCapabilities {
     return {
       streaming: true,
       structuredToolCalling: true,

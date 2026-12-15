@@ -15,3 +15,14 @@ describe("MCP Host process-launch safety", () => {
     await host.dispose();
   });
 });
+
+
+it("rejects secret-like environment variables until OS-vault references are implemented", () => {
+  const host = new McpHost({ unsafeDirectLaunchForTests: true });
+  expect(() => host.registerServer({
+    id: "secret-env",
+    name: "Must not receive secrets",
+    command: process.execPath,
+    env: { OPENAI_API_KEY: "must-never-be-stored-here" }
+  })).toThrow(/Sensitive environment variable OPENAI_API_KEY/);
+});

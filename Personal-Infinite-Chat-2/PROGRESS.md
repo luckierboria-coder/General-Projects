@@ -154,3 +154,18 @@
 - Build inspection found the preload output extension is .mjs; the main-process reference has been corrected and a bundle-layout assertion added.
 - Further hardening: direct MCP process launch is disabled by default (CI-test-only switch); Servers default to untrusted; readOnly annotations alone no longer grant automatic permission; schema validation limits external $ref, size, depth and node count; Draft-07 and Draft 2020-12 are supported; Provider listModels() is added; SQLite adds response_items, summary_sources, memory_versions and memory_sources tables.
 - M1 is not marked finally accepted until the security hardening and new tests pass in the next CI run.
+
+
+## 2026-12-15 — M1 Provider 模型列表类型修正
+
+- Windows CI Runs 49489847786 与 49489932192 在 TypeScript 阶段失败：MockProvider.listModels() 调用 capabilitiesFor("mock-model")，但该实现暂时声明为零参数。
+- 修复：MockProvider.capabilitiesFor 接受 modelId 参数，保持与 ProviderAdapter 契约一致。
+- 同时增加 MCP Server 环境变量安全检查：M1 不允许通过普通 env 传入 Token、API Key、密码、Cookie 或凭证；待 OS 凭证库接入后改用 credential reference。
+- 下一轮 CI 将验证 Provider 模型列表、MCP 环境变量拒绝、权限策略、Agent/MCP 集成和 Electron 桌面类型检查。
+
+## 2026-12-15 — M1 Provider model-list type correction
+
+- Windows CI Runs 49489847786 and 49489932192 failed during TypeScript checking: MockProvider.listModels() called capabilitiesFor("mock-model") while that implementation temporarily declared zero parameters.
+- Fix: MockProvider.capabilitiesFor now accepts modelId, matching the ProviderAdapter contract.
+- Added MCP Server environment hardening: M1 rejects tokens, API keys, passwords, cookies and credentials passed through ordinary env variables; secure credential references will be added with the OS vault.
+- The next CI run will verify Provider model discovery, secret-env rejection, permission policy, Agent/MCP integration and Electron desktop type checking.

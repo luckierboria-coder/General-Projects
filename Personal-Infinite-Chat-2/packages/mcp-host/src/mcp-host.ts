@@ -95,6 +95,12 @@ export class McpHost extends EventEmitter {
       throw new Error("MCP server id must contain only letters, numbers, underscore or hyphen");
     }
     if (!definition.command.trim()) throw new Error("MCP server command is required");
+    const sensitiveEnvKey = Object.keys(definition.env ?? {}).find(key =>
+      /(TOKEN|SECRET|PASSWORD|API[_-]?KEY|COOKIE|CREDENTIAL|AUTH)/i.test(key)
+    );
+    if (sensitiveEnvKey) {
+      throw new Error(`Sensitive environment variable ${sensitiveEnvKey} is not supported yet; use OS-vault credential references when available.`);
+    }
     if (this.servers.has(definition.id)) throw new Error(`MCP server already registered: ${definition.id}`);
     this.servers.set(definition.id, {
       definition: {
