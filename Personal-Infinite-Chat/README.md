@@ -159,3 +159,12 @@ First-party code is covered by the repository MIT license. The OpenAI Sign in wi
 - PROGRESS.md: actual status and verification
 - CLOUD-WORK-HANDOFF.md: cross-Agent / Codex Cloud handoff
 - THIRD-PARTY-NOTICES.md: third-party licenses
+
+
+## Codex App Server 进阶本机 Agent（实验中）
+
+PIC 正在评估以官方 Codex App Server 作为本机 Agent Runtime，由 Electron 主进程中的 Node.js 管理进程、权限和 JSON-RPC。当前只完成进程/协议适配骨架与 CI 启动探针，尚未接入真实 SIWC token、模型推理或 PIC 聊天 UI。当前文本提议式 Local Agent 仍是现行功能。接手与技术边界见 [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)。
+
+## Codex App Server advanced local Agent (experimental)
+
+PIC is evaluating the official Codex App Server as its local Agent Runtime, managed by Node.js in the Electron main process. Only the process/protocol adapter and CI startup probe exist so far; SIWC token injection, model inference and PIC chat UI integration are not complete. The existing text-proposal Local Agent remains the current feature. See [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md) for handoff and constraints.
