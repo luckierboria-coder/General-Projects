@@ -5,7 +5,7 @@
 1. 在连接设置的「本地执行代理」中，通过系统目录选择器授权一个项目目录。
 2. 在聊天中选择该工作区和 ChatGPT Plus 模型，输入任务并点击「提议本机操作」。
 3. 查看模型显示的单次操作。点击「执行所示操作」。写文件、启动程序和 PowerShell 每次都会再显示系统确认框。查看结果后，可选择「发送已审阅结果」，让当前聊天继续。普通聊天无需选择工作区。
-4. 例如在临时项目目录要求「列出当前目录，再读取 README.md」。每一步分别查看提议与结果，拒绝任何不符合预期的命令。
+4. 例如在临时项目目录要求「列出当前目录，再读取 README.md」。每一步分别查看提议与结果，拒绝任何不符合预期的命令。编译任务可提议在已授权 CMake 项目里运行 `cmake --build build`，实际可用的工具链取决于设备安装。
 
 ## 架构与权限
 
@@ -25,7 +25,7 @@
 1. In Connections, use the Local Agent system picker to authorize a project folder.
 2. In chat, select that workspace and a ChatGPT Plus model. Enter the task and click Propose local action.
 3. Review the one proposed action and choose Run shown action. File writes, process launches and PowerShell each require an additional native confirmation. Review the result, then choose Send reviewed result to continue the same conversation. Ordinary chat requires no workspace.
-4. For example, in a disposable project folder ask PIC to list its contents and then read README.md. Review each proposal and result separately, and reject unexpected commands.
+4. For example, in a disposable project folder ask PIC to list its contents and then read README.md. Review each proposal and result separately, and reject unexpected commands. For a build, ask PIC to propose `cmake --build build` in an authorized CMake project; this requires the toolchain to be installed on the device.
 
 ## Architecture and permissions
 

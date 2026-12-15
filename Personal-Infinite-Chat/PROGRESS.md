@@ -4,7 +4,7 @@
 
 - 基于 `cb293e5d4c601de9c9d97a84b92c3f94ec971377`，从 [PR #1](https://github.com/luckierboria-coder/General-Projects/pull/1) 移植执行基础层，与当前持久化聊天、上下文与记忆引擎集成。
 - PIC 模型调用仅依赖官方 SIWC。移除独立 API Key 通道和界面，同时保留旧聊天原文。固定 DevKit 未提供结构化工具字段；实作文本提议、逐次确认、本机结果展示及审阅后提交。实时账号验收待做。
-- 独立设备的数据使用 Windows 非漫游目录。升级经确认后复制旧聊天和 SIWC 存储，原文件保留。旧通道密钥不迁移。Cloud Linux 类型检查与 Electron 构建通过，35 项测试通过，1 项 Windows 专用测试跳过。首轮 [Windows CI 49456246394](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456246394) 的 PowerShell 实测超时。已调整 Windows 环境与脚本传参，复测待记录。
+- 独立设备的数据使用 Windows 非漫游目录。升级经确认后复制旧聊天和 SIWC 存储，原文件保留。旧通道密钥不迁移。Cloud Linux 类型检查与 Electron 构建通过，35 项测试通过，1 项 Windows 专用测试跳过。首轮 [Windows CI 49456246394](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456246394) 的 PowerShell 实测超时。调整 Windows 环境与脚本传参后，PR [#4](https://github.com/luckierboria-coder/General-Projects/pull/4) 的 [Windows CI 49456609378](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456609378) 在 `48bf37e8aa50191ea1e2ba7e3099512d49640856` 通过，覆盖 36 项测试、打包后的离线提议闭环，以及安装、重装和卸载。随后补充工作区相对可执行文件路径及越界检查，Cloud Linux 复测通过。
 
 
 ## 2026-12-15 — 跨 Agent 持久化与 Local Agent 交接状态
@@ -96,7 +96,7 @@
 
 - Based on `cb293e5d4c601de9c9d97a84b92c3f94ec971377`, ported the execution foundation from [PR #1](https://github.com/luckierboria-coder/General-Projects/pull/1) into the current persistent chat, context and memory engines.
 - PIC uses official SIWC for all model access. Removed independent API-key access and UI while preserving old chat text. The pinned DevKit lacks structured tool fields. Implemented text proposals, per-call approval, local result display and reviewed submission. Live-account acceptance is pending.
-- Each device uses a non-roaming Windows directory. Upgrades copy prior chats and SIWC storage only after confirmation and retain originals. Legacy channel keys stay in the original directory. Cloud Linux type checking and the Electron build passed, with 35 tests passed and one Windows-only test skipped. The PowerShell regression timed out in [Windows CI 49456246394](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456246394). Adjusted Windows process environment and script argument handling. A repeat run is pending.
+- Each device uses a non-roaming Windows directory. Upgrades copy prior chats and SIWC storage only after confirmation and retain originals. Legacy channel keys stay in the original directory. Cloud Linux type checking and the Electron build passed, with 35 tests passed and one Windows-only test skipped. The PowerShell regression timed out in [Windows CI 49456246394](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456246394). After adjusting the Windows process environment and script argument handling, [PR #4](https://github.com/luckierboria-coder/General-Projects/pull/4) passed [Windows CI 49456609378](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456609378) at `48bf37e8aa50191ea1e2ba7e3099512d49640856`, covering 36 tests, packaged offline proposal round-trip, install, reinstall and uninstall. Workspace-relative executables and their containment check were added afterward and passed Cloud Linux regression.
 
 
 ## 2026-12-15 — Cross-Agent persistence and Local Agent handoff status

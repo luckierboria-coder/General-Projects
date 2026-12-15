@@ -150,6 +150,8 @@ test("replaced targets are rejected after approval and directory links cannot es
     await assert.rejects(f.service.invoke("changed","pic_write_file",{workspace_id:f.workspace.id,
       relative_path:"race.txt",content:"approved write",overwrite:true}),/local_agent_file_changed/);
     assert.equal(await readFile(target,"utf8"),"changed during confirmation");
+    await assert.rejects(f.service.invoke("bin-escape","pic_execute_process",{workspace_id:f.workspace.id,
+      executable:"../outside",working_directory:".",args:[],timeout_ms:1000}),/local_agent_path_outside_workspace/);
   } finally { await f.close();await rm(outside,{force:true,recursive:true}); }
 });
 

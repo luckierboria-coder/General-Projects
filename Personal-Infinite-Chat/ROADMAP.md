@@ -10,8 +10,8 @@
 | M1 | token 预算、上下文组装、自动压缩/延续；多轮压缩仍保留全部原文并通过长对话回归 | Windows CI 49446320738 通过 |
 | M2 | 全文+语义+时间检索、记忆提取/更新/废弃、消息溯源、可控跨聊天共享 | 轻量本机检索与共享通过 Windows CI 49446903823；真实账号待验收 |
 | M3 | 并发、隐私、备份/恢复、迁移、长时间运行和用户验收 | Windows CI 49447513751 全部通过；用户机器跨版本升级和真实账号验收待完成 |
-| M0.3 | 迁移工作区授权、目录/文件读取、逐次确认写入/进程/PowerShell及取消 | 已整合 PR #1 基础；提交 Windows CI |
-| M0.4 | 通过 Plus 文本流实现单次提议、用户审阅、执行与结果回传 | 已实现人工闭环；原生结构化工具事件依赖上游，真实 Plus 待验收 |
+| M0.3 | 迁移工作区授权、目录/文件读取、逐次确认写入/进程/PowerShell及取消 | PR #4 已整合 PR #1 基础；Windows CI 49456609378 通过 |
+| M0.4 | 通过 Plus 文本流实现单次提议、用户审阅、执行与结果回传 | 人工闭环通过 Windows 离线打包测试；原生结构化工具事件依赖上游，真实 Plus 待验收 |
 | M0.5 | Provider 能力声明、工具授权 UX 与审计；仅在官方接口支持时评估 Plus tool calling，不修改 SIWC vendor | 未开始 |
 | B | Web/跨设备前端复用核心；SIWC 请求必须由用户控制的运行时发起，支持同一用户的多台自有设备分别官方授权，聊天、摘要和记忆按客户端隔离；托管资格另行核实 | 后续阶段 |
 
@@ -35,8 +35,8 @@
 | M1 | Token budgeting, context assembly, automatic compaction/continuation; long-chat regression proves raw history survives repeated compaction | Windows CI 49446320738 passed |
 | M2 | Full-text, semantic and temporal retrieval, memory extraction/revision/supersession, message provenance and controlled cross-chat sharing | Lightweight local retrieval and sharing passed Windows CI 49446903823; live-account acceptance pending |
 | M3 | Concurrency, privacy, backup/restore, migration, endurance and user acceptance | Windows CI 49447513751 passed all steps; cross-version upgrades on user machines and live-account acceptance remain |
-| M0.3 | Port workspace authorization, directory and file reads, per-call-approved writes/processes/PowerShell and cancellation | PR #1 foundation integrated; submitted to Windows CI |
-| M0.4 | One text proposal at a time over the Plus stream with review, execution and result submission | Human-reviewed loop implemented; native structured events depend on upstream, live Plus acceptance pending |
+| M0.3 | Port workspace authorization, directory and file reads, per-call-approved writes/processes/PowerShell and cancellation | PR #1 foundation integrated in PR #4; Windows CI 49456609378 passed |
+| M0.4 | One text proposal at a time over the Plus stream with review, execution and result submission | Packaged offline test passed for the human-reviewed loop; native structured events depend on upstream, live Plus acceptance pending |
 | M0.5 | Provider capability declarations, tool-approval UX and audit; evaluate Plus tool calling only if an official supported interface exists; do not modify the SIWC vendor | Not started |
 | B | Web/cross-device frontend reuses the core; SIWC requests must originate from a user-controlled runtime, with independent official authorization on multiple devices owned by the same user, isolation of chats, summaries and memories per client, and separate review of hosted eligibility | Later phase |
 

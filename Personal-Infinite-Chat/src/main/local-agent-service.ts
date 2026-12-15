@@ -502,16 +502,27 @@ export class LocalAgentService {
     if (typeof timeoutMs !== "number" || !Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > MAX_PROCESS_TIMEOUT_MS)
       fail("local_agent_invalid_timeout");
     const commandArgs = args.args as string[];
-    const executable = args.executable;
+    const requested = args.executable;
+    const workspaceRelative = /[\\/]/.test(requested) && !isAbsolute(requested);
+    const executablePath = async () => {
+      if (!workspaceRelative) return requested;
+      if (win32.isAbsolute(requested) || requested.includes(":")) fail("local_agent_invalid_executable");
+      const candidate = resolve(cwd,requested);
+      if (!isWithin(workspace.path,candidate)) fail("local_agent_path_outside_workspace");
+      const canonical = await this.resolveExisting(workspace.path,relative(workspace.path,candidate));
+      if (!(await stat(canonical)).isFile()) fail("local_agent_not_file");
+      return canonical;
+    };
+    const executable = await executablePath();
     const commandPreview = previewArguments(executable,commandArgs);
     if (commandPreview.length > 3600) fail("local_agent_invalid_arguments");
-    if (/[\\/]/.test(executable) && !isAbsolute(executable)) fail("local_agent_invalid_executable");
     await this.approve({
       toolCallId, kind: "execute_process", workspacePath: workspace.path,
       commandPreview,cwd
     }, controller.signal);
     await this.getWorkspace(workspace.id);
-    if (relative(cwd,await this.resolveExisting(workspace.path,args.working_directory))!=="") fail("local_agent_path_changed");
+    if (relative(cwd,await this.resolveExisting(workspace.path,args.working_directory))!=="" ||
+        (workspaceRelative && relative(executable,await executablePath())!=="")) fail("local_agent_path_changed");
     return this.executeChild(executable,commandArgs,cwd,timeoutMs,controller);
   }
 
