@@ -33,14 +33,14 @@ export class ChatService {
   }
 
   models(id: unknown): Promise<Result<ModelChoice[]>> {
-    const connection = this.provider(this.conversations.open(id).conversation);
+    const connection = this.provider(this.conversations.summary(id));
     if (!connection) return Promise.resolve(fail("provider_account_disconnected"));
     return connection.adapter.chatModels(connection.accountId,AbortSignal.timeout(60_000));
   }
 
   async send(id: unknown, model: unknown, content: unknown, billingConsent: unknown,
     publish: (update: ChatUpdate) => void): Promise<Result<void>> {
-    const {conversation, messages} = this.conversations.open(id);
+    const {conversation, messages} = this.conversations.generation(id);
     const connection = this.provider(conversation);
     if (!connection) return fail("provider_account_disconnected");
     if (typeof model !== "string" || !model.trim() || model.length > 200) return fail("invalid_model");
@@ -117,7 +117,7 @@ export class ChatService {
   }
 
   cancel(id: unknown): Result<void> {
-    const {conversation} = this.conversations.open(id);
+    const conversation = this.conversations.summary(id);
     this.tasks.get(conversation.id)?.controller.abort();
     return {ok:true,value:undefined};
   }

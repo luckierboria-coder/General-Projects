@@ -82,6 +82,7 @@ export class ContextEngine {
     const question = content ?? history[lastUser]?.content ?? "";
     const prior = content === null ? history.slice(0,lastUser) : history;
     const turns = splitTurns(prior);
+    if (detail.hasOlder && turns[0]?.[0]?.role !== "user") turns.shift();
     const prompt: ChatInput = {role:"user",content:question};
     // Reject oversized single messages before allocating tokenizer state on huge strings.
     if (question.length > budget.capacity*12) throw {code:"chat_context_too_large"};
@@ -106,7 +107,11 @@ export class ContextEngine {
       used += sizeOf(turn);
       if (used >= budget.capacity*0.75) { compact = true; break; }
     }
-    if (compact && compactable.length) summary = this.compact(id,model,summary,compactable.flat());
+    const lastCompactTurn = compactable.at(-1);
+    const gap = detail.hasOlder && (turns[0]?.[0]?.sequence ?? 0) > (summary?.through_sequence ?? 0)+1;
+    if ((compact || gap) && lastCompactTurn) {
+      summary = this.compact(id,model,summary,lastCompactTurn.at(-1)!.sequence);
+    }
 
     // Include whole recent turns. Leave space for retrieval when a summary exists.
     const recentCap = summary ? Math.max(base,Math.floor(budget.capacity*0.72)) : budget.capacity;
@@ -154,9 +159,23 @@ export class ContextEngine {
       WHERE c.local_profile_id=? AND c.id=? ORDER BY s.revision DESC LIMIT 1`).get(this.profileId,id) as Snapshot|undefined;
   }
 
-  private compact(id: string, model: string, prior: Snapshot | undefined, messages: KnownMessage[]): Snapshot {
+  private compact(id: string, model: string, prior: Snapshot | undefined, through: number): Snapshot {
+    const messages = this.db.prepare(`SELECT m.sequence,m.role,m.content,m.created_at AS createdAt
+      FROM messages m JOIN conversations c ON c.id=m.conversation_id
+      WHERE c.id=? AND c.local_profile_id=? AND m.sequence>? AND m.sequence<=?
+        AND m.status='complete' AND m.role!='tool' ORDER BY m.sequence`)
+      .iterate(id,this.profileId,prior?.through_sequence ?? 0,through) as Iterable<KnownMessage>;
     const digest = createHash("sha256").update(prior?.source_digest ?? "");
-    const items: SummaryItem[] = prior ? JSON.parse(prior.summary) as SummaryItem[] : [];
+    let items: SummaryItem[] = prior ? JSON.parse(prior.summary) as SummaryItem[] : [];
+    const prune = () => {
+      items.sort((a,b)=>Number(b.kind!=="history")-Number(a.kind!=="history") || b.sequence-a.sequence);
+      const seen = new Set<string>();
+      items = items.filter(item=>{
+        if (seen.has(item.excerpt)) return false;
+        seen.add(item.excerpt);
+        return true;
+      }).slice(0,40);
+    };
     for (const message of messages) {
       digest.update(JSON.stringify([message.sequence,message.role,message.content]));
       const lines = message.content.split(/[\n。！？]+|(?<=[.!?])\s+/u);
@@ -164,16 +183,12 @@ export class ContextEngine {
       for (const line of selected.length ? selected : [lines.find(line=>line.trim()) ?? ""]) {
         if (line.trim()) items.push({sequence:message.sequence,date:message.createdAt,kind:category(line),excerpt:trimExcerpt(line,360)});
       }
+      if (items.length > 120) prune();
     }
-    const ordered = items.sort((a,b)=>Number(b.kind!=="history")-Number(a.kind!=="history") || b.sequence-a.sequence);
-    const seen = new Set<string>();
+    prune();
     const next = {
-      revision:(prior?.revision ?? 0)+1,through_sequence:messages.at(-1)!.sequence,
-      summary:JSON.stringify(ordered.filter(item=>{
-        if (seen.has(item.excerpt)) return false;
-        seen.add(item.excerpt);
-        return true;
-      }).slice(0,40)),source_digest:digest.digest("hex")
+      revision:(prior?.revision ?? 0)+1,through_sequence:through,
+      summary:JSON.stringify(items),source_digest:digest.digest("hex")
     };
     this.db.prepare(`INSERT INTO conversation_summaries
       (id,conversation_id,revision,through_sequence,summary,source_digest,model,created_at)

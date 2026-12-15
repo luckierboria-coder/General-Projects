@@ -33,11 +33,27 @@ test("creates the initial schema and applies migrations idempotently across reop
   try {
     const first = openDatabase(filename);
     assert.equal(getSchemaVersion(first), LATEST_SCHEMA_VERSION);
+    const profile = createLocalProfile(first,"Existing user");
+    const chat = createConversation(first,{localProfileId:profile.id,title:"Existing chat"});
+    appendMessage(first,{conversationId:chat.id,role:"user",content:"legacy migration marker"});
+    first.exec(`
+      DROP TRIGGER memory_fts_insert;
+      DROP TRIGGER memory_fts_update;
+      DROP TRIGGER memory_fts_delete;
+      DROP TABLE memory_fts;
+      DROP INDEX idx_memory_account_scope;
+      ALTER TABLE memory_items DROP COLUMN importance;
+      ALTER TABLE memory_items DROP COLUMN provider_account_id;
+      DELETE FROM schema_migrations WHERE version=2;
+    `);
+    assert.equal(getSchemaVersion(first),1);
     first.close();
 
     const reopened = openDatabase(filename);
     assert.equal(getSchemaVersion(reopened), LATEST_SCHEMA_VERSION);
     assert.ok(dbObjects(reopened).includes("messages_fts"));
+    assert.ok(dbObjects(reopened).includes("memory_fts"));
+    assert.equal(listMessages(reopened,chat.id)[0]?.content,"legacy migration marker");
     reopened.close();
   } finally {
     rmSync(directory, { recursive: true, force: true });

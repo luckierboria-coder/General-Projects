@@ -16,7 +16,7 @@ export interface MessageDto {
   status:MessageStatus; createdAt:string; updatedAt:string; model:string|null;
   tokenEstimate:number|null; providerResponseId:string|null;
 }
-export interface ConversationDetail { conversation:ConversationSummary; messages:MessageDto[] }
+export interface ConversationDetail { conversation:ConversationSummary; messages:MessageDto[]; hasOlder?:boolean }
 export interface SearchHit extends MessageDto { conversationTitle:string; rank:number }
 
 function fail(code:string):never { throw Object.assign(new Error(code),{code}); }
@@ -42,7 +42,7 @@ function mapMessage(row:Record<string,unknown>):MessageDto {
 const SUMMARY_SQL=`
   SELECT c.*, p.provider, p.label AS provider_label, p.status AS provider_status,
     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) AS message_count,
-    (SELECT content FROM messages m WHERE m.conversation_id=c.id ORDER BY sequence DESC LIMIT 1) AS last_message
+    (SELECT substr(content,1,200) FROM messages m WHERE m.conversation_id=c.id ORDER BY sequence DESC LIMIT 1) AS last_message
   FROM conversations c LEFT JOIN provider_accounts p ON p.id=c.provider_account_id AND p.local_profile_id=c.local_profile_id
   WHERE c.local_profile_id=? AND c.id=?
 `;
@@ -62,7 +62,7 @@ export class ConversationService {
     const rows=this.db.prepare(`
       SELECT c.*,p.provider,p.label AS provider_label,p.status AS provider_status,
         (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) AS message_count,
-        (SELECT content FROM messages m WHERE m.conversation_id=c.id ORDER BY sequence DESC LIMIT 1) AS last_message
+        (SELECT substr(content,1,200) FROM messages m WHERE m.conversation_id=c.id ORDER BY sequence DESC LIMIT 1) AS last_message
       FROM conversations c LEFT JOIN provider_accounts p ON p.id=c.provider_account_id AND p.local_profile_id=c.local_profile_id
       WHERE c.local_profile_id=? AND c.status=?
       ORDER BY COALESCE(c.last_message_at,c.updated_at) DESC,c.created_at DESC
@@ -70,14 +70,40 @@ export class ConversationService {
     return rows.map(mapSummary);
   }
 
+  summary(id: unknown, includeTrash = false): ConversationSummary {
+    if (!validId(id)) fail("conversation_not_found");
+    const row = this.db.prepare(SUMMARY_SQL).get(this.localProfileId,id) as Record<string,unknown>|undefined;
+    if (!row || (row.status==="deleted" && !includeTrash)) fail("conversation_not_found");
+    return mapSummary(row);
+  }
+
   open(id:unknown, includeTrash = false):ConversationDetail {
-    if(!validId(id))fail("conversation_not_found");
-    const row=this.db.prepare(SUMMARY_SQL).get(this.localProfileId,id) as Record<string,unknown>|undefined;
-    if(!row || (row.status==="deleted" && !includeTrash))fail("conversation_not_found");
+    const conversation = this.summary(id,includeTrash);
     const messages=this.db.prepare(`SELECT id,conversation_id,sequence,role,content,status,created_at,updated_at,
       model,token_estimate,provider_response_id FROM messages WHERE conversation_id=? ORDER BY sequence`)
-      .all(id) as Record<string,unknown>[];
-    return {conversation:mapSummary(row),messages:messages.map(mapMessage)};
+      .all(conversation.id) as Record<string,unknown>[];
+    return {conversation,messages:messages.map(mapMessage)};
+  }
+
+  page(id: unknown, before: unknown = Number.MAX_SAFE_INTEGER, size = 100): ConversationDetail {
+    if (typeof before !== "number" || !Number.isSafeInteger(before) || before < 1) fail("invalid_message_page");
+    const conversation = this.summary(id);
+    const rows = this.db.prepare(`SELECT id,conversation_id,sequence,role,content,status,created_at,updated_at,
+      model,token_estimate,provider_response_id FROM messages
+      WHERE conversation_id=? AND sequence<? ORDER BY sequence DESC LIMIT ?`)
+      .all(conversation.id,before,size+1) as Record<string,unknown>[];
+    const hasOlder = rows.length > size;
+    if (hasOlder) rows.pop();
+    return {conversation,messages:rows.reverse().map(mapMessage),hasOlder};
+  }
+
+  generation(id: unknown): ConversationDetail {
+    const page = this.page(id,undefined,160);
+    if (!page.hasOlder || page.messages.some(message=>message.role==="user")) return page;
+    const user = this.db.prepare(`SELECT * FROM messages WHERE conversation_id=? AND role='user'
+      AND status='complete' ORDER BY sequence DESC LIMIT 1`).get(page.conversation.id) as Record<string,unknown>|undefined;
+    if (user) page.messages.unshift(mapMessage(user));
+    return page;
   }
 
   create(providerAccountId:unknown,model?:unknown,title?:unknown):ConversationDetail {
@@ -114,7 +140,7 @@ export class ConversationService {
       WHERE id=? AND local_profile_id=? AND status='active'`)
       .run(title.trim(),new Date().toISOString(),id,this.localProfileId);
     if(result.changes!==1)fail("conversation_not_found");
-    return this.open(id).conversation;
+    return this.summary(id);
   }
 
   archive(id:unknown):ConversationSummary {
@@ -126,7 +152,7 @@ export class ConversationService {
       const existing=this.db.prepare(SUMMARY_SQL).get(this.localProfileId,id) as Record<string,unknown>|undefined;
       if(!existing || existing.status!=="archived")fail("conversation_not_found");
     }
-    return this.open(id).conversation;
+    return this.summary(id);
   }
 
   trash(id: unknown): void {
@@ -145,7 +171,7 @@ export class ConversationService {
         (status='archived' AND provider_account_id IS NOT NULL))`)
       .run(new Date().toISOString(),id,this.localProfileId);
     if (result.changes !== 1) fail("conversation_not_restorable");
-    return this.open(id).conversation;
+    return this.summary(id);
   }
 
   concurrency(): number {

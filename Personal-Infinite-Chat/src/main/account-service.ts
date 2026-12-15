@@ -26,7 +26,8 @@ const knownCodes = new Set([
   "chat_busy","provider_busy","retry_unavailable","billing_consent_required","chat_context_too_large",
   "invalid_conversation_status","conversation_not_restorable","invalid_concurrency","invalid_chat_backup",
   "chat_backup_too_large","chat_backup_io_failed","data_integrity_failed",
-  "invalid_memory","invalid_memory_scope","memory_extract_failed",
+  "invalid_memory","invalid_message_page","invalid_memory_scope","memory_extract_failed",
+  "device_backup_mismatch","device_backup_profile_mismatch","device_backup_invalid",
   "invalid_message_role","invalid_message_status","invalid_message_content","message_not_found","invalid_search_query"
 ]);
 export function failure(error: unknown): Result<never> {

@@ -1,10 +1,17 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — M3 Windows 安装与本机恢复
+
+- 版本更新为 0.2.0。Windows CI 增加 NSIS 安装包，以及解包、安装、重装、卸载与数据探针检查。签名、跨版本在用户机器升级和真实账号验收仍待完成。
+- 聊天历史按页加载，模型构建读取有界的近期消息，压缩增量扫描历史。本机 SQLite 快照可恢复聊天、摘要、记忆及设置，保留恢复前数据库，凭证文件继续独立保存。
+- Cloud Linux 类型检查、29 项离线测试及 Electron 构建通过。运行时依赖审计报告 0 条已知漏洞。Windows 安装包验收待记录。
+- B 受 A 阶段真实账号和用户验收约束。多设备方案明确为同一用户分别授权，客户端历史保持独立。
+
 ## 2026-12-15 — M2 本机长期记忆
 
 - schema v2 增加记忆索引与账号约束。用户可从消息保存记忆，启用本机标签提取，按时间与相关性搜索、查看来源、修订及删除。旧版本标记 superseded，保留来源。
 - 记忆检索使用 FTS5、轻量双语概念和字词相似度。标签提取和共享默认关闭，跨聊天检索按设备、账号和项目控制。语义覆盖限于本地实现，不调用远程 Embedding。
-- Cloud Linux 类型检查及 28 项离线测试通过，覆盖同义检索、版本修订、来源追溯、撤销共享与账号隔离。Windows CI 和真实账号验收待验证。
+- Cloud Linux 类型检查及 28 项离线测试通过，覆盖同义检索、版本修订、来源追溯、撤销共享与账号隔离。[Windows CI 49446903823](https://github.com/luckierboria-coder/General-Projects/actions/runs/49446903823) 已通过；真实账号待验证。
 
 ## 2026-12-15 — M1 本机上下文引擎
 
@@ -68,11 +75,18 @@
 
 # Progress — English
 
+## 2026-12-15 — M3 Windows installation and local recovery
+
+- Bumped version to 0.2.0. Windows CI adds an NSIS installer with unpacked, install, reinstall, uninstall and user-data probe checks. Signing, cross-version upgrades on the user's machines and live-account acceptance remain pending.
+- Chat history loads in pages. Context assembly reads a bounded recent window and compaction scans history incrementally. Device SQLite snapshots restore chats, summaries, memories and settings, preserve the pre-restore database and keep credential files separate.
+- Cloud Linux type checking, 29 offline tests and the Electron build passed. The runtime dependency audit reported zero known vulnerabilities. Windows installer acceptance is pending.
+- Phase B follows A's live-account and user acceptance. The multi-device design uses independent authorization for the same user with separate client histories.
+
 ## 2026-12-15 — M2 local long-term memory
 
 - Schema v2 adds memory indexing and account constraints. Users can save memories from messages, enable local marker extraction, search by time and relevance, view sources, revise and delete entries. Prior versions are marked superseded and preserve provenance.
 - Retrieval uses FTS5, lightweight bilingual concepts and lexical similarity. Marker extraction and sharing are off by default. Cross-chat retrieval is scoped by device, account and project. Semantic coverage is limited to the local implementation. No remote embeddings are used.
-- Cloud Linux type checking and 28 offline tests passed, covering synonym retrieval, revisions, provenance, revocation of sharing and account isolation. Windows CI and live-account acceptance remain pending.
+- Cloud Linux type checking and 28 offline tests passed, covering synonym retrieval, revisions, provenance, revocation of sharing and account isolation. [Windows CI 49446903823](https://github.com/luckierboria-coder/General-Projects/actions/runs/49446903823) passed; live-account acceptance remains pending.
 
 ## 2026-12-15 — M1 local context engine
 

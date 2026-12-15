@@ -1,8 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
-import { join, dirname, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
-import { mkdtemp, open as openFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, open as openFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
 import { createProviderAccount, LATEST_SCHEMA_VERSION, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
@@ -10,6 +10,7 @@ import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
+import { applyDeviceRecovery, saveDeviceBackup, stageDeviceRecovery } from "./device-recovery.js";
 import { checkIntegrity, exportChats, importChats, MAX_BACKUP_BYTES } from "./chat-portability.js";
 import { MemoryService } from "./memory-service.js";
 import { ContextEngine } from "./context-engine.js";
@@ -82,6 +83,14 @@ function registerData(channel:string,handler:(event:IpcMainInvokeEvent,...args:u
   });
 }
 
+async function outsideUserData(path: string): Promise<void> {
+  const directory = await realpath(dirname(path));
+  const root = await realpath(app.getPath("userData"));
+  const distance = relative(root,directory);
+  if (!distance || (!isAbsolute(distance) && distance !== ".." && !distance.startsWith(".."+sep)))
+    throw {code:"device_backup_invalid"};
+}
+
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 960, minHeight: 640,
@@ -113,7 +122,9 @@ else {
           "Content-Security-Policy": ["default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'"] } });
       } else callback({ responseHeaders: details.responseHeaders });
     });
-    database = openDatabase(join(app.getPath("userData"), "pic.sqlite"));
+    const userData = app.getPath("userData");
+    applyDeviceRecovery(userData);
+    database = openDatabase(join(userData, "pic.sqlite"));
     getOrCreateDefaultProfile(database);
     const encryption = makeCredentialEncryption(safeStorage);
     accounts = new AccountService(createChatGPT({
@@ -174,7 +185,7 @@ else {
     registerData("pic:providers", () => conversations!.providers());
     registerData("pic:conversations:list", (_e,status) => conversations!.list(status));
     registerData("pic:conversations:create", (_e, providerId, model, title) => conversations!.create(providerId,model,title));
-    registerData("pic:conversations:open", (_e, id) => conversations!.open(id));
+    registerData("pic:conversations:open", (_e, id, before) => conversations!.page(id,before));
     registerData("pic:conversations:rename", (_e, id, title) => conversations!.rename(id,title));
     register("pic:conversations:archive", (_e, id) => chat!.isActive(id)
       ? {ok:false,code:"chat_busy"} : {ok:true,value:conversations!.archive(id)});
@@ -193,6 +204,7 @@ else {
         filters:[{name:"PIC JSON",extensions:["json"]}]
       });
       if (destination.canceled || !destination.filePath) return false;
+      await outsideUserData(destination.filePath);
       const content = exportChats(database!,conversations!,id);
       let staging: string | undefined;
       try {
@@ -232,6 +244,25 @@ else {
         throw {code:"chat_backup_io_failed"};
       }
       return importChats(database!,"local-default",content);
+    });
+    registerData("pic:data:save-device", async () => {
+      const destination = await dialog.showSaveDialog(window!, {
+        title:"Back up this device / 备份本机数据库",defaultPath:"pic-device-backup.sqlite",
+        filters:[{name:"PIC SQLite backup",extensions:["sqlite"]}]
+      });
+      if (destination.canceled || !destination.filePath) return false;
+      await outsideUserData(destination.filePath);
+      await saveDeviceBackup(database!,userData,destination.filePath);
+      return true;
+    });
+    registerData("pic:data:restore-device", async () => {
+      const source = await dialog.showOpenDialog(window!, {
+        title:"Restore this device / 恢复本机数据库",properties:["openFile"],
+        filters:[{name:"PIC SQLite backup",extensions:["sqlite"]}]
+      });
+      if (source.canceled || !source.filePaths[0]) return false;
+      await stageDeviceRecovery(userData,source.filePaths[0]);
+      return true;
     });
     registerData("pic:data:integrity", () => checkIntegrity(database!,"local-default"));
     registerData("pic:memory:list", (_e,id,query,since) => memory.search(id,query,since));

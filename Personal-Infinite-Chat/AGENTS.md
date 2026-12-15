@@ -2,7 +2,7 @@
 
 ## 接手顺序
 
-先读仓库根 PROJECT-MANAGEMENT.md、根 AGENTS.md，再读本项目 README.md、ROADMAP.md、PROGRESS.md、THIRD-PARTY-NOTICES.md。当前活动开发分支为 feature/pic-m0-foundation；未合并前不要把它描述为 main 已发布。
+先读仓库根 PROJECT-MANAGEMENT.md、根 AGENTS.md，再读本项目 README.md、ROADMAP.md、PROGRESS.md、THIRD-PARTY-NOTICES.md。权威起点为 feature/pic-m0-foundation，当前交付分支为 feature/pic-chat-engine；未合并前不要把它描述为 main 已发布。
 
 ## 已冻结目标
 
@@ -33,7 +33,7 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 
 ## 当前实现边界
 
-schema v1 已建 local_profiles、provider_accounts、conversations、messages、conversation_summaries、memory_items、memory_sources、settings 和 messages_fts。provider_accounts 不含 token/secret 字段。默认本地档案在启动时创建。M0.1a 已通过 Windows CI，真实 Plus 账号验证待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key Vault、Windows DPAPI 加密、官方 SDK Models API 验证/模型发现及 Responses 流式测试全部通过；真实 API Key 验证仍待用户实测。API Key 仅短暂经过密码输入框和本地 IPC，立即清空，不进 SQLite、日志或 localStorage；SQLite 只存元数据。完整聊天界面、上下文压缩和长期记忆检索尚未完成。
+schema v2 包含持久化聊天、局部上下文压缩、本机记忆、来源索引及设置。聊天按设备、档案及账号隔离。同一用户可在不同设备独立进行官方授权；每台设备各自持久化。API Key 和 OAuth 凭证采用 Windows DPAPI，SQLite 只存账号元数据。M0.1 至 M2 已通过 Windows 离线 CI；真实 Plus、API Key、双设备测试及用户验收仍待完成。
 
 测试要区分离线测试、Windows CI、真实账号授权、真实模型调用、用户验收。CI 通过不等于 OAuth 已验证或应用已被用户验收。每个阶段更新双语 PROGRESS。
 
@@ -43,7 +43,7 @@ schema v1 已建 local_profiles、provider_accounts、conversations、messages�
 
 ## Handoff order
 
-Read repository-root PROJECT-MANAGEMENT.md and AGENTS.md, then this project's README.md, ROADMAP.md, PROGRESS.md and THIRD-PARTY-NOTICES.md. The active development branch is feature/pic-m0-foundation; do not describe it as merged or released on main before that happens.
+Read repository-root PROJECT-MANAGEMENT.md and AGENTS.md, then this project's README.md, ROADMAP.md, PROGRESS.md and THIRD-PARTY-NOTICES.md. The authoritative starting point is feature/pic-m0-foundation. The delivery branch is feature/pic-chat-engine; do not describe it as merged or released on main before that happens.
 
 ## Frozen goals
 
@@ -74,6 +74,6 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 
 ## Current implementation boundary
 
-Schema v1 includes local_profiles, provider_accounts, conversations, messages, conversation_summaries, memory_items, memory_sources, settings and messages_fts. provider_accounts has no token/secret fields. A default local profile is created at startup. M0.1a passed Windows CI; live Plus account validation awaits user testing. M0.1b passed Windows CI: the separate OpenAI API Key Vault, Windows DPAPI encryption, official SDK Models API verification/model discovery and Responses streaming tests all passed; live API-key validation remains a user test. An API key passes transiently through a password input and local IPC, is immediately cleared, and never enters SQLite, logs or localStorage; SQLite stores metadata only. Full chat UI, context compaction and long-term memory retrieval remain incomplete.
+Schema v2 includes persistent chats, local context compaction, local memory, source indexes and settings. Chats are isolated by device, profile and account. The same user can authorize separate devices through the official flow and each device persists its own records. API keys and OAuth credentials use Windows DPAPI. SQLite stores account metadata only. M0.1 through M2 passed offline Windows CI. Live Plus, API-key, two-device and user acceptance tests remain pending.
 
 Distinguish offline tests, Windows CI, live account authorization, real model calls and user acceptance. CI success does not prove OAuth works or that the user has accepted the app. Update bilingual PROGRESS at every phase.

@@ -63,7 +63,7 @@ export default function App(): React.JSX.Element {
   const contextUsage = contexts[chatId];
   const modelChoice = chatModel[chatId] ?? "";
   const lastMessage = activeConversation?.messages.at(-1);
-  const canRetry = lastMessage?.role === "assistant" && ["failed","interrupted"].includes(lastMessage.status);
+  const canRetry = lastMessage !== undefined && lastMessage.sequence >= (currentChat?.messageCount ?? 0) && lastMessage.role === "assistant" && ["failed","interrupted"].includes(lastMessage.status);
   const active = useRef(false);
   const selected = state?.profiles.find(p => p.id === state.profileId);
   const authorized = state?.status === "connected" && state.sharing;
@@ -166,13 +166,26 @@ export default function App(): React.JSX.Element {
     } catch {setChatNotice("创建聊天失败 / Failed to create conversation.");}
     finally {setChatBusy(false);}
   }
-  async function openChat(id:string) {
+  async function openChat(id:string,before?:number) {
     setChatBusy(true);setChatNotice("");
     try {
-      const result=await window.pic.openConversation(id);
+      const result=await window.pic.openConversation(id,before);
       if(result.ok) {setRename(null);setActiveConversation(result.value);}else setChatNotice(result.code);
     } catch {setChatNotice("读取聊天失败 / Failed to open conversation.");}
     finally {setChatBusy(false);}
+  }
+  async function loadOlder() {
+    const before = activeConversation?.messages[0]?.sequence;
+    if (!before || !chatId) return;
+    const id = chatId;
+    setChatBusy(true);
+    try {
+      const result = await window.pic.openConversation(id,before);
+      if (!result.ok) { setChatNotice(result.code); return; }
+      setActiveConversation(old=>old?.conversation.id===id ? {...old,hasOlder:result.value.hasOlder,
+        messages:[...result.value.messages,...old.messages]} : old);
+    } catch { setChatNotice("operation_failed"); }
+    finally { setChatBusy(false); }
   }
   async function renameChat() {
     if(!activeConversation)return;
@@ -281,7 +294,7 @@ export default function App(): React.JSX.Element {
         if (previous?.conversation.id !== update.conversationId) return previous;
         const messages = new Map(previous.messages.map(message => [message.id,message]));
         for (const message of update.messages) messages.set(message.id,message);
-        return {conversation:{...previous.conversation,model:update.model},messages:[...messages.values()]};
+        return {...previous,conversation:{...previous.conversation,model:update.model},messages:[...messages.values()]};
       });
     });
     // No automatic model calls, sign-in, or background inference.
@@ -365,6 +378,12 @@ export default function App(): React.JSX.Element {
         <div className="row">
           <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.exportChats(),saved=>saved?"Backup saved / 已保存备份":"")}>Back up chats / 备份聊天</button>
           <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.importChats(),count=>count===null?"":`Imported / 已导入 ${count}`)}>Import or restore / 导入或恢复</button>
+          <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.saveDeviceBackup(),
+            saved=>saved?"Device backup saved / 已备份本机数据库":"")}>Back up this device / 备份本机数据库</button>
+          <button disabled={dataBusy} onClick={()=>{
+            if (window.confirm("下次打开时用本机备份恢复数据库，并保留恢复前数据库副本。继续？ / Restore this device’s database on next launch and keep a copy of the previous database?"))
+              void runData(()=>window.pic.restoreDeviceBackup(),staged=>staged?"Restart PIC to restore / 重启 PIC 以恢复":"");
+          }}>Restore this device / 恢复本机数据库</button>
           <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.checkIntegrity(),()=>"Database checks passed / 数据库检查通过")}>Check database / 检查数据库</button>
         </div>
         <label>Concurrent chats / 并发聊天
@@ -468,7 +487,7 @@ export default function App(): React.JSX.Element {
           {searchResults.length>0 && <button onClick={()=>setSearchResults([])}>Clear</button>}
         </div>
         {searchResults.length>0 && <div className="search-results">
-          {searchResults.map(hit=><button key={hit.id} onClick={()=>{setSearchResults([]);void openChat(hit.conversationId);}}>
+          {searchResults.map(hit=><button key={hit.id} onClick={()=>{setSearchResults([]);setSourceMessage(hit.id);void openChat(hit.conversationId,hit.sequence+51);}}>
             <strong>{hit.conversationTitle}</strong><small>{hit.content.slice(0,180)}</small>
           </button>)}
         </div>}
@@ -476,10 +495,14 @@ export default function App(): React.JSX.Element {
           id={chatId} messages={activeConversation.messages} openSource={source=>{
             setShowMemory(false);
             setSourceMessage(source.messageId);
-            if (source.conversationId !== chatId) void openChat(source.conversationId);
+            if (source.conversationId !== chatId || !activeConversation.messages.some(message=>message.id===source.messageId))
+              void openChat(source.conversationId,source.sequence+51);
           }}/>}
         {activeConversation ? <>
           <div className="chat-message-list">
+            {activeConversation.hasOlder && <button disabled={chatBusy} onClick={()=>void loadOlder()}>Load older messages / 加载更早消息</button>}
+            {!!activeConversation.messages.length && activeConversation.messages.at(-1)!.sequence < activeConversation.conversation.messageCount &&
+              <button disabled={chatBusy} onClick={()=>void openChat(chatId)}>Jump to latest / 跳到最新</button>}
             {activeConversation.messages.map(message=><article id={"message-"+message.id} key={message.id} className={"chat-message "+message.role}>
               <div className="message-role">{message.role} · {message.status}</div>
               <div className="message-content">{message.content || (message.status==="streaming"?"Generating…":"")}</div>

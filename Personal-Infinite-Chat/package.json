@@ -1,6 +1,6 @@
 {
   "name": "personal-infinite-chat",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -19,9 +19,10 @@
     "build": "npm run build:siwc && electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "npm run build:siwc && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/database.test.ts tests/account-service.test.ts tests/api-key.test.ts tests/conversation.test.ts tests/chat.test.ts tests/portability.test.ts tests/context.test.ts tests/memory.test.ts",
+    "test": "node --experimental-strip-types --test tests/database.test.ts tests/account-service.test.ts tests/api-key.test.ts tests/conversation.test.ts tests/chat.test.ts tests/portability.test.ts tests/context.test.ts tests/memory.test.ts tests/recovery.test.ts",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
-    "package:win": "npm run build && npm run rebuild:native && electron-builder --win --dir"
+    "package:win": "npm run build && npm run rebuild:native && electron-builder --win --dir --publish never",
+    "package:installer": "electron-builder --win nsis --prepackaged release/win-unpacked --publish never"
   },
   "dependencies": {
     "@siwc/local": "0.1.0",
@@ -78,6 +79,7 @@
     },
     "nsis": {
       "oneClick": false,
+      "deleteAppDataOnUninstall": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true

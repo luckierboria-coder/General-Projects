@@ -24,9 +24,15 @@ PIC 在本机计算 Token 预算，保留近期完整轮次，并按相关性取
 
 聊天归档后仍能通过搜索查看。移到回收站后从普通搜索隐藏，可恢复到归档。设置中可备份原始聊天记录及进行完整性检查。每个 JSON 文件上限 128 MiB，含聊天明文。导入将聊天恢复为独立的归档副本，保留回收站状态，移除账号绑定且不覆盖已有聊天。
 
+## 安装、升级与本机恢复
+
+在 Windows 上下载 CI 的 `personal-infinite-chat-windows-installer`，解压后运行其中的 Setup.exe。可从 Windows 设置卸载。安装和重装均沿用该 Windows 用户的应用数据目录；应用和凭证由各设备分别保存。安装包尚未签名。
+
+设置中的「备份本机数据库」保存聊天、摘要、记忆、聊天设置和账号元数据。备份含明文数据库，凭证文件另存于本机。选择同一安装实例创建的备份并重启 PIC 可恢复数据库。恢复前的数据库保留在应用数据目录的 `pic-before-recovery-*` 文件夹。
+
 ## 真实账号验收
 
-1. 从进度文档中的 Windows CI 下载并解压 Windows 构建，运行 `Personal Infinite Chat.exe`。
+1. 从进度文档的 Windows CI 下载并运行安装包，启动 PIC。
 2. 在 Connections 里走官方 ChatGPT 授权，用已授权账号新建聊天并加载模型。选择实际列出的模型，发送短消息，确认实时输出。再发送一条，点停止，确认部分回复保留，并重试。退出重开应用后确认记录仍可读取。
 3. 如需验证同一 ChatGPT 账号的多设备使用，在第二台自有 Windows 设备重复安装与官方授权。在两台设备分别生成短回复，然后搜索另一台设备上的测试消息，确认找不到。授权各自在本机加密保存。每台设备的聊天、摘要和记忆各自保存。同一 ChatGPT 账号只用于模型授权，不会合并或自动同步设备数据。
 4. 在 Connections 添加自己的 API Key，另建 API 聊天并加载模型。阅读计费确认后再发送短消息，验证输出、取消和重试。该请求按所选模型向 API 组织计费。
@@ -88,9 +94,15 @@ Enable local extraction to use markers such as “Remember:”, “Preference:�
 
 Archived chats remain searchable. Trash hides chats from normal search and supports restoring them to the archive. Settings provides chat history backup and database integrity checks. Each JSON file is limited to 128 MiB and contains plaintext chat records. Imports restore detached copies into the archive, preserve trash status, and leave existing chats intact.
 
+## Installation, upgrades and device recovery
+
+On Windows, download the `personal-infinite-chat-windows-installer` CI artifact, extract it and run the Setup.exe inside it. Uninstall it from Windows Settings. Installation and reinstallation reuse that Windows user's application-data directory. Each device keeps its own app data and credentials. The installer is unsigned.
+
+Back up this device in Settings to save chats, summaries, memories, chat settings and account metadata. The backup is a plaintext database. Credential files remain separate on the device. To restore, select a backup from the same installation and restart PIC. The previous database is retained in a `pic-before-recovery-*` folder under the application-data directory.
+
 ## Live-account acceptance
 
-1. Download and extract the Windows build linked from the progress document. Run `Personal Infinite Chat.exe`.
+1. Download the Windows installer linked from the progress document, install it and start PIC.
 2. Complete the official ChatGPT authorization in Connections. Create a chat using the authorized account and load models. Pick a listed model and send a short prompt. Verify the live stream, then send another prompt, stop the stream, confirm the partial response remains, and retry. Restart and reopen the chat to verify the saved history.
 3. To verify the same ChatGPT account across devices, install and complete the official authorization on a second Windows device you own. Generate a short reply on each device, then search for the other device’s test message and verify it is absent. Each device encrypts its authorization locally and retains its own chats, summaries and memories. The shared ChatGPT identity authorizes model requests without merging or automatically syncing device data.
 4. Add your own API key in Connections, then create a separate API chat and load models. Read and approve the billing confirmation before sending a short prompt. Test streaming, cancellation and retry. The API organization is billed at the selected model's rates.

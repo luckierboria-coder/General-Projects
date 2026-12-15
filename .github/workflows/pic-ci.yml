@@ -2,7 +2,7 @@ name: Personal Infinite Chat - Windows CI
 
 on:
   push:
-    branches: [main, feature/pic-m0-foundation]
+    branches: [main, feature/pic-m0-foundation, feature/pic-chat-engine]
     paths:
       - "Personal-Infinite-Chat/**"
       - ".github/workflows/pic-ci.yml"
@@ -43,14 +43,11 @@ jobs:
       - name: TypeScript type check
         run: npm run typecheck
 
-      - name: Database regression tests
+      - name: Offline regression tests
         run: npm test
 
       - name: Build desktop application
         run: npm run build
-
-      - name: Rebuild native SQLite module for Electron
-        run: npm run rebuild:native
 
       - name: Package Windows application directory
         run: npm run package:win
@@ -71,3 +68,19 @@ jobs:
           path: Personal-Infinite-Chat/release/win-unpacked/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build Windows installer
+        run: npm run package:installer
+
+      - name: Validate install, reinstall and uninstall
+        shell: pwsh
+        run: |
+          ./scripts/installer-smoke.ps1
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-infinite-chat-windows-installer
+          path: Personal-Infinite-Chat/release/*Setup*.exe
+          if-no-files-found: error
+          retention-days: 30

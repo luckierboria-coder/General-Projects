@@ -74,7 +74,7 @@ export interface ChatUpdate {
   model: string;
   context?: ContextUsage;
 }
-export interface ConversationDetail { conversation:ConversationSummary; messages:ConversationMessage[] }
+export interface ConversationDetail { conversation:ConversationSummary; messages:ConversationMessage[]; hasOlder?:boolean }
 export interface ConversationSearchHit extends ConversationMessage { conversationTitle:string; rank:number }
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };
 export const TEST_PROMPT = "Reply with exactly: PIC connection OK";
@@ -102,7 +102,7 @@ export interface PicBridge {
   listProviders(): Promise<Result<ProviderOption[]>>;
   listConversations(status?: ConversationSummary["status"]): Promise<Result<ConversationSummary[]>>;
   createConversation(providerAccountId:string,model?:string|null,title?:string): Promise<Result<ConversationDetail>>;
-  openConversation(id:string): Promise<Result<ConversationDetail>>;
+  openConversation(id:string,before?:number): Promise<Result<ConversationDetail>>;
   renameConversation(id:string,title:string): Promise<Result<ConversationSummary>>;
   archiveConversation(id:string): Promise<Result<ConversationSummary>>;
   trashConversation(id: string): Promise<Result<void>>;
@@ -111,6 +111,8 @@ export interface PicBridge {
   setConcurrency(limit: number): Promise<Result<number>>;
   exportChats(id?: string): Promise<Result<boolean>>;
   importChats(): Promise<Result<number | null>>;
+  saveDeviceBackup(): Promise<Result<boolean>>;
+  restoreDeviceBackup(): Promise<Result<boolean>>;
   checkIntegrity(): Promise<Result<void>>;
   listMemories(id: string, query?: string, since?: string): Promise<Result<MemoryEntry[]>>;
   memoryPreferences(id: string): Promise<Result<MemoryPreference>>;
