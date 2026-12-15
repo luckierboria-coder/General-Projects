@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -8,6 +8,7 @@ import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
 import { createProviderAccount, LATEST_SCHEMA_VERSION, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 import { makeCredentialEncryption } from "./credential-encryption.js";
 import { SignInBrowser } from "./sign-in-browser.js";
+import { installSystemNetworkFetch } from "./system-network.js";
 import { AccountService, failure } from "./account-service.js";
 import { prepareDeviceDirectory } from "./device-storage.js";
 import { applyDeviceRecovery, saveDeviceBackup, stageDeviceRecovery } from "./device-recovery.js";
@@ -123,6 +124,12 @@ if (!smoke && !app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => { if (window) { if (window.isMinimized()) window.restore(); window.focus(); } });
   app.whenReady().then(async () => {
+    // SIWC and the Responses SDK use global fetch. Route it through Chromium so
+    // Windows system proxy, PAC/WPAD and authenticated proxy settings are honored.
+    await installSystemNetworkFetch(
+      () => session.defaultSession.setProxy({ mode: "system" }),
+      net.fetch.bind(net) as typeof fetch
+    );
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     if (app.isPackaged) session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
