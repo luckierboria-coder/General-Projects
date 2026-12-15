@@ -5,7 +5,7 @@
 - 用户实测登录失败且系统浏览器未打开。代码审计确认 SIWC 会先请求 OpenID 配置，再调用浏览器；因此该现象发生在浏览器启动之前，不能归因于默认浏览器启动失败。
 - Electron 主进程原先使用 Node.js 全局 fetch，未配置环境代理；在 Windows 仅通过系统代理联网的环境中，可能无法访问 auth.openai.com。改用 Electron Chromium net.fetch，并在应用 ready 后显式设置默认 Session 为 system proxy，支持系统代理、PAC/WPAD 与代理认证。未修改固定版本 SIWC DevKit。
 - IPC 仅保留经过格式校验的 HTTP 状态码和 Request ID，不传递服务器响应正文、Token 或其他原始异常内容。新增网络传输与脱敏诊断测试。
-- Cloud CI 及用户真实 ChatGPT 授权仍待验证。
+- Windows CI [49467904387](https://github.com/luckierboria-coder/General-Projects/actions/runs/49467904387) 全部通过：类型检查、离线测试、Electron 构建、打包运行冒烟、NSIS 安装包，以及安装/重装/卸载验证。产物：unpacked 189,023,995 bytes；installer 139,537,493 bytes。真实 ChatGPT OAuth 与用户机器代理实测仍待完成。
 
 # Progress — English
 
@@ -14,7 +14,7 @@
 - The reported sign-in failure occurs before the system browser opens. Source inspection confirms SIWC fetches OpenID discovery metadata before invoking the browser launcher.
 - The Electron main process previously used Node.js global fetch without configuring environment-proxy support. This can fail on Windows systems that require the OS proxy. The app now uses Electron Chromium net.fetch and explicitly selects the default Session's system proxy after app readiness, covering system proxy, PAC/WPAD and authenticated proxy configurations. The pinned SIWC DevKit remains unchanged.
 - IPC preserves only validated HTTP status codes and Request IDs. It never forwards response bodies, tokens or raw exception messages. Added network-transport and sanitized-diagnostics tests.
-- Cloud CI and live ChatGPT authorization on the user's device remain pending.
+- Windows CI [49467904387](https://github.com/luckierboria-coder/General-Projects/actions/runs/49467904387) passed type checking, offline tests, Electron build, packaged runtime smoke test, NSIS installer build and install/reinstall/uninstall validation. Artifacts: unpacked 189,023,995 bytes; installer 139,537,493 bytes. Live ChatGPT OAuth and proxy verification on the user's machine remain pending.
 
 ## 0.2.1 — 登录提示与浏览器备用入口
 
