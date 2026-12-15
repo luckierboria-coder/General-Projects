@@ -91,11 +91,14 @@ export interface LocalChatAction {
 }
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };
 export const TEST_PROMPT = "Reply with exactly: PIC connection OK";
+export type SignInBrowserState = "idle" | "preparing" | "opening" | "waiting" | "browser_unavailable";
 export interface PicBridge {
   getStatus(): Promise<PicStatus>;
   accounts(): Promise<Result<AccountState>>;
   signIn(mode: "new" | "selected", profileId?: string): Promise<Result<AccountState>>;
   cancelSignIn(): Promise<Result<void>>;
+  copySignInLink(): Promise<Result<void>>;
+  onSignInBrowserState(listener: (state: SignInBrowserState) => void): () => void;
   selectAccount(id: string): Promise<Result<AccountState>>;
   disconnect(): Promise<Result<AccountState>>;
   models(): Promise<Result<ModelChoice[]>>;

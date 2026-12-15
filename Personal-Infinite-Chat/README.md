@@ -40,6 +40,8 @@ PIC 在本机计算 Token 预算，保留近期完整轮次，并按相关性取
 3. 如需验证同一 ChatGPT 账号的多设备使用，在第二台自有 Windows 设备重复安装与官方授权。在两台设备分别生成短回复，然后搜索另一台设备上的测试消息，确认找不到。授权各自在本机加密保存。每台设备的聊天、摘要和记忆各自保存。同一 ChatGPT 账号只用于模型授权，不会合并或自动同步设备数据。
 4. 授权一个临时工作目录，在聊天中选择它，再走一遍提议、执行和结果确认。
 
+如果点击 **Continue with ChatGPT** 后没看到浏览器，先勾选登录同意说明。若连接设置显示「复制官方授权链接」，请复制并粘贴到**运行 PIC 的同一台电脑**上的浏览器地址栏，同时让 PIC 保持等待登录。若错误提示无法获取或验证登录配置，先确认该电脑可访问 `https://auth.openai.com`，然后重试。
+
 ## Local Agent
 
 在聊天中选择已授权的项目目录，使用「提议本机操作」。查看提议并逐次确认写入、进程或 PowerShell。结果默认留在本机聊天中，可以在审阅后提交给当前对话。参见 [Local Agent 指南](LOCAL-AGENT.md)。
@@ -119,6 +121,8 @@ Back up this device in Settings to save chats, summaries, memories, chat setting
 2. Complete the official ChatGPT authorization in Connections. Create a chat using the authorized account and load models. Pick a listed model and send a short prompt. Verify the live stream, then send another prompt, stop the stream, confirm the partial response remains, and retry. Restart and reopen the chat to verify the saved history.
 3. To verify the same ChatGPT account across devices, install and complete the official authorization on a second Windows device you own. Generate a short reply on each device, then search for the other device’s test message and verify it is absent. Each device encrypts its authorization locally and retains its own chats, summaries and memories. The shared ChatGPT identity authorizes model requests without merging or automatically syncing device data.
 4. Authorize a disposable workspace, select it in chat, and exercise proposal, execution and result review.
+
+If **Continue with ChatGPT** does not open the browser, tick the consent checkbox first. If Connections shows **Copy official sign-in link**, paste it into a browser on the **same PC as PIC** while PIC is waiting. If the app reports that it cannot obtain or verify sign-in configuration, check that the PC can reach `https://auth.openai.com`, then retry.
 
 ## Local Agent
 

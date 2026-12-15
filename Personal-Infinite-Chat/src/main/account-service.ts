@@ -14,7 +14,8 @@ function publicProfile(profile: LoginProfile) {
 const knownCodes = new Set([
   "storage_encryption_unavailable", "storage_decryption_failed", "storage_encrypted_invalid",
   "storage_provider_mismatch", "storage_encryption_failed", "storage_too_large", "invalid_config",
-  "sign_in_required", "sharing_not_enabled", "connection_busy", "connection_changed",
+  "discovery_failed", "browser_unavailable", "callback_port_unavailable", "callback_failed",
+  "registration_incomplete", "sign_in_link_unavailable", "sign_in_required", "sharing_not_enabled", "connection_busy", "connection_changed",
   "profile_not_found", "registration_upgrade_required", "cancelled", "sign_in_failed",
   "invalid_token", "invalid_grant", "account_mismatch", "refresh_not_ready",
   "subscription_sharing_usage_limit_exceeded", "subscription_sharing_usage_unavailable",

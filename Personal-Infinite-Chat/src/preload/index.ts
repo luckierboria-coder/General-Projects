@@ -6,6 +6,15 @@ const bridge: PicBridge = {
   accounts: () => ipcRenderer.invoke("pic:accounts"),
   signIn: (mode, id) => ipcRenderer.invoke("pic:sign-in", mode, id),
   cancelSignIn: () => ipcRenderer.invoke("pic:cancel-sign-in"),
+  copySignInLink: () => ipcRenderer.invoke("pic:copy-sign-in-link"),
+  onSignInBrowserState: listener => {
+    const handler = (_event: Electron.IpcRendererEvent, value: unknown) => {
+      if (value === "idle" || value === "preparing" || value === "opening" || value === "waiting" ||
+          value === "browser_unavailable") listener(value);
+    };
+    ipcRenderer.on("pic:sign-in-browser", handler);
+    return () => ipcRenderer.removeListener("pic:sign-in-browser",handler);
+  },
   selectAccount: id => ipcRenderer.invoke("pic:select-account", id),
   disconnect: () => ipcRenderer.invoke("pic:disconnect"),
   models: () => ipcRenderer.invoke("pic:models"),

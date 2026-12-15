@@ -1,5 +1,9 @@
 # 进度 — 简体中文
 
+## 0.2.1 — 登录提示与浏览器备用入口
+
+- 登录按钮会提示缺少同意勾选，在同一区域显示 OpenAI 配置、浏览器启动和回调错误。授权链接生成后可主动复制到本机浏览器。采用原 SIWC 授权及本机回调，未修改 DevKit。Cloud 类型检查和构建通过，38 项测试通过、1 项 Windows 专用测试跳过。真实账号仍需要用户本人授权。
+
 ## Web 客户端范围调整
 
 - 暂缓 B 阶段 Web 客户端开发，保留在 ROADMAP.md，恢复时间未定。当前继续聚焦 Windows 桌面端。此项为文档变更。
@@ -95,6 +99,10 @@
 ---
 
 # Progress — English
+
+## 0.2.1 — Sign-in feedback and browser fallback
+
+- The sign-in button explains missing consent and shows OpenAI discovery, browser launch and callback errors beside the control. After the official link is generated, the user can copy it into a browser on the same PC. The SIWC authorization and loopback callback are preserved. Cloud type checking and build passed, with 38 tests passed and one Windows-only test skipped. Live account authorization still requires the user.
 
 ## Web client scope update
 
