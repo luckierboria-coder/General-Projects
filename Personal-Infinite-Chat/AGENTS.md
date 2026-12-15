@@ -101,6 +101,8 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 
 ## Current implementation boundary
 
+Provider HTTP requests in the Electron main process use Chromium `net.fetch` through the default Session in system-proxy mode. This is required for Windows system proxy, PAC/WPAD and authenticated proxy compatibility; do not replace it with unconfigured Node global fetch or modify the pinned SIWC vendor source.
+
 The current delivery branch contains M0.2b/M0.2c, M1, M2 and M3: persistent streamed chat, concurrency/data management, local context compaction, long-term memory, Windows NSIS install/reinstall/uninstall and local database recovery. Windows CI [49447513751](https://github.com/luckierboria-coder/General-Projects/actions/runs/49447513751) passed all steps, including type checking, 29 offline tests, Electron build, packaged runtime smoke test, NSIS installer build and install/reinstall/uninstall validation. Artifacts: unpacked 189,015,222 bytes; installer 139,529,668 bytes. Live Plus tests, multi-device authorization, cross-version upgrades on the user's machines and user acceptance remain pending.
 
 
