@@ -393,7 +393,7 @@ export class LocalAgentService {
   }
 
   private processEnvironment(): NodeJS.ProcessEnv {
-    const allowed = /^(path|pathext|systemroot|windir|comspec|temp|tmp|lang|lc_all|number_of_processors|processor_architecture)$/i;
+    const allowed = /^(path|pathext|systemroot|windir|comspec|temp|tmp|lang|lc_all|number_of_processors|processor_architecture|systemdrive|userprofile|homedrive|homepath|appdata|localappdata|programdata|allusersprofile|programfiles(?:\(x86\))?|commonprogramfiles(?:\(x86\))?|psmodulepath)$/i;
     return Object.fromEntries(Object.entries(process.env).filter(([key])=>allowed.test(key)));
   }
 
@@ -536,7 +536,7 @@ export class LocalAgentService {
     await this.getWorkspace(workspace.id);
     if (relative(cwd,await this.resolveExisting(workspace.path,args.working_directory))!=="") fail("local_agent_path_changed");
     return this.executeChild(
-      join(system,"System32","WindowsPowerShell","v1.0","powershell.exe"), ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", args.script],
+      join(system,"System32","WindowsPowerShell","v1.0","powershell.exe"), ["-NoLogo","-NoProfile","-NonInteractive","-EncodedCommand",Buffer.from(args.script,"utf16le").toString("base64")],
       cwd, timeoutMs, controller
     );
   }

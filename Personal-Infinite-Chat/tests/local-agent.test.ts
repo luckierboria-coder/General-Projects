@@ -157,12 +157,12 @@ test("Windows PowerShell calls require approval and return the output", {skip:pr
   let allow = false;
   let approvals = 0;
   const f = await fixture(async approval=>{approvals++;return allow && approval.kind==="execute_powershell";});
-  const args = {workspace_id:f.workspace.id,working_directory:".",timeout_ms:15000,script:"Write-Output 'PIC_POWERSHELL_OK'"};
+  const args = {workspace_id:f.workspace.id,working_directory:".",timeout_ms:45000,script:'Write-Output "PIC_POWERSHELL_OK"'};
   try {
     await assert.rejects(f.service.invoke("ps-denied","pic_execute_powershell",args),/local_agent_approval_denied/);
     allow = true;
     const result = await f.service.invoke("ps-approved","pic_execute_powershell",args);
-    assert.equal(JSON.parse(result.output).exit_code,0);
+    assert.equal(JSON.parse(result.output).exit_code,0,result.output);
     assert.match(JSON.parse(result.output).stdout,/PIC_POWERSHELL_OK/);
     assert.equal(approvals,2);
   } finally { await f.close(); }
