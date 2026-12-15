@@ -1,10 +1,20 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — 跨 Agent 持久化与 Local Agent 交接状态
+
+- 当前权威交付分支：`feature/pic-chat-engine`，基准 head `3648f89bf7b34265a6814aca1a19b12a4d8cfe8b`。所有新 Agent 必须先保护 Cloud Work 工作区的未提交修改，再 fetch 远端；不得 reset/clean 覆盖已有工作。
+- Local Agent 基础实现已推送至 `agent/chatgpt/pic-local-agent-20261215`，commit `c5a5c1d01c3817b3bffd02140112ca841eeb0bc8`；来源分支 Windows CI [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291) 全部通过。
+- PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) 目标为 `feature/pic-chat-engine`，GitHub 报告 `mergeable=false / dirty`。尚未合并，不能把 Local Agent 说成当前交付分支已具备。
+- 冲突主要涉及 AGENTS/README/ROADMAP/PROGRESS、package.json、主进程 index.ts、preload、shared API 和 App.tsx。Cloud Work 需在自己的分支逐项移植并保留 M0.2b–M3 现有功能；不得盲目合并、强推或重置。
+- 本轮新增跨 Agent / Codex Cloud 交接规范：所有项目状态变更必须提交 GitHub；每个 Agent 使用独立分支与 PR；Cloud Work 任务不会自动同步其他 Agent 的推送；用户现有 Codex Cloud 环境为多项目共用，不另建 PIC 专用环境。
+- 根目录统一管理规范已通过 PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2) 合并到 main，merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`。本项目交接文档和状态修订由 PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3) 提交。
+- 模型自动 tool-call 循环尚未实现。先完成 M0.3 Local Agent 集成，再实现 API Key Provider 的 Responses API tool calling；SIWC DevKit 未暴露 tools 参数，Plus 通道继续禁用自动工具调用。
+
 ## 2026-12-15 — M3 Windows 安装与本机恢复
 
 - 版本更新为 0.2.0。Windows CI 增加 NSIS 安装包，以及解包、安装、重装、卸载与数据探针检查。签名、跨版本在用户机器升级和真实账号验收仍待完成。
 - 聊天历史按页加载，模型构建读取有界的近期消息，压缩增量扫描历史。本机 SQLite 快照可恢复聊天、摘要、记忆及设置，保留恢复前数据库，凭证文件继续独立保存。
-- Cloud Linux 类型检查、29 项离线测试及 Electron 构建通过。运行时依赖审计报告 0 条已知漏洞。Windows 安装包验收待记录。
+- Cloud Linux 类型检查、29 项离线测试及 Electron 构建通过。运行时依赖审计报告 0 条已知漏洞。Windows CI [49447513751](https://github.com/luckierboria-coder/General-Projects/actions/runs/49447513751) 全部通过，安装、重装和卸载验证成功。
 - B 受 A 阶段真实账号和用户验收约束。多设备方案明确为同一用户分别授权，客户端历史保持独立。
 
 ## 2026-12-15 — M2 本机长期记忆
@@ -75,11 +85,21 @@
 
 # Progress — English
 
+## 2026-12-15 — Cross-Agent persistence and Local Agent handoff status
+
+- Current authoritative delivery branch: `feature/pic-chat-engine`, baseline head `3648f89bf7b34265a6814aca1a19b12a4d8cfe8b`. Every new Agent must preserve uncommitted Cloud Work changes before fetching remote refs; do not reset/clean over existing work.
+- The Local Agent foundation was pushed to `agent/chatgpt/pic-local-agent-20261215`, commit `c5a5c1d01c3817b3bffd02140112ca841eeb0bc8`; source-branch Windows CI [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291) passed all steps.
+- PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) targets `feature/pic-chat-engine`; GitHub reports `mergeable=false / dirty`. It has not been merged. Do not claim Local Agent is already present on the delivery branch.
+- Conflicts/overlaps cover AGENTS/README/ROADMAP/PROGRESS, package.json, main-process index.ts, preload, shared API and App.tsx. Cloud Work must port and reconcile each file on its own branch while preserving existing M0.2b–M3 functionality; do not blindly merge, force-push or reset.
+- Added cross-Agent / Codex Cloud handoff rules: every project-state change must be committed to GitHub; each Agent uses an isolated branch and PR; Cloud Work tasks do not auto-sync commits pushed by other Agents; the user's existing Codex Cloud environment is shared across projects and no PIC-only environment should be created.
+- The root management standard was merged into main through PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2), merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`. This project's handoff/status documentation is proposed through PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3).
+- The model-driven tool-call loop is not implemented. Complete M0.3 Local Agent integration first, then implement Responses API tool calling for the API-key Provider. The pinned SIWC DevKit does not expose tools, so keep automatic tool calling disabled for Plus.
+
 ## 2026-12-15 — M3 Windows installation and local recovery
 
 - Bumped version to 0.2.0. Windows CI adds an NSIS installer with unpacked, install, reinstall, uninstall and user-data probe checks. Signing, cross-version upgrades on the user's machines and live-account acceptance remain pending.
 - Chat history loads in pages. Context assembly reads a bounded recent window and compaction scans history incrementally. Device SQLite snapshots restore chats, summaries, memories and settings, preserve the pre-restore database and keep credential files separate.
-- Cloud Linux type checking, 29 offline tests and the Electron build passed. The runtime dependency audit reported zero known vulnerabilities. Windows installer acceptance is pending.
+- Cloud Linux type checking, 29 offline tests and the Electron build passed. The runtime dependency audit reported zero known vulnerabilities. Windows CI [49447513751](https://github.com/luckierboria-coder/General-Projects/actions/runs/49447513751) passed all steps, including install, reinstall and uninstall validation.
 - Phase B follows A's live-account and user acceptance. The multi-device design uses independent authorization for the same user with separate client histories.
 
 ## 2026-12-15 — M2 local long-term memory
