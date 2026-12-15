@@ -23,12 +23,12 @@
 
 ## 2026-12-15 Codex App Server advanced integration handoff
 
-- Development branch: `agent/chatgpt/pic-codex-app-server-20261215`; use the live [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) head for the current SHA; last code-fix checkpoint: `c5ea7df4e22ddc6d07ecb1087fb3282aed04836e`.
+- Development branch: `agent/chatgpt/pic-codex-app-server-20261215`; use the live [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) head for the current SHA; current head: `05dff2c76a9f9daf888300218729a8b587c6b4bb`.
 - Current PR: [#8 — PIC: add Codex App Server local Agent runtime (M0.1)](https://github.com/luckierboria-coder/General-Projects/pull/8), draft, based on PR #7's branch. Merge [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) first, then retarget PR #8 to `feature/pic-chat-engine`.
 - Goal: replace the custom text-proposal local execution layer with official Codex App Server; Node.js manages the native App Server process and JSON-RPC.
 - Read [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md), `src/main/codex-app-server-process.ts`, `tests/codex-app-server.test.ts` and `scripts/codex-app-server-probe.mjs`.
 - Pinned version: Codex `rust-v0.177.4`; Windows x64 App Server ZIP SHA-256: `d6f236cfea5b03add5a5e05162b77701f55984503581b743006b7edfbdddfc47`.
-- Code checkpoint: `c5ea7df4e22ddc6d07ecb1087fb3282aed04836e`. Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) passed (47 tests, real-binary protocol initialization, build and install/reinstall/uninstall); SIWC token bridge, inference, approval UI and PIC chat integration are not complete.
+- Current head: `05dff2c76a9f9daf888300218729a8b587c6b4bb`. Latest Windows CI [49486844490](https://github.com/luckierboria-coder/General-Projects/actions/runs/49486844490) passed dependency install, typecheck, offline tests, pinned Codex binary SHA-256, real-binary JSON-RPC initialize (no inference), Electron build, packaged smoke, NSIS build and install/reinstall/uninstall. SIWC token bridge, live inference, approval UI and PIC chat integration are not complete.
 - Blocker: pinned SIWC DevKit exposes no public access-token lease API. Do not parse private encrypted storage, edit vendor, expose tokens or switch to API keys. Audit the Token Broker first.
 - This is stacked on PR #7's branch. Do not duplicate PR #7 changes. Use actual GitHub PR/CI state.
 
