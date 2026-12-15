@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { TEST_PROMPT, type AccountState, type ApiKeyState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
+import LocalAgentSettings from "./LocalAgentSettings.js";
 
 const errors: Record<string,string> = {
   storage_encryption_unavailable: "Windows 安全存储不可用 / Windows secure storage unavailable.",
@@ -279,8 +280,7 @@ export default function App(): React.JSX.Element {
           {apiBusy && <p role="status">API 处理中 / API operation: {apiBusy}</p>}
           {apiNotice && <p role="alert" className="error-text">{apiNotice}</p>}
         </section>
-
-
+        <LocalAgentSettings />
       </div> : <div className="chat-workspace">
         <div className="chat-toolbar">
           <div>

@@ -21,7 +21,17 @@ const knownCodes = new Set([
   "model_not_available", "account_changed", "invalid_argument",
   "provider_account_conflict","provider_account_not_found","provider_account_disconnected",
   "conversation_not_found","conversation_not_active","invalid_conversation_title","invalid_model",
-  "invalid_message_role","invalid_message_status","invalid_message_content","message_not_found","invalid_search_query"
+  "invalid_message_role","invalid_message_status","invalid_message_content","message_not_found","invalid_search_query",
+  "local_agent_settings_invalid","local_agent_invalid_workspace","local_agent_workspace_unavailable",
+  "local_agent_workspace_not_directory","local_agent_workspace_limit","local_agent_workspace_not_found",
+  "local_agent_invalid_path","local_agent_path_outside_workspace","local_agent_path_not_found",
+  "local_agent_sensitive_path_blocked","local_agent_not_directory","local_agent_not_file",
+  "local_agent_file_too_large","local_agent_binary_file","local_agent_approval_failed",
+  "local_agent_approval_denied","local_agent_invalid_arguments","local_agent_invalid_tool_call",
+  "local_agent_tool_call_active","local_agent_unknown_tool","local_agent_parent_not_found",
+  "local_agent_symlink_not_allowed","local_agent_file_exists","local_agent_file_write_failed",
+  "local_agent_invalid_executable","local_agent_invalid_timeout","local_agent_process_start_failed",
+  "local_agent_powershell_windows_only","local_agent_invalid_script","local_agent_unavailable"
 ]);
 export function failure(error: unknown): Result<never> {
   const code = error && typeof error === "object" && "code" in error ? error.code : undefined;

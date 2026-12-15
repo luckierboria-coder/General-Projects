@@ -6,7 +6,7 @@
 
 M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub Actions 完整验收：[CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916)，commit 25181204c5b0e31d843db31bb947694b31fefc7a。npm ci、TypeScript 类型检查、数据库回归测试、Electron 构建、原生 SQLite 模块重建、Windows unpacked 打包均通过。已生成 178,703,891-byte Windows artifact。
 
-M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key DPAPI 加密档案、Models API 验证、模型发现、Responses 流式诊断、离线测试及打包冒烟全部通过（[CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)）。真实 API Key 和 Plus 账号仍需用户实测。下一步进入 M0.2 持久化多聊天。完整聊天功能、上下文引擎和长期记忆尚未完成。
+M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI；M0.2a 持久化多聊天工作区已通过 Windows CI（[CI Run 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047)）。已开始 M0.2b 完整聊天和统一 Provider 接口。Local Agent 第一阶段已加入：工作区授权、文件读写、进程/PowerShell 执行、逐次确认和取消接口；本次变更的 Windows CI 验证待完成。模型自动工具调用循环尚未接入；真实 Plus/API Key 账号实测仍待用户完成。
 
 ## 开发环境（Windows）
 
@@ -35,6 +35,7 @@ Electron 45、electron-vite 6、React 19、TypeScript 7、better-sqlite3 13、SQ
 - AGENTS.md：Agent 开发约束与环境命令
 - ROADMAP.md：阶段目标及验收
 - PROGRESS.md：当前真实进度与验证记录
+- LOCAL-AGENT.md：本地执行代理架构、安全边界与工具规格
 - THIRD-PARTY-NOTICES.md：第三方许可
 
 ---
@@ -61,7 +62,7 @@ M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential pro
 - Build: npm run build
 - Windows unpacked package: npm run package:win
 
-The SQLite database is pic.sqlite in Electron's userData directory. Schema v1 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. SIWC credentials use the official DevKit's Windows DPAPI-backed store; API keys live in a separate DPAPI-encrypted file while SQLite stores metadata only. The connection-lab UI is not yet wired to persistent chat storage.
+The SQLite database is pic.sqlite in Electron's userData directory. Schema v1 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. SIWC credentials use the official DevKit's Windows DPAPI-backed store; API keys live in a separate DPAPI-encrypted file while SQLite stores metadata only. The persistent chat workspace is wired to SQLite. The Local Agent settings panel manages explicitly authorized workspace roots; model-driven tool execution will be connected through the provider-neutral tool-call loop in M0.2b/M0.2c.
 
 ## Stack
 

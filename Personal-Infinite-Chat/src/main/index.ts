@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, session, type IpcMainInvokeEvent } from "electron";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -10,6 +10,7 @@ import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
 import { ConversationService } from "./conversation-service.js";
+import { LocalAgentService } from "./local-agent-service.js";
 import type { AccountState, Result } from "../shared/api.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +21,7 @@ let database: PicDatabase | undefined;
 let accounts: AccountService | undefined;
 let apiKeys: ApiKeyService | undefined;
 let conversations: ConversationService | undefined;
+let localAgent: LocalAgentService | undefined;
 let window: BrowserWindow | null = null;
 const rendererPath = resolve(currentDirectory, "../renderer/index.html");
 const rendererUrl = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
@@ -121,6 +123,28 @@ else {
     }));
     conversations = new ConversationService(database,"local-default");
     conversations.recoverInterrupted();
+    localAgent = new LocalAgentService(database, "local-default", async approval => {
+      const parent = window;
+      if (!parent || parent.isDestroyed()) return false;
+      const detail = approval.kind === "write_file"
+        ? "Workspace: " + approval.workspacePath + "\nTarget: " + approval.targetPath +
+          "\nBytes: " + approval.byteLength + "\nOverwrite: " + Boolean(approval.overwrite) +
+          "\n\nContent preview:\n" + (approval.preview ?? "")
+        : "Workspace: " + approval.workspacePath + "\nCommand:\n" + (approval.commandPreview ?? "") +
+          "\n\nWarning: the child process is not OS-sandboxed and may access files outside this workspace.";
+      const result = await dialog.showMessageBox(parent, {
+        type: "warning",
+        title: "PIC Local Agent permission",
+        message: approval.kind === "write_file" ? "Allow PIC to write this file?" :
+          approval.kind === "execute_powershell" ? "Allow PIC to execute this PowerShell script?" :
+          "Allow PIC to start this process?",
+        detail,
+        buttons: ["Deny", "Allow once"],
+        defaultId: 0,
+        cancelId: 0
+      });
+      return result.response === 1;
+    });
     apiKeys = new ApiKeyService(
       new ApiKeyVault(join(app.getPath("userData"), "api-keys.enc"), encryption),
       database, "local-default"
@@ -162,6 +186,20 @@ else {
     registerData("pic:conversations:append", (_e, id, role, content, status, model) => conversations!.append(id,role,content,status,model));
     registerData("pic:conversations:update-assistant", (_e, id, messageId, content, status) => conversations!.updateAssistant(id,messageId,content,status));
     registerData("pic:conversations:search", (_e, query, limit) => conversations!.search(query,typeof limit==="number"?limit:20));
+    registerData("pic:local-agent:workspaces", () => localAgent!.listWorkspaces());
+    registerData("pic:local-agent:add-workspaces", async () => {
+      if (!window || window.isDestroyed()) throw Object.assign(new Error("local_agent_unavailable"), { code: "local_agent_unavailable" });
+      const selected = await dialog.showOpenDialog(window, {
+        title: "Authorize PIC workspace folders",
+        properties: ["openDirectory", "multiSelections"]
+      });
+      if (selected.canceled) return localAgent!.listWorkspaces();
+      return localAgent!.addWorkspaces(selected.filePaths);
+    });
+    registerData("pic:local-agent:remove-workspace", (_e, id) => localAgent!.removeWorkspace(id));
+    registerData("pic:local-agent:tools", () => localAgent!.listTools());
+    registerData("pic:local-agent:invoke", (_e, id, name, args) => localAgent!.invoke(id, name, args));
+    registerData("pic:local-agent:cancel", (_e, id) => localAgent!.cancel(id));
     const win = createWindow();
     await win.loadURL(rendererUrl);
     if (smoke) {
@@ -185,7 +223,7 @@ else {
     }
   }).catch(() => { console.error("PIC startup or smoke test failed."); app.exit(1); });
 }
-app.on("before-quit", () => { accounts?.close(); apiKeys?.close(); database?.close(); });
+app.on("before-quit", () => { accounts?.close(); apiKeys?.close(); localAgent?.close(); database?.close(); });
 app.on("window-all-closed", () => app.quit());
 process.on("exit", () => {
   if (smokeDir) { try { database?.close(); } catch {} try { rmSync(smokeDir, { recursive: true, force: true }); } catch {} }

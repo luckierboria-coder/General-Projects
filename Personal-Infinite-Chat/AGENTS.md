@@ -11,6 +11,7 @@
 - 全历史可全文/语义/时间检索，记忆有来源、状态和修订历史。
 - 每位使用者使用自己的 Plus OAuth 或 API Key；账号、档案、聊天与记忆隔离。
 - 同一用户可并发运行多个独立聊天。
+- Local Agent 是本机受控工具执行层；工作区必须由用户显式授权，写入/进程/PowerShell 每次确认，默认不授权任何目录。
 - A 本地 Windows 客户端优先；B Web/跨设备后续复用核心。
 - 不要求无限调用，不做额度池、自动换号、绕限额或自动付费回退。
 
@@ -23,6 +24,7 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 ## 安全与数据约束
 
 - Electron renderer 必须保持 contextIsolation=true、nodeIntegration=false、sandbox 开启；只通过窄化、类型化 IPC 暴露功能。
+- Local Agent 文件工具只接受用户授权工作区内的相对路径；拒绝路径穿越和凭证文件读取。写文件、启动子进程及 PowerShell 每次必须由主进程弹出确认。子进程没有 OS 级沙箱，不得宣称工作区限制能隔离子进程。
 - OAuth 凭证只能由可信本地进程管理，并使用操作系统保护的凭证加密实现；绝不写入 SQLite 业务表、日志、同步服务或 Git。API Key 只允许通过受信任的密码输入控件短暂进入 renderer，提交后立即清空并经本地 IPC 交给主进程加密；不得进入 localStorage、持久 renderer 状态、日志或 SQLite。
 - 不收集密码或 Cookie；SIWC 仅走官方授权流程和官方公开接口。背景调用需用户明确同意。
 - 不集中保管朋友的 Plus 凭证，不代表他人调用，不做订阅额度代理或共享。
@@ -52,6 +54,7 @@ Read repository-root PROJECT-MANAGEMENT.md and AGENTS.md, then this project's RE
 - Search all history using full-text, semantic and temporal retrieval; memories carry provenance, state and revision history.
 - Each user uses their own Plus OAuth or API key; profiles, accounts, chats and memories are isolated.
 - Multiple independent chats may run concurrently for one user.
+- Local Agent is the controlled local tool-execution layer. Users must explicitly authorize workspaces; writes, process launches and PowerShell require per-call approval; no workspace is authorized by default.
 - A local Windows client first; B web/cross-device later reuses the core.
 - No unlimited-inference requirement, quota pools, account rotation, limit evasion or automatic paid fallback.
 
@@ -64,6 +67,7 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 ## Security and data constraints
 
 - Keep Electron renderer contextIsolation=true, nodeIntegration=false and sandbox enabled; expose only narrow, typed IPC.
+- Local Agent file tools accept only relative paths inside user-authorized workspaces and block traversal and credential-like files. The main process must request approval for every write, child-process launch and PowerShell run. Child processes are not OS-sandboxed; never claim workspace restrictions isolate them.
 - OAuth credentials belong only in the trusted local process with OS-protected credential encryption; never store them in business SQLite tables, logs, sync services or Git. An API key may pass transiently through a trusted password input in the renderer, but must be cleared immediately after submission and sent to the main process over local IPC for encryption; never place it in localStorage, persistent renderer state, logs or SQLite.
 - Do not collect passwords or cookies. SIWC uses only the official authorization flow and public APIs. Background inference requires explicit user consent.
 - Never centrally store friends' Plus credentials, call on their behalf, proxy subscription quotas or pool usage.

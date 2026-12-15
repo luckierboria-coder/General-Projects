@@ -42,6 +42,12 @@ const bridge: PicBridge = {
   archiveConversation: id => ipcRenderer.invoke("pic:conversations:archive",id),
   appendConversationMessage: (id,role,content,status,model) => ipcRenderer.invoke("pic:conversations:append",id,role,content,status,model),
   updateConversationAssistant: (id,messageId,content,status) => ipcRenderer.invoke("pic:conversations:update-assistant",id,messageId,content,status),
-  searchConversations: (query,limit) => ipcRenderer.invoke("pic:conversations:search",query,limit)
+  searchConversations: (query,limit) => ipcRenderer.invoke("pic:conversations:search",query,limit),
+  listLocalWorkspaces: () => ipcRenderer.invoke("pic:local-agent:workspaces"),
+  addLocalWorkspaces: () => ipcRenderer.invoke("pic:local-agent:add-workspaces"),
+  removeLocalWorkspace: id => ipcRenderer.invoke("pic:local-agent:remove-workspace",id),
+  listLocalTools: () => ipcRenderer.invoke("pic:local-agent:tools"),
+  invokeLocalTool: (toolCallId,name,args) => ipcRenderer.invoke("pic:local-agent:invoke",toolCallId,name,args),
+  cancelLocalTool: toolCallId => ipcRenderer.invoke("pic:local-agent:cancel",toolCallId)
 };
 contextBridge.exposeInMainWorld("pic", bridge);

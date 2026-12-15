@@ -39,6 +39,16 @@ export interface ConversationMessage {
 }
 export interface ConversationDetail { conversation:ConversationSummary; messages:ConversationMessage[] }
 export interface ConversationSearchHit extends ConversationMessage { conversationTitle:string; rank:number }
+export type LocalToolName =
+  | "pic_list_directory" | "pic_read_file" | "pic_write_file"
+  | "pic_execute_process" | "pic_execute_powershell";
+export interface LocalWorkspace { id: string; label: string; path: string; available: boolean }
+export interface LocalToolDefinition {
+  type: "function"; name: LocalToolName; description: string; strict: true;
+  approval: "none" | "per-call";
+  parameters: { type: "object"; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
+}
+export interface LocalToolExecution { toolCallId: string; toolName: LocalToolName; output: string }
 export type Result<T> = { ok: true; value: T } | { ok: false; code: string };
 export const TEST_PROMPT = "Reply with exactly: PIC connection OK";
 export interface PicBridge {
@@ -71,4 +81,10 @@ export interface PicBridge {
   appendConversationMessage(id:string,role:"user"|"assistant"|"developer"|"tool",content:string,status?:ConversationMessage["status"],model?:string|null): Promise<Result<ConversationMessage>>;
   updateConversationAssistant(id:string,messageId:string,content:string,status:"streaming"|"complete"|"interrupted"|"failed"): Promise<Result<ConversationMessage>>;
   searchConversations(query:string,limit?:number): Promise<Result<ConversationSearchHit[]>>;
+  listLocalWorkspaces(): Promise<Result<LocalWorkspace[]>>;
+  addLocalWorkspaces(): Promise<Result<LocalWorkspace[]>>;
+  removeLocalWorkspace(id:string): Promise<Result<LocalWorkspace[]>>;
+  listLocalTools(): Promise<Result<LocalToolDefinition[]>>;
+  invokeLocalTool(toolCallId:string,name:LocalToolName,args:Record<string,unknown>): Promise<Result<LocalToolExecution>>;
+  cancelLocalTool(toolCallId:string): Promise<Result<boolean>>;
 }
