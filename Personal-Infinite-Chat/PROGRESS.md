@@ -1,5 +1,16 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — Codex App Server 进阶本机 Agent M0.1
+
+- 按用户批准开始将官方 Codex App Server 作为 PIC 本机 Agent Runtime；PIC UI、SQLite 历史、上下文/记忆引擎继续保留。Node.js 作为进程管理与 JSON-RPC Host，不重写 Codex Agent。
+- 官方路线已核实：SIWC OAuth access token 通过子进程环境变量 `ACCESS_TOKEN` 传递，使用 `openai_chatgpt_plan` Responses provider；stdio JSON-RPC 顺序为 initialize/initialized/thread/start/turn/start。token 续期需要 Host 重启 App Server 并 resume thread。
+- 固定 Codex 稳定版 `rust-v0.177.4`。新增 `src/main/codex-app-server-process.ts`、协议单元测试、真实二进制 probe 脚本，以及 Windows CI 下载、SHA-256 校验和 initialize 探针。
+- **真实状态：** 代码已推送；GitHub Windows CI 尚待运行。真实二进制 probe 只使用合成无效 token、只做 initialize，不发起模型推理。
+- **关键阻塞：** 当前固定 SIWC DevKit 的公开 `ChatGPTClient` 不提供 access-token lease/callback；token 在内部闭包和 DPAPI 加密存储中。当前尚未把 PIC SIWC token 传给 App Server，也未集成聊天 UI。不得解析私有存储格式、修改 vendor 或使用 API Key 作为捷径。
+- 下一步：先完成安全 Token Broker 技术方案，再进行真实 Plus OAuth、thread/turn、审批、文件读写、PowerShell 和编译实测。现有文本提议 Local Agent 暂时保留。
+- 详细交接：[CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)。
+
+
 ## 2026-12-15 — SIWC 系统代理网络修复
 
 - 用户实测登录失败且系统浏览器未打开。代码审计确认 SIWC 会先请求 OpenID 配置，再调用浏览器；因此该现象发生在浏览器启动之前，不能归因于默认浏览器启动失败。
@@ -8,6 +19,17 @@
 - Windows CI [49467904387](https://github.com/luckierboria-coder/General-Projects/actions/runs/49467904387) 全部通过：类型检查、离线测试、Electron 构建、打包运行冒烟、NSIS 安装包，以及安装/重装/卸载验证。产物：unpacked 189,023,995 bytes；installer 139,537,493 bytes。真实 ChatGPT OAuth 与用户机器代理实测仍待完成。
 
 # Progress — English
+
+## 2026-12-15 — Codex App Server advanced local Agent M0.1
+
+- Started the user-approved evaluation of official Codex App Server as PIC's local Agent Runtime. PIC UI, SQLite history and context/memory engines remain; Node.js is the process manager and JSON-RPC host, not a reimplementation of Codex.
+- Verified the official route: pass the SIWC OAuth access token to the child process via `ACCESS_TOKEN`, configure the `openai_chatgpt_plan` Responses provider, and use stdio JSON-RPC initialize/initialized/thread/start/turn/start. Token renewal requires the host to restart App Server and resume the thread.
+- Pinned stable Codex `rust-v0.177.4`. Added `src/main/codex-app-server-process.ts`, protocol unit tests, a real-binary probe script, and Windows CI download/SHA-256/initialize probe steps.
+- **Actual status:** code pushed; GitHub Windows CI has not run yet. The real-binary probe uses only a synthetic invalid token and initialize; it makes no inference request.
+- **Main blocker:** the pinned SIWC DevKit public `ChatGPTClient` exposes no access-token lease/callback. The token remains inside a private closure and DPAPI-encrypted store. PIC's SIWC token is not yet passed to App Server, and chat UI integration is not implemented. Do not parse private storage, edit vendor source or use API keys as a shortcut.
+- Next: design a secure Token Broker, then test live Plus OAuth, thread/turn, approvals, file read/write, PowerShell and builds. Keep the current text-proposal Local Agent for now.
+- Handoff details: [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md).
+
 
 ## 2026-12-15 — SIWC system-proxy transport fix
 
