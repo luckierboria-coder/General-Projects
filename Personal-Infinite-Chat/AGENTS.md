@@ -35,8 +35,6 @@ SIWC DevKit 由 scripts/bootstrap-siwc.mjs 检出固定 commit 0a36fefeb913055c8
 
 ## 跨 Agent / Codex Cloud 交接规则（强制）
 
-## 跨 Agent / Codex Cloud 交接规则（强制）
-
 - 本项目当前权威开发分支为 `feature/pic-chat-engine`；本次 ChatGPT 文档更新通过独立分支和 PR 提交，不直接覆盖该分支。
 - 开始工作先检查 `git status`、未提交 diff、当前分支和最近提交，再 fetch 远端并检查开放 PR。先保护现有工作，禁止用 `reset --hard`、`clean -fd` 或覆盖 checkout 清理 Cloud Work 工作区。
 - ChatGPT 与 Codex Cloud 的任务工作区彼此隔离。其他 Agent 推送后，正在运行的 Cloud Work 不会自动获得提交；必须 fetch/pull，比较 SHA 和文件差异后再整合。
@@ -91,8 +89,6 @@ scripts/bootstrap-siwc.mjs checks out the pinned SIWC DevKit commit 0a36fefeb913
 - Allocate per-conversation message sequence numbers transactionally; summaries and vector rebuilds must not destroy raw messages.
 - Every memory item needs source message IDs, state, confidence/revision relations. When a new decision supersedes an old one, retain the old version and mark it superseded.
 - Keep user data local by default. Export, sync, sharing and deletion require explicit user actions and boundaries.
-
-## Cross-Agent / Codex Cloud handoff rules (mandatory)
 
 ## Cross-Agent / Codex Cloud handoff rules (mandatory)
 
