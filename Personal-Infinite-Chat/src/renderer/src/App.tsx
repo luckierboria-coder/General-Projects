@@ -1,3 +1,4 @@
+import { MemoryPanel } from "./MemoryPanel.js";
 import { useEffect, useRef, useState } from "react";
 import { TEST_PROMPT, type ContextUsage, type AccountState, type ApiKeyState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
 
@@ -47,6 +48,8 @@ export default function App(): React.JSX.Element {
   const [chatNotice,setChatNotice] = useState("");
   const [chatSearch,setChatSearch] = useState("");
   const [searchResults,setSearchResults] = useState<ConversationSearchHit[]>([]);
+  const [showMemory,setShowMemory] = useState(false);
+  const [sourceMessage,setSourceMessage] = useState("");
   const [contexts,setContexts] = useState<Record<string,ContextUsage>>({});
   const [drafts,setDrafts] = useState<Record<string,string>>({});
   const [chatModels,setChatModels] = useState<Record<string,ModelChoice[]>>({});
@@ -286,6 +289,11 @@ export default function App(): React.JSX.Element {
     void window.pic.getConcurrency().then(result=>{if(result.ok)setConcurrency(result.value);}).catch(()=>{});
     return () => { off(); offApi(); offChat(); };
   }, []);
+  useEffect(()=>{
+    if (!sourceMessage || !activeConversation?.messages.some(message=>message.id===sourceMessage)) return;
+    document.getElementById("message-"+sourceMessage)?.scrollIntoView({block:"center"});
+    setSourceMessage("");
+  },[activeConversation,sourceMessage]);
   return <main className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">∞</div><div><div className="brand-name">PIC</div><div className="brand-caption">PERSONAL INFINITE CHAT</div></div></div>
@@ -441,6 +449,7 @@ export default function App(): React.JSX.Element {
             {currentChat?.status === "archived" && currentChat.providerAccountId &&
               <button disabled={chatBusy} onClick={()=>void moveChat(chatId,"restore")}>Unarchive / 取消归档</button>}
             {currentChat && <button disabled={chatBusy || generating} onClick={()=>void moveChat(chatId,"trash")}>Move to trash / 移到回收站</button>}
+            {currentChat?.providerAccountId && <button onClick={()=>setShowMemory(old=>!old)}>Memory / 记忆</button>}
             {currentChat && <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.exportChats(chatId),
               saved=>saved?"Chat exported / 已导出聊天":"")}>Export / 导出</button>}
             {activeConversation && <button disabled={chatBusy || generating || currentChat?.status!=="active"} onClick={()=>void archiveChat()}>Archive</button>}
@@ -463,9 +472,15 @@ export default function App(): React.JSX.Element {
             <strong>{hit.conversationTitle}</strong><small>{hit.content.slice(0,180)}</small>
           </button>)}
         </div>}
+        {showMemory && currentChat?.providerAccountId && activeConversation && <MemoryPanel key={chatId}
+          id={chatId} messages={activeConversation.messages} openSource={source=>{
+            setShowMemory(false);
+            setSourceMessage(source.messageId);
+            if (source.conversationId !== chatId) void openChat(source.conversationId);
+          }}/>}
         {activeConversation ? <>
           <div className="chat-message-list">
-            {activeConversation.messages.map(message=><article key={message.id} className={"chat-message "+message.role}>
+            {activeConversation.messages.map(message=><article id={"message-"+message.id} key={message.id} className={"chat-message "+message.role}>
               <div className="message-role">{message.role} · {message.status}</div>
               <div className="message-content">{message.content || (message.status==="streaming"?"Generating…":"")}</div>
             </article>)}

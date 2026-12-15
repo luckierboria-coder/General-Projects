@@ -114,3 +114,13 @@ h1 em { color: #aaa5f1; font-style: normal; }
 .chat-error { color:#e18c8c; font-size:12px; }
 
 .chat-folder { color:#eee; background:#252632; border:1px solid #505164; padding:7px; border-radius:7px; }
+
+.memory-panel { max-height:38vh; overflow:auto; padding:14px; background:#191a20; border:1px solid #3b3c48; border-radius:8px; }
+.memory-panel h2 { margin:0 0 10px; font-size:16px; }
+.memory-panel label { display:inline-flex; align-items:center; gap:4px; margin:4px 9px 4px 0; }
+.memory-panel p,.memory-panel small { color:#b5b6c0; overflow-wrap:anywhere; }
+.memory-panel article { border-top:1px solid #3b3c48; padding-top:10px; }
+.memory-panel input:not([type="checkbox"]),.memory-panel textarea,.memory-panel select,.memory-panel button {
+  background:#252632; border:1px solid #505164; color:#eee; font:inherit; padding:6px 8px; border-radius:6px; min-width:0;
+}
+.memory-panel button:disabled { opacity:.45; }

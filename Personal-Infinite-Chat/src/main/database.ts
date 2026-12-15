@@ -186,7 +186,27 @@ CREATE TRIGGER messages_fts_delete AFTER DELETE ON messages BEGIN
 END;
 `;
 
-const MIGRATIONS = [{ version: 1, name: "initial-local-chat-schema", sql: INITIAL_SCHEMA }];
+const MIGRATIONS = [
+  { version: 1, name: "initial-local-chat-schema", sql: INITIAL_SCHEMA },
+  { version: 2, name: "scoped-memory-search", sql: `
+    ALTER TABLE memory_items ADD COLUMN provider_account_id TEXT REFERENCES provider_accounts(id) ON DELETE SET NULL;
+    ALTER TABLE memory_items ADD COLUMN importance INTEGER NOT NULL DEFAULT 2 CHECK(importance BETWEEN 1 AND 3);
+    CREATE INDEX idx_memory_account_scope ON memory_items(local_profile_id,provider_account_id,state,scope,scope_id);
+    CREATE VIRTUAL TABLE memory_fts USING fts5(memory_id UNINDEXED, content, tokenize='unicode61');
+    INSERT INTO memory_fts(memory_id,content) SELECT id,content FROM memory_items;
+    CREATE TRIGGER memory_fts_insert AFTER INSERT ON memory_items BEGIN
+      INSERT INTO memory_fts(memory_id,content) VALUES (new.id,new.content);
+    END;
+    CREATE TRIGGER memory_fts_update AFTER UPDATE OF content ON memory_items BEGIN
+      DELETE FROM memory_fts WHERE memory_id=old.id;
+      INSERT INTO memory_fts(memory_id,content) VALUES (new.id,new.content);
+    END;
+    CREATE TRIGGER memory_fts_delete AFTER DELETE ON memory_items BEGIN
+      DELETE FROM memory_fts WHERE memory_id=old.id;
+    END;
+  ` }
+];
+export const LATEST_SCHEMA_VERSION = MIGRATIONS.at(-1)!.version;
 
 export function openDatabase(filename: string): PicDatabase {
   if (filename !== ":memory:") mkdirSync(dirname(filename), { recursive: true });

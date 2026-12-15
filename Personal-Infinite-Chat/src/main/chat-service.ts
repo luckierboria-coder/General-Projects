@@ -1,5 +1,6 @@
 import type { ChatUpdate, ModelChoice, Result } from "../shared/api.js";
 import type { ConversationService, ConversationSummary } from "./conversation-service.js";
+import type { MemoryService } from "./memory-service.js";
 import type { ContextEngine } from "./context-engine.js";
 import type { ProviderAdapter } from "./provider-adapter.js";
 
@@ -16,12 +17,14 @@ export class ChatService {
   private readonly tasks = new Map<string, ChatTask>();
   private readonly conversations: ConversationService;
   private readonly context: ContextEngine;
+  private readonly memory?: MemoryService;
   private readonly adapters: Record<ChatTask["provider"], ProviderAdapter>;
 
-  constructor(conversations: ConversationService, adapters: Record<ChatTask["provider"], ProviderAdapter>, context: ContextEngine) {
+  constructor(conversations: ConversationService, adapters: Record<ChatTask["provider"], ProviderAdapter>, context: ContextEngine, memory?: MemoryService) {
     this.conversations = conversations;
     this.adapters = adapters;
     this.context = context;
+    this.memory = memory;
   }
 
   private provider(chat: ConversationSummary) {
@@ -61,6 +64,14 @@ export class ChatService {
       const created = this.conversations.startTurn(chatId,model,content);
       const assistant = created.at(-1)!;
       publish({conversationId:chatId,messages:created,model,context:usage});
+      if (created[0]?.role === "user" && this.memory) {
+        try { this.memory.extract(chatId,created[0]); }
+        catch {
+          const failed = this.conversations.updateAssistant(chatId,assistant.id,"","failed");
+          publish({conversationId:chatId,messages:[failed],model});
+          return fail("memory_extract_failed");
+        }
+      }
       let text = "";
       let writeError = false;
       const response = await connection.adapter.streamChat({

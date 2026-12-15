@@ -5,12 +5,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { mkdtemp, open as openFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
-import { createProviderAccount, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
+import { createProviderAccount, LATEST_SCHEMA_VERSION, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
 import { checkIntegrity, exportChats, importChats, MAX_BACKUP_BYTES } from "./chat-portability.js";
+import { MemoryService } from "./memory-service.js";
 import { ContextEngine } from "./context-engine.js";
 import { ChatService } from "./chat-service.js";
 import { ConversationService } from "./conversation-service.js";
@@ -139,8 +140,9 @@ else {
         return {ok:true,value:{text:"Offline reply"}};
       }
     };
+    const memory = new MemoryService(database,"local-default");
     chat = new ChatService(conversations, {"chatgpt-plan": accounts, "openai-api": smoke ? smokeAdapter : apiKeys},
-      new ContextEngine(database,"local-default"));
+      new ContextEngine(database,"local-default",undefined,(id,prompt)=>memory.context(id,prompt)),memory);
     ipcMain.handle("pic:get-status", event => {
       guard(event);
       return { ready: true, appVersion: app.getVersion(), schemaVersion: getSchemaVersion(database!) };
@@ -232,6 +234,12 @@ else {
       return importChats(database!,"local-default",content);
     });
     registerData("pic:data:integrity", () => checkIntegrity(database!,"local-default"));
+    registerData("pic:memory:list", (_e,id,query,since) => memory.search(id,query,since));
+    registerData("pic:memory:preferences", (_e,id) => memory.preferences(id));
+    registerData("pic:memory:set-preferences", (_e,id,value) => memory.setPreferences(id,value));
+    registerData("pic:memory:capture", (_e,id,messageId,kind,scope,importance) => memory.capture(id,messageId,kind,scope,importance));
+    registerData("pic:memory:revise", (_e,id,memoryId,content) => memory.revise(id,memoryId,content));
+    registerData("pic:memory:delete", (_e,id,memoryId) => memory.delete(id,memoryId));
     register("pic:chat:models", (_e, id) => chat!.models(id));
     register("pic:chat:send", (e, id, model, content, consent) => chat!.send(id,model,content,consent,update => {
       if (!e.sender.isDestroyed() && trusted(e.sender.getURL())) e.sender.send("pic:chat:update",update);
@@ -247,7 +255,7 @@ else {
       if (Buffer.from(encrypted).includes(Buffer.from(probe)) || await encryption.decrypt(encrypted) !== probe)
         throw new Error("DPAPI round-trip failed");
       const result = await win.webContents.executeJavaScript("window.pic.getStatus()");
-      if (!result?.ready || result.schemaVersion !== 1) throw new Error("IPC/database startup failed");
+      if (!result?.ready || result.schemaVersion !== LATEST_SCHEMA_VERSION) throw new Error("IPC/database startup failed");
       const state = await win.webContents.executeJavaScript(`(async () => {
         for (let i = 0; i < 20; i++) {
           const result = await window.pic.accounts();

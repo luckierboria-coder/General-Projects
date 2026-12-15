@@ -14,6 +14,12 @@ PIC 在本机计算 Token 预算，保留近期完整轮次，并按相关性取
 
 已知模型使用对应 BPE 编码和已知窗口。未知模型按 8,192 Token 窗口、预留 2,048 Token 和保守估算；与实际服务端计算仍可能有差异。为控制发往服务商的数据量，PIC 的单次输入预算最高 64,000 Token。
 
+## 长期记忆
+
+在聊天工具栏打开「记忆」。可从已完成消息保存带来源的记忆，设置分类和重要性，按相关度与日期搜索，编辑或删除记忆。编辑会建立新版本。历史版本保留供查看，后续聊天仅使用有效版本。
+
+开启本机提取后，可以用「记住：」「偏好：」「项目：」「决定：」「待办：」「参数：」标记消息内容。跨聊天共享默认关闭。启用共享后可选择同设备、同账号范围或项目范围，并设置参与上下文的类别。检索结合 SQLite 全文、轻量双语概念匹配和字词相似度，支持部分同义表达。跨领域语义覆盖受本地词表限制。
+
 ## 聊天数据管理
 
 聊天归档后仍能通过搜索查看。移到回收站后从普通搜索隐藏，可恢复到归档。设置中可备份原始聊天记录及进行完整性检查。每个 JSON 文件上限 128 MiB，含聊天明文。导入将聊天恢复为独立的归档副本，保留回收站状态，移除账号绑定且不覆盖已有聊天。
@@ -37,7 +43,7 @@ PIC 在本机计算 Token 预算，保留近期完整轮次，并按相关性取
 - 构建：npm run build
 - Windows unpacked 打包：npm run package:win
 
-SQLite 数据库位于 Electron userData 目录的 pic.sqlite。当前 schema v1 包含本地用户档案、Provider 账号元数据、独立会话与消息、摘要、记忆来源、设置和 FTS5 全文索引。OAuth/API 凭证不写入此业务数据库。SIWC 凭证由官方 DevKit 的 Windows DPAPI 存储保护；API Key 保存在独立 DPAPI 加密文件，SQLite 只保存档案元数据。连接诊断输出独立于持久化聊天记录。
+SQLite 数据库位于 Electron userData 目录的 pic.sqlite。当前 schema v2 包含本地用户档案、Provider 账号元数据、独立会话与消息、摘要、记忆来源、设置和 FTS5 全文索引。OAuth/API 凭证不写入此业务数据库。SIWC 凭证由官方 DevKit 的 Windows DPAPI 存储保护；API Key 保存在独立 DPAPI 加密文件，SQLite 只保存档案元数据。连接诊断输出独立于持久化聊天记录。
 
 ## 技术栈
 
@@ -72,6 +78,12 @@ PIC computes a token budget locally, keeps recent complete turns and retrieves r
 
 Known models use their BPE encoding and documented windows. Unrecognized models use an 8,192-token window, a 2,048-token output reserve and a conservative estimate that can differ from server counts. PIC limits single-request input budgets to 64,000 tokens to bound how much history is sent.
 
+## Long-term memory
+
+Open Memory in the chat toolbar. Save memories with sources from completed messages, choose a category and importance, search by relevance and date, then edit or delete saved entries. Editing creates a new version. Older versions remain visible while future requests use the active version.
+
+Enable local extraction to use markers such as “Remember:”, “Preference:”, “Project:”, “Decision:”, “Todo:” or “Parameter:”. Cross-chat sharing defaults to off. When enabled, choose an account or project scope on the same device and select which categories may enter context. Retrieval combines SQLite full-text search, lightweight bilingual concept matching and lexical similarity. The local vocabulary limits semantic coverage across domains.
+
 ## Chat data management
 
 Archived chats remain searchable. Trash hides chats from normal search and supports restoring them to the archive. Settings provides chat history backup and database integrity checks. Each JSON file is limited to 128 MiB and contains plaintext chat records. Imports restore detached copies into the archive, preserve trash status, and leave existing chats intact.
@@ -95,7 +107,7 @@ Archived chats remain searchable. Trash hides chats from normal search and suppo
 - Build: npm run build
 - Windows unpacked package: npm run package:win
 
-The SQLite database is pic.sqlite in Electron's userData directory. Schema v1 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. SIWC credentials use the official DevKit's Windows DPAPI-backed store; API keys live in a separate DPAPI-encrypted file while SQLite stores metadata only. Connection diagnostic output is kept separate from persistent chat history.
+The SQLite database is pic.sqlite in Electron's userData directory. Schema v2 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. SIWC credentials use the official DevKit's Windows DPAPI-backed store; API keys live in a separate DPAPI-encrypted file while SQLite stores metadata only. Connection diagnostic output is kept separate from persistent chat history.
 
 ## Stack
 

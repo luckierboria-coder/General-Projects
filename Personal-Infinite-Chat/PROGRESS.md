@@ -1,10 +1,16 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — M2 本机长期记忆
+
+- schema v2 增加记忆索引与账号约束。用户可从消息保存记忆，启用本机标签提取，按时间与相关性搜索、查看来源、修订及删除。旧版本标记 superseded，保留来源。
+- 记忆检索使用 FTS5、轻量双语概念和字词相似度。标签提取和共享默认关闭，跨聊天检索按设备、账号和项目控制。语义覆盖限于本地实现，不调用远程 Embedding。
+- Cloud Linux 类型检查及 28 项离线测试通过，覆盖同义检索、版本修订、来源追溯、撤销共享与账号隔离。Windows CI 和真实账号验收待验证。
+
 ## 2026-12-15 — M1 本机上下文引擎
 
 - 采用本机 BPE 分词、模型预算、输出预留、近期完整对话、按聊天检索及分版本本机提取摘要。摘要保留来源序号和摘要输入摘要值，完整聊天原文仍在原表。
 - 估算保留服务端格式余量，未知模型使用保守预算。OpenAI API 通道传递输出上限；当前 SIWC 接口只允许本机预留预算。系统不会单独调用模型压缩。
-- Cloud Linux 类型检查及 26 项离线测试通过。长对话回归覆盖 162 条消息、多次压缩、旧消息取回和聊天隔离。Windows CI 和真实长聊天验收待记录。
+- Cloud Linux 类型检查及 26 项离线测试通过。长对话回归覆盖 162 条消息、多次压缩、旧消息取回和聊天隔离。[Windows CI 49446320738](https://github.com/luckierboria-coder/General-Projects/actions/runs/49446320738) 已通过；真实长聊天待验收。
 
 ## 2026-12-15 — M0.2c 并发与聊天数据管理
 
@@ -62,11 +68,17 @@
 
 # Progress — English
 
+## 2026-12-15 — M2 local long-term memory
+
+- Schema v2 adds memory indexing and account constraints. Users can save memories from messages, enable local marker extraction, search by time and relevance, view sources, revise and delete entries. Prior versions are marked superseded and preserve provenance.
+- Retrieval uses FTS5, lightweight bilingual concepts and lexical similarity. Marker extraction and sharing are off by default. Cross-chat retrieval is scoped by device, account and project. Semantic coverage is limited to the local implementation. No remote embeddings are used.
+- Cloud Linux type checking and 28 offline tests passed, covering synonym retrieval, revisions, provenance, revocation of sharing and account isolation. Windows CI and live-account acceptance remain pending.
+
 ## 2026-12-15 — M1 local context engine
 
 - Added local BPE tokenization, model budgets, output reserves, complete recent turns, chat-scoped retrieval and versioned local extractive summaries. Summaries carry source sequence numbers and a digest of source data. Full chat text stays in the message table.
 - Estimates reserve headroom for server framing. Unknown models receive a conservative budget. The OpenAI API channel sends an output cap. The current SIWC interface supports only local budgeting for output. Compaction makes no separate inference calls.
-- Cloud Linux type checking and 26 offline tests passed. The long-chat regression covers 162 messages, repeated compaction, retrieval of an old message and chat isolation. Windows CI and live long-chat acceptance remain pending.
+- Cloud Linux type checking and 26 offline tests passed. The long-chat regression covers 162 messages, repeated compaction, retrieval of an old message and chat isolation. [Windows CI 49446320738](https://github.com/luckierboria-coder/General-Projects/actions/runs/49446320738) passed; live long-chat acceptance remains pending.
 
 ## 2026-12-15 — M0.2c concurrency and chat data management
 

@@ -7,8 +7,8 @@
 | M0.2a | 持久化聊天工作区、账号选择、归档、历史搜索、中断状态恢复 | 已实现并通过 Windows CI 49261212047 |
 | M0.2b | 聊天发送、流式持久化、模型选择、取消和重试 | Windows CI 49445247266 通过；真实账号待验收 |
 | M0.2c | 独立并发、导入导出、备份恢复与完整性检查 | Windows CI 49445846705 通过 |
-| M1 | token 预算、上下文组装、自动压缩/延续；多轮压缩仍保留全部原文并通过长对话回归 | 已实现；Windows CI 待验证 |
-| M2 | 全文+语义+时间检索、记忆提取/更新/废弃、消息溯源、可控跨聊天共享 | 未开始 |
+| M1 | token 预算、上下文组装、自动压缩/延续；多轮压缩仍保留全部原文并通过长对话回归 | Windows CI 49446320738 通过 |
+| M2 | 全文+语义+时间检索、记忆提取/更新/废弃、消息溯源、可控跨聊天共享 | 轻量本机检索与共享已实现；Windows CI 待验证 |
 | M3 | 并发、隐私、备份/恢复、迁移、长时间运行和用户验收 | 未开始 |
 | B | Web/跨设备前端复用核心；SIWC 请求必须由用户控制的运行时发起，支持同一用户的多台自有设备分别官方授权，聊天、摘要和记忆按客户端隔离；托管资格另行核实 | 后续阶段 |
 
@@ -29,8 +29,8 @@
 | M0.2a | Persistent chat workspace, account selection, archive, history search and interrupted-state recovery | Implemented and passed Windows CI 49261212047 |
 | M0.2b | Chat sending, stream persistence, model selection, cancellation and retry | Windows CI 49445247266 passed; live-account acceptance pending |
 | M0.2c | Independent concurrent chats, import/export, backup/restore and integrity checks | Windows CI 49445846705 passed |
-| M1 | Token budgeting, context assembly, automatic compaction/continuation; long-chat regression proves raw history survives repeated compaction | Implemented; Windows CI pending |
-| M2 | Full-text, semantic and temporal retrieval, memory extraction/revision/supersession, message provenance and controlled cross-chat sharing | Not started |
+| M1 | Token budgeting, context assembly, automatic compaction/continuation; long-chat regression proves raw history survives repeated compaction | Windows CI 49446320738 passed |
+| M2 | Full-text, semantic and temporal retrieval, memory extraction/revision/supersession, message provenance and controlled cross-chat sharing | Lightweight local retrieval and sharing implemented; Windows CI pending |
 | M3 | Concurrency, privacy, backup/restore, migration, endurance and user acceptance | Not started |
 | B | Web/cross-device frontend reuses the core; SIWC requests must originate from a user-controlled runtime, with independent official authorization on multiple devices owned by the same user, isolation of chats, summaries and memories per client, and separate review of hosted eligibility | Later phase |
 

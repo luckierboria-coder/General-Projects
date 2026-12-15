@@ -37,6 +37,30 @@ export interface ConversationMessage {
   content:string; status:"pending"|"streaming"|"complete"|"interrupted"|"failed";
   createdAt:string; updatedAt:string; model:string|null; tokenEstimate:number|null; providerResponseId:string|null;
 }
+export type MemoryKind = "preference" | "project" | "conversation" | "decision" | "task" | "technical";
+export type MemoryScope = "conversation" | "project" | "user";
+export interface MemoryPreference {
+  extract: boolean;
+  share: boolean;
+  project: string;
+  disabled: readonly MemoryKind[];
+}
+export interface MemorySource {
+  messageId: string;
+  conversationId: string;
+  sequence: number;
+}
+export interface MemoryEntry {
+  id: string;
+  kind: MemoryKind;
+  scope: MemoryScope;
+  content: string;
+  importance: number;
+  state: "active" | "superseded" | "archived";
+  updatedAt: string;
+  supersededBy: string | null;
+  sources: MemorySource[];
+}
 export interface ContextUsage {
   inputTokens: number;
   inputLimit: number;
@@ -88,6 +112,12 @@ export interface PicBridge {
   exportChats(id?: string): Promise<Result<boolean>>;
   importChats(): Promise<Result<number | null>>;
   checkIntegrity(): Promise<Result<void>>;
+  listMemories(id: string, query?: string, since?: string): Promise<Result<MemoryEntry[]>>;
+  memoryPreferences(id: string): Promise<Result<MemoryPreference>>;
+  setMemoryPreferences(id: string, preferences: MemoryPreference): Promise<Result<MemoryPreference>>;
+  captureMemory(id: string, messageId: string, kind: MemoryKind, scope: MemoryScope, importance: number): Promise<Result<string>>;
+  reviseMemory(id: string, memoryId: string, content: string): Promise<Result<string>>;
+  deleteMemory(id: string, memoryId: string): Promise<Result<void>>;
   chatModels(id: string): Promise<Result<ModelChoice[]>>;
   sendChat(id: string, model: string, content: string | null, billingConsent: boolean): Promise<Result<void>>;
   cancelChat(id: string): Promise<Result<void>>;

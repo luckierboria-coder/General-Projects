@@ -10,6 +10,7 @@ import {
   createProviderAccount,
   getSchemaVersion,
   listMessages,
+  LATEST_SCHEMA_VERSION,
   openDatabase,
   searchMessages,
   type PicDatabase
@@ -31,11 +32,11 @@ test("creates the initial schema and applies migrations idempotently across reop
   const filename = join(directory, "test.sqlite");
   try {
     const first = openDatabase(filename);
-    assert.equal(getSchemaVersion(first), 1);
+    assert.equal(getSchemaVersion(first), LATEST_SCHEMA_VERSION);
     first.close();
 
     const reopened = openDatabase(filename);
-    assert.equal(getSchemaVersion(reopened), 1);
+    assert.equal(getSchemaVersion(reopened), LATEST_SCHEMA_VERSION);
     assert.ok(dbObjects(reopened).includes("messages_fts"));
     reopened.close();
   } finally {
