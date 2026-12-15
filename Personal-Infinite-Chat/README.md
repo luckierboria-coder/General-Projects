@@ -8,6 +8,10 @@ M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub 
 
 M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key DPAPI 加密档案、Models API 验证、模型发现、Responses 流式诊断、离线测试及打包冒烟全部通过（[CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)）。真实 API Key 和 Plus 账号仍需用户实测。M0.2a 已实现持久化聊天列表、账号选择、新建、打开、重命名、归档、历史搜索和中断状态恢复，并通过 [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047)。M0.2b 增加模型选择、流式聊天、停止和重试。M0.2c 增加并发设置、归档和回收站、JSON 备份及完整性检查。真实账号验收见下方。
 
+2026-12-15，M3 Windows 安装与本机恢复已通过 Windows CI [49447513751](https://github.com/luckierboria-coder/General-Projects/actions/runs/49447513751)：类型检查、29 项离线测试、Electron 构建、打包运行冒烟、NSIS 安装器构建、安装/重装/卸载验证全部成功。产物：unpacked 189,015,222 bytes；installer 139,529,668 bytes。安装包未签名；用户机器跨版本升级、真实账号和最终验收仍待完成。
+
+Local Agent 本机执行基础层已在独立来源分支实现并通过来源分支 Windows CI [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291)，但 PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) 与当前聊天引擎分支存在文件冲突，尚未合入；模型自动工具调用闭环尚未完成。
+
 ## 长对话
 
 PIC 在本机计算 Token 预算，保留近期完整轮次，并按相关性取回较早的消息。达到预算阈值后在本机提取带来源序号的摘要，完整原文继续可搜索。界面显示最近一次请求的预算与摘要版本。摘要提取不发起额外模型调用。
@@ -37,7 +41,15 @@ PIC 在本机计算 Token 预算，保留近期完整轮次，并按相关性取
 3. 如需验证同一 ChatGPT 账号的多设备使用，在第二台自有 Windows 设备重复安装与官方授权。在两台设备分别生成短回复，然后搜索另一台设备上的测试消息，确认找不到。授权各自在本机加密保存。每台设备的聊天、摘要和记忆各自保存。同一 ChatGPT 账号只用于模型授权，不会合并或自动同步设备数据。
 4. 在 Connections 添加自己的 API Key，另建 API 聊天并加载模型。阅读计费确认后再发送短消息，验证输出、取消和重试。该请求按所选模型向 API 组织计费。
 
+## Local Agent（集成中）
+
+PIC 将通过本机主进程提供受控工具：用户显式授权工作目录；模型可读取授权目录中的文件；写文件、启动程序和 PowerShell 每次都弹出确认。直接进程不使用 shell 拼接命令，但子进程没有 OS 级沙箱，可能访问工作区外资源。凭证文件和 `.git` 不通过读取工具暴露给模型。
+
+当前实现位于 [PR #1](https://github.com/luckierboria-coder/General-Projects/pull/1) 来源分支，尚未合入当前交付分支。模型 tool-call 自动循环和工具结果回灌尚未实现。详细工具规格见 PR #1 中的 `Personal-Infinite-Chat/LOCAL-AGENT.md`；集成状态和交接步骤见 `CLOUD-WORK-HANDOFF.md`。
+
 ## 开发环境（Windows）
+
+PIC 复用用户已有的通用 Codex Cloud 环境，不创建 PIC 专用环境；项目依赖由本目录的锁文件、setup 脚本和 CI 管理。
 
 - Git
 - Node.js 24.23.0（见 .nvmrc）
@@ -64,6 +76,7 @@ Electron 45、electron-vite 6、React 19、TypeScript 7、better-sqlite3 13、SQ
 - AGENTS.md：Agent 开发约束与环境命令
 - ROADMAP.md：阶段目标及验收
 - PROGRESS.md：当前真实进度与验证记录
+- CLOUD-WORK-HANDOFF.md：跨 Agent / Codex Cloud 接手提示
 - THIRD-PARTY-NOTICES.md：第三方许可
 
 ---
@@ -77,6 +90,10 @@ A local-first AI chat client for indefinitely continued conversations, permanent
 The M0.0 desktop shell and SQLite data layer are implemented and passed the complete Windows GitHub Actions pipeline: [CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916), commit 25181204c5b0e31d843db31bb947694b31fefc7a. npm ci, TypeScript type checking, database regression tests, Electron build, native SQLite rebuild and Windows unpacked packaging all passed. A 178,703,891-byte Windows artifact was generated.
 
 M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b passed Windows CI: separate DPAPI-encrypted OpenAI API-key profiles, Models API verification, model discovery, Responses streaming diagnostics, offline tests and packaged smoke checks all passed ([CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)). Live API-key and Plus-account tests remain user tasks. M0.2a implements the persistent chat list, account selection, create/open/rename/archive, history search and interrupted-state recovery. It passed [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047). M0.2b adds model selection, streamed chat, cancellation and retry. M0.2c adds concurrency settings, archive and trash, JSON backup and integrity checks. See the live-account checks below.
+
+On 2026-12-15, M3 Windows installation and local recovery passed Windows CI [49447513751](https://github.com/luckierboria-coder/General-Projects/actions/runs/49447513751): type checking, 29 offline tests, Electron build, packaged runtime smoke test, NSIS installer build and install/reinstall/uninstall validation all succeeded. Artifacts: unpacked 189,015,222 bytes; installer 139,529,668 bytes. The installer is unsigned; cross-version upgrades on user machines, live-account testing and final user acceptance remain pending.
+
+The Local Agent execution foundation has been implemented on a separate source branch and passed its source-branch Windows CI [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291), but PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) conflicts with the current chat-engine branch and has not been integrated. The model-driven tool-calling loop is not complete.
 
 ## Long conversations
 
@@ -107,7 +124,15 @@ Back up this device in Settings to save chats, summaries, memories, chat setting
 3. To verify the same ChatGPT account across devices, install and complete the official authorization on a second Windows device you own. Generate a short reply on each device, then search for the other device’s test message and verify it is absent. Each device encrypts its authorization locally and retains its own chats, summaries and memories. The shared ChatGPT identity authorizes model requests without merging or automatically syncing device data.
 4. Add your own API key in Connections, then create a separate API chat and load models. Read and approve the billing confirmation before sending a short prompt. Test streaming, cancellation and retry. The API organization is billed at the selected model's rates.
 
+## Local Agent (integration pending)
+
+PIC's local main process will expose controlled tools: users explicitly authorize workspace roots; the model can read files within authorized workspaces; every file write, process launch and PowerShell run requires a confirmation dialog. Direct processes do not use shell command concatenation, but child processes are not OS-sandboxed and may access resources outside the workspace. Credential-like files and `.git` paths are not exposed through read tools.
+
+The current implementation is on the source branch for [PR #1](https://github.com/luckierboria-coder/General-Projects/pull/1) and has not been integrated into the current delivery branch. The automatic model tool-call loop and tool-result handoff are not implemented. See `Personal-Infinite-Chat/LOCAL-AGENT.md` in PR #1 for the detailed tool specification and `CLOUD-WORK-HANDOFF.md` for integration status and handoff steps.
+
 ## Development environment (Windows)
+
+PIC reuses the user's existing general-purpose Codex Cloud environment; it does not create a PIC-only environment. Project dependencies are managed by this directory's lockfile, setup script and CI.
 
 - Git
 - Node.js 24.23.0 (see .nvmrc)
@@ -134,4 +159,5 @@ First-party code is covered by the repository MIT license. The OpenAI Sign in wi
 - AGENTS.md: agent constraints and environment commands
 - ROADMAP.md: phases and acceptance
 - PROGRESS.md: actual status and verification
+- CLOUD-WORK-HANDOFF.md: cross-Agent / Codex Cloud handoff
 - THIRD-PARTY-NOTICES.md: third-party licenses

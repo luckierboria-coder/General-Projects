@@ -1,0 +1,53 @@
+# PIC Cloud Work 接手提示 / Cloud Work Handoff
+
+更新时间 / Updated: 2026-12-15
+
+## 项目定位 / Project
+
+- 仓库 / Repository: `luckierboria-coder/General-Projects`
+- 项目目录 / Project path: `Personal-Infinite-Chat/`
+- 当前权威交付分支 / Authoritative delivery branch: `feature/pic-chat-engine`
+- 本次检查时的基准 commit / Baseline at this handoff: `3648f89bf7b34265a6814aca1a19b12a4d8cfe8b`
+- 早期基线 / Earlier baseline: `feature/pic-m0-foundation`（不要将其当作最新交付分支 / not the latest delivery branch）
+- 用户已配置通用 Codex Cloud 环境供多个项目共用。不要创建 PIC 专用环境，也不要未经批准修改共享环境的全局配置。项目依赖按 package-lock、setup 脚本和 CI 管理。
+
+## 当前已验证状态 / Verified status
+
+- 当前交付分支已包含 M0.2b/M0.2c、M1、M2、M3。
+- Windows CI [49447513751](https://github.com/luckierboria-coder/General-Projects/actions/runs/49447513751) 全部成功：依赖安装、类型检查、29 项离线测试、Electron 构建、Windows unpacked 包、打包启动冒烟、NSIS 安装包、安装/重装/卸载验证。
+- Artifacts: `personal-infinite-chat-windows-unpacked`（189,015,222 bytes）和 `personal-infinite-chat-windows-installer`（139,529,668 bytes）。
+- 尚待用户实测：真实 Plus/API Key 请求、多设备官方授权、用户机器跨版本升级、最终用户验收。安装包未签名。
+
+## 本对话 Local Agent 更新 / Local Agent changes from the ChatGPT conversation
+
+- 来源分支 / Source branch: `agent/chatgpt/pic-local-agent-20261215`
+- 来源 commit / Source commit: `c5a5c1d01c3817b3bffd02140112ca841eeb0bc8`
+- PR: [#1 — Local Agent foundation](https://github.com/luckierboria-coder/General-Projects/pull/1)
+- 来源分支 Windows CI / Source-branch Windows CI: [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291) passed.
+- **重要 / Important:** PR #1 当前为 `mergeable=false / dirty`。它基于较早的 M0.2a，而目标分支已增加流式聊天、并发、记忆、上下文引擎和 M3 安装/恢复。Local Agent 代码目前不在 `feature/pic-chat-engine` 中。不要直接点击 Merge，不要重置目标分支，不要强推。
+- 代码范围 / Scope: `LocalAgentService`、工作区持久化与原生目录选择、只读目录/UTF-8 文件读取、逐次确认文件写入、逐次确认无 shell 子进程执行、逐次确认 PowerShell、取消、工具 Schema、typed IPC、设置 UI、自动化测试，以及 `LOCAL-AGENT.md` 规格。
+- 安全边界 / Security: 文件工具只允许授权工作区相对路径；凭证文件和 .git 阻止读取；写入/进程/PowerShell 每次确认；子进程没有 OS 级沙箱，可能访问工作区外资源。不得声称工作区限制隔离了子进程。
+- 未实现 / Not implemented: 模型自动 tool-call 循环、工具结果回灌、并发工具调度、持久审计、OS 级沙箱。固定 SIWC DevKit 未暴露 Responses API tools 参数；不得修改 vendor 或绕过官方授权。优先在 API Key Provider 上实现官方 Responses API tool calling；Plus 仅在有受支持接口时评估。
+
+## 接手操作顺序 / Required safe handoff sequence
+
+1. **先保全当前 Cloud Work 工作区。** 执行 `git status --short --branch`、`git diff`、`git diff --cached`，查看当前分支与最近提交。若有未提交修改，先在 Cloud Work 自己的 Agent 分支提交 WIP，或安全备份并记录；绝对不要先运行 `git reset --hard`、`git clean -fd`、强制 checkout 或删除工作区。
+2. Fetch GitHub：`git fetch origin --prune`。检查 `origin/feature/pic-chat-engine`、`origin/agent/chatgpt/pic-local-agent-20261215` 和 PR #1；确认远端 SHA 与本提示中的基准 SHA 是否变化。
+3. 从最新 `origin/feature/pic-chat-engine` 创建你自己的分支，例如 `agent/codex/pic-local-agent-integration-20261215`。不要直接在 `feature/pic-chat-engine` 或 ChatGPT 的分支上工作。
+4. 审查 PR #1 的 14 个文件差异。以当前交付分支为基础，逐文件移植 Local Agent 变更；可尝试 cherry-pick 后解决冲突，但不得接受会回退 M0.2b–M3 的版本。重点人工核对 `src/main/index.ts`、`src/preload/index.ts`、`src/shared/api.ts`、`src/renderer/src/App.tsx`、`package.json`、AGENTS/README/ROADMAP/PROGRESS。
+5. 对 Local Agent 代码做安全审查，尤其路径规范化与符号链接/竞态、写入原子性、审批弹窗取消、子进程生命周期/超时/输出限制、PowerShell 注入风险、IPC 输入校验、敏感文件过滤。不要把子进程描述为沙箱隔离。
+6. 更新当前交付分支的 `LOCAL-AGENT.md`、`AGENTS.md`、`README.md`、`ROADMAP.md`、`PROGRESS.md`；M0.3 表示基础层集成，M0.4 表示 API Key Responses tool-call 闭环。保留双语且状态与代码一致。
+7. 运行 `npm ci`（或项目 setup 要求）、`npm run typecheck`、`npm test`、`npm run build`、`npm run package:win`；推送分支，检查 Windows CI，包括安装器与安装/重装/卸载冒烟。不得把来源分支 CI 误记为目标分支集成后的 CI。
+8. 开 PR 回 `feature/pic-chat-engine`。CI 全部通过并核对差异后再合并。合并后更新 PROGRESS，记录最终 merge SHA 和 CI。
+9. 不要把尚未实现的模型工具调用闭环说成已完成。API Key 与 ChatGPT Plus Provider 的能力必须分开声明；Plus 不得绕过 SIWC 当前接口限制。
+
+## 仓库规范 PR / Repository policy PRs
+
+- PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2)：跨 Agent GitHub 持久化、独立分支、PR、Cloud Work 工作区安全同步和共享 Codex Cloud 环境规则，目标 `main`。
+- 本文件及项目文档更新位于独立 ChatGPT 分支 `agent/chatgpt/pic-cloud-handoff-20261215`，目标 `feature/pic-chat-engine`。请先检查 PR/分支是否已更新，不要重复创建内容或覆盖更新。
+
+---
+
+# English quick summary
+
+GitHub is the durable handoff boundary. Preserve the existing Cloud Work worktree before fetching anything. The active PIC branch is `feature/pic-chat-engine`; the Local Agent foundation is in PR #1 on a separate branch and GitHub currently marks that PR dirty. Port it file by file on your own branch, preserving all M0.2b–M3 work, security-review the local executor, run full Windows CI and installer smoke tests, then merge via PR. Do not create a PIC-specific Codex Cloud environment. Do not claim model-driven local tool calling is complete until the provider tool-call loop and tool-result handoff are implemented and tested.

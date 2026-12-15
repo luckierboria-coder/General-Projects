@@ -9,12 +9,15 @@
 | M0.2c | 独立并发、导入导出、备份恢复与完整性检查 | Windows CI 49445846705 通过 |
 | M1 | token 预算、上下文组装、自动压缩/延续；多轮压缩仍保留全部原文并通过长对话回归 | Windows CI 49446320738 通过 |
 | M2 | 全文+语义+时间检索、记忆提取/更新/废弃、消息溯源、可控跨聊天共享 | 轻量本机检索与共享通过 Windows CI 49446903823；真实账号待验收 |
-| M3 | 并发、隐私、备份/恢复、迁移、长时间运行和用户验收 | 安装包及本机恢复已实现；Windows CI 与用户验收待验证 |
+| M3 | 并发、隐私、备份/恢复、迁移、长时间运行和用户验收 | Windows CI 49447513751 全部通过；用户机器跨版本升级和真实账号验收待完成 |
+| M0.3 | 将 Local Agent 基础层安全移植到当前聊天引擎分支；合并工作区授权、目录/文件读取、逐次确认写入/进程/PowerShell、取消和测试；保留现有 M0.2b–M3 功能 | PR #1 当前 dirty，等待 Cloud Work 在独立分支解决冲突并验证 | 
+| M0.4 | API Key Provider 的 Responses API tool calling、Agent Orchestrator 循环、tool call/result 持久化与回灌、并发/取消/错误恢复 | 未开始；需先完成 M0.3 |
+| M0.5 | Provider 能力声明、工具授权 UX 与审计；仅在官方接口支持时评估 Plus tool calling，不修改 SIWC vendor | 未开始 |
 | B | Web/跨设备前端复用核心；SIWC 请求必须由用户控制的运行时发起，支持同一用户的多台自有设备分别官方授权，聊天、摘要和记忆按客户端隔离；托管资格另行核实 | 后续阶段 |
 
 ## 架构原则
 
-分层为 UI、Conversation Service、Context Engine、Memory Engine、Storage、Model Provider、Credential Store 和可选 Sync。A 使用本地数据层与本地运行时；B 只替换展示与存储传输适配层，不重写上下文引擎。所有查询必须带 profile scope；同一对话消息写入事务化；不同对话可并发。
+分层为 UI、Conversation Service、Context Engine、Memory Engine、Storage、Model Provider、Agent Orchestrator、Local Agent、Credential Store 和可选 Sync。A 使用本地数据层与本地运行时；B 只替换展示与存储传输适配层，不重写上下文引擎。Local Agent 仅在用户本机运行；Provider 必须显式声明 tool-calling 能力。所有查询必须带 profile scope；同一对话消息写入事务化；不同对话可并发。
 
 “无限”指逻辑历史不设固定条数上限，实际受磁盘、模型上下文窗口和服务商限制。检索/摘要可能遗漏，因此原文不可变、记忆需溯源。默认不上传历史，不自动切换付费通道。
 
@@ -31,11 +34,14 @@
 | M0.2c | Independent concurrent chats, import/export, backup/restore and integrity checks | Windows CI 49445846705 passed |
 | M1 | Token budgeting, context assembly, automatic compaction/continuation; long-chat regression proves raw history survives repeated compaction | Windows CI 49446320738 passed |
 | M2 | Full-text, semantic and temporal retrieval, memory extraction/revision/supersession, message provenance and controlled cross-chat sharing | Lightweight local retrieval and sharing passed Windows CI 49446903823; live-account acceptance pending |
-| M3 | Concurrency, privacy, backup/restore, migration, endurance and user acceptance | Installer and local recovery implemented; Windows CI and user acceptance pending |
+| M3 | Concurrency, privacy, backup/restore, migration, endurance and user acceptance | Windows CI 49447513751 passed all steps; cross-version upgrades on user machines and live-account acceptance remain |
+| M0.3 | Safely port the Local Agent foundation onto the current chat-engine branch: workspace authorization, directory/file reads, per-call-approved writes/processes/PowerShell, cancellation and tests; preserve existing M0.2b–M3 functionality | PR #1 is dirty; Cloud Work must resolve conflicts on an isolated branch and validate |
+| M0.4 | Responses API tool calling for the API-key Provider, Agent Orchestrator loop, persisted tool calls/results and handoff, concurrency/cancellation/error recovery | Not started; depends on M0.3 |
+| M0.5 | Provider capability declarations, tool-approval UX and audit; evaluate Plus tool calling only if an official supported interface exists; do not modify the SIWC vendor | Not started |
 | B | Web/cross-device frontend reuses the core; SIWC requests must originate from a user-controlled runtime, with independent official authorization on multiple devices owned by the same user, isolation of chats, summaries and memories per client, and separate review of hosted eligibility | Later phase |
 
 ## Architecture principles
 
-Layers: UI, Conversation Service, Context Engine, Memory Engine, Storage, Model Provider, Credential Store and optional Sync. A uses local storage and runtime; B changes only presentation and storage-transport adapters, not the context engine. Every query must carry profile scope; writes within one conversation are transactional; different conversations can run concurrently.
+Layers: UI, Conversation Service, Context Engine, Memory Engine, Storage, Model Provider, Agent Orchestrator, Local Agent, Credential Store and optional Sync. A uses local storage and runtime; B changes only presentation and storage-transport adapters, not the context engine. Local Agent runs only on the user's machine; Providers must explicitly declare tool-calling capability. Every query must carry profile scope; writes within one conversation are transactional; different conversations can run concurrently.
 
 “Infinite” means no fixed logical message-count limit, subject to disk, model context windows and provider limits. Retrieval/summaries may omit details, so raw history is immutable and memories require provenance. No history upload by default and no automatic paid-channel fallback.
