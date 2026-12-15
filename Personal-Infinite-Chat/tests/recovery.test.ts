@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { ConversationService } from "../src/main/conversation-service.ts";
 import { createProviderAccount, getOrCreateDefaultProfile, openDatabase } from "../src/main/database.ts";
+import { prepareDeviceDirectory } from "../src/main/device-storage.ts";
 import { applyDeviceRecovery, saveDeviceBackup, stageDeviceRecovery } from "../src/main/device-recovery.ts";
 
 test("a same-device SQLite snapshot restores versions and preserves credentials and the pre-restore database", async t => {
@@ -48,4 +49,30 @@ test("a same-device SQLite snapshot restores versions and preserves credentials 
     assert.equal(new ConversationService(preserved,profileId).summary(chat).messageCount,226);
     assert.equal(await readFile(join(device,"api-keys.enc"),"utf8"),"opaque sample credentials");
   } finally { restored.close(); preserved.close(); }
+});
+
+test("independent Windows setup leaves legacy data alone unless the local user chooses migration", async t => {
+  const folder = await mkdtemp(join(tmpdir(),"pic-storage-migration-"));
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  const legacy = join(folder,"legacy");
+  const separate = join(folder,"local-a","device-data");
+  const migrated = join(folder,"local-b","device-data");
+  const old = openDatabase(join(legacy,"pic.sqlite"));
+  const profile = getOrCreateDefaultProfile(old);
+  const account = createProviderAccount(old,{localProfileId:profile.id,provider:"chatgpt-plan",label:"Local account"});
+  old.prepare("UPDATE provider_accounts SET status='connected' WHERE id=?").run(account.id);
+  const chat = new ConversationService(old,profile.id).create(account.id).conversation.id;
+  new ConversationService(old,profile.id).append(chat,"user","Legacy text");
+  try {
+    await writeFile(join(legacy,"api-keys.enc"),"opaque key vault");
+    await prepareDeviceDirectory(separate,legacy,async()=>false);
+    await assert.rejects(()=>readFile(join(separate,"pic.sqlite")),{code:"ENOENT"});
+    await prepareDeviceDirectory(migrated,legacy,async()=>true);
+    const snapshot = openDatabase(join(migrated,"pic.sqlite"));
+    try {
+      assert.equal(new ConversationService(snapshot,profile.id).open(chat).messages[0]?.content,"Legacy text");
+      assert.equal(await readFile(join(migrated,"api-keys.enc"),"utf8"),"opaque key vault");
+    } finally { snapshot.close(); }
+    await prepareDeviceDirectory(separate,legacy,async()=>{assert.fail("Existing client must not prompt again");});
+  } finally { old.close(); }
 });

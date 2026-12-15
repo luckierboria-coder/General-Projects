@@ -3,13 +3,14 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
 import { mkdtemp, open as openFile, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
 import { createProviderAccount, LATEST_SCHEMA_VERSION, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
 import { ApiKeyVault } from "./api-key-vault.js";
 import { ApiKeyService } from "./api-key-service.js";
+import { prepareDeviceDirectory } from "./device-storage.js";
 import { applyDeviceRecovery, saveDeviceBackup, stageDeviceRecovery } from "./device-recovery.js";
 import { checkIntegrity, exportChats, importChats, MAX_BACKUP_BYTES } from "./chat-portability.js";
 import { MemoryService } from "./memory-service.js";
@@ -22,7 +23,13 @@ import type { AccountState, Result } from "../shared/api.js";
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const smoke = process.argv.includes("--pic-smoke-test");
 const smokeDir = smoke ? mkdtempSync(join(tmpdir(), "pic-smoke-")) : undefined;
-if (smokeDir) app.setPath("userData", smokeDir);
+const legacyUserData = app.getPath("userData");
+if (smokeDir) app.setPath("userData",smokeDir);
+else if (process.platform === "win32") {
+  const configured = process.env.LOCALAPPDATA;
+  const root = configured && isAbsolute(configured) ? configured : join(homedir(),"AppData","Local");
+  app.setPath("userData",join(root,"Personal Infinite Chat"));
+}
 let database: PicDatabase | undefined;
 let accounts: AccountService | undefined;
 let apiKeys: ApiKeyService | undefined;
@@ -122,14 +129,23 @@ else {
           "Content-Security-Policy": ["default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'"] } });
       } else callback({ responseHeaders: details.responseHeaders });
     });
-    const userData = app.getPath("userData");
+    const userData = join(app.getPath("userData"),"device-data");
+    await prepareDeviceDirectory(userData,smoke || process.platform !== "win32" ? null : legacyUserData,async () => {
+      const choice = await dialog.showMessageBox({
+        type:"question",buttons:["Migrate / 迁移","Start separately / 独立开始"],defaultId:1,cancelId:1,
+        title:"Move PIC data to local device storage / 将 PIC 数据移至设备本地",
+        message:"Copy this device’s previous PIC data into local storage? / 将此设备的旧版 PIC 数据复制到本机存储？",
+        detail:"Only migrate if you recognize the previous data on this device. The original files are kept. / 只在确认旧数据属于此设备时迁移，原文件会保留。"
+      });
+      return choice.response === 0;
+    });
     applyDeviceRecovery(userData);
     database = openDatabase(join(userData, "pic.sqlite"));
     getOrCreateDefaultProfile(database);
     const encryption = makeCredentialEncryption(safeStorage);
     accounts = new AccountService(createChatGPT({
       appName: "Personal Infinite Chat", appId: "personal-infinite-chat",
-      redirectPort: 0, storageDir: join(app.getPath("userData"), "siwc"),
+      redirectPort: 0, storageDir: join(userData, "siwc"),
       credentialEncryption: encryption, sendHostId: true,
       openBrowser: async url => {
         const target = new URL(url);
@@ -140,7 +156,7 @@ else {
     conversations = new ConversationService(database,"local-default");
     conversations.recoverInterrupted();
     apiKeys = new ApiKeyService(
-      new ApiKeyVault(join(app.getPath("userData"), "api-keys.enc"), encryption),
+      new ApiKeyVault(join(userData, "api-keys.enc"), encryption),
       database, "local-default"
     );
     const smokeAdapter: ProviderAdapter = {
