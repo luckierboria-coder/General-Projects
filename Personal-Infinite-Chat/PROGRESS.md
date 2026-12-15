@@ -1,5 +1,14 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — Local Agent 本机执行基础层（来源分支 Windows CI 通过；目标分支集成待完成）
+
+- 新增 `LocalAgentService`、五个本机工具 Schema、授权工作区持久化、目录/UTF-8 文件读取、逐次确认的文件写入、无 shell 进程执行和 PowerShell、执行取消、类型化 IPC、设置界面及自动化测试。
+- 安全边界：默认无授权工作区；文件工具限制在授权目录并阻止凭证文件和 `.git` 读取；写入/进程/PowerShell 每次确认。子进程没有 OS 级沙箱，可能访问工作区外资源。
+- 代码提交：`c5a5c1d01c3817b3bffd02140112ca841eeb0bc8`。来源分支 Windows CI [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291) 全部通过。
+- PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) 目标为 `feature/pic-chat-engine`，当前 GitHub 状态为 `mergeable=false / dirty`。原因是目标分支已前进至 M0.2b–M3，双方存在多文件冲突；本来源分支不是当前交付分支。
+- 未完成：将基础层安全移植到最新聊天引擎分支、目标分支回归/Windows CI、模型自动 tool-call 循环及工具结果回灌。不得将来源分支 CI 误报为目标分支集成验证。
+
+
 ## 2026-12-14 — M0.1b API Key 通道（Windows CI 全部通过）
 
 - 新增 OpenAI 官方 JavaScript SDK 7.74.0 的直接依赖，使用官方 Models API 验证 API Key 和发现模型，使用 Responses API SSE 流式测试。
@@ -36,6 +45,15 @@
 
 # Progress — English
 
+## 2026-12-15 — Local Agent execution foundation (source-branch Windows CI passed; target integration pending)
+
+- Added `LocalAgentService`, five local-tool schemas, persisted authorized workspaces, directory/UTF-8 file reads, per-call-approved file writes, no-shell process execution and PowerShell, execution cancellation, typed IPC, a settings UI and automated tests.
+- Security boundary: no workspace is authorized by default; file tools are restricted to authorized roots and block credential-like files and `.git`; writes/processes/PowerShell require per-call approval. Child processes are not OS-sandboxed and may access resources outside the workspace.
+- Code commit: `c5a5c1d01c3817b3bffd02140112ca841eeb0bc8`. Source-branch Windows CI [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291) passed all steps.
+- PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) targets `feature/pic-chat-engine`. GitHub currently reports `mergeable=false / dirty` because the target advanced through M0.2b–M3 and the branches conflict across multiple files. This source branch is not the current delivery branch.
+- Not complete: safely port the foundation to the latest chat engine, pass target-branch regressions/Windows CI, and implement the model-driven tool-call loop and tool-result handoff. Do not report source-branch CI as target-branch integration validation.
+
+
 ## 2026-12-14 — M0.1b API-key channel (Windows CI passed)
 
 - Added OpenAI's official JavaScript SDK 7.74.0 as a direct dependency. The official Models API verifies API keys and discovers models; the Responses API provides SSE streaming diagnostics.
@@ -67,28 +85,3 @@ The explicit CommonJS sandbox preload, cancellation timing and account identity 
 - Active branch: feature/pic-m0-foundation. M0.0 environment and build acceptance passed; this does not mean chat features are complete.
 
 Next: begin M0.1 with Windows CredentialEncryption (Electron safeStorage/DPAPI), SIWC account connect/disconnect and account profile management. First add automated tests proving credentials never enter the business database, then run a user-authorized live-account test.
-
-
-## 2026-12-15 — Local Agent 第一阶段接入（Windows CI 待验证）
-
-- 新增 LOCAL-AGENT.md，冻结本机工具层、Provider/Orchestrator/Local Agent 边界、工具清单、逐次授权规则及未实现项。
-- 新增 LocalAgentService：工作区按 local profile 存储；用户通过 Electron 原生目录选择器授权，默认无工作区。
-- 新增五个工具 Schema：pic_list_directory、pic_read_file、pic_write_file、pic_execute_process、pic_execute_powershell。
-- 文件路径限制在授权工作区；拒绝路径穿越、敏感凭证路径、.git、二进制读取及超限文件。文本读写上限 1 MiB。
-- 文件写入、直接进程和 PowerShell 均由主进程弹出逐次确认；直接进程使用 spawn(shell:false) 与 argv 数组。PowerShell 明确视为任意代码执行。
-- 进程输出限制 256 KiB、超时最长 5 分钟，支持取消。子进程没有 OS 级沙箱，可能访问工作区外资源；确认框和文档已明确披露。
-- 新增类型化 IPC、设置界面、profile-scoped 工作区持久化及 Local Agent 自动化测试。
-- Provider 限制：固定 SIWC DevKit 未暴露 Responses API tools 参数，未修改 vendor；Plus 模型自动工具调用保持禁用。API Key Responses API tool-calling 闭环待 M0.2b。
-- 当前状态：源码已提交前准备；Windows GitHub Actions 尚待本次提交触发及验证。不得将工具注册等同于模型工具调用已完成。
-
-## 2026-12-15 — Local Agent first-stage integration (Windows CI pending)
-
-- Added LOCAL-AGENT.md, freezing the local tool layer, Provider/Orchestrator/Local Agent boundaries, tool inventory, per-call authorization rules and known gaps.
-- Added LocalAgentService. Workspaces are stored per local profile and authorized through Electron's native folder picker; no workspace is authorized by default.
-- Added five tool schemas: pic_list_directory, pic_read_file, pic_write_file, pic_execute_process and pic_execute_powershell.
-- File paths are restricted to authorized workspaces. Traversal, credential-like paths, .git, binary reads and oversized files are rejected. Text reads/writes are limited to 1 MiB.
-- File writes, direct process launches and PowerShell each require a main-process approval prompt. Direct processes use spawn(shell:false) with argv arrays. PowerShell is explicitly treated as arbitrary code execution.
-- Process output is capped at 256 KiB, timeout at five minutes, and cancellation is supported. Child processes are not OS-sandboxed and may access resources outside a workspace; the prompt and docs disclose this.
-- Added typed IPC, a settings panel, profile-scoped workspace persistence and automated Local Agent tests.
-- Provider limitation: the pinned SIWC DevKit does not expose the Responses API tools parameter; vendor code was not modified. Model-driven tool calling remains disabled for Plus. The API-key Responses API tool-calling loop is pending M0.2b.
-- Current status: source prepared for commit; Windows GitHub Actions must still run and pass. Tool registration is not equivalent to completed model tool calling.
