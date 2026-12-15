@@ -7,10 +7,15 @@ import type { ProviderAdapter } from "./provider-adapter.js";
 const MESSAGE_LIMIT = 2 * 1024 * 1024;
 const fail = (code: string): Result<never> => ({ok:false,code});
 
+export interface ChatGuidance {
+  instructions: string;
+  reviewedOutput?: string;
+  onCompleted?(responseId: string, text: string): void;
+}
+
 interface ChatTask {
   controller: AbortController;
   accountId: string;
-  provider: NonNullable<ConversationSummary["provider"]>;
 }
 
 export class ChatService {
@@ -18,18 +23,18 @@ export class ChatService {
   private readonly conversations: ConversationService;
   private readonly context: ContextEngine;
   private readonly memory?: MemoryService;
-  private readonly adapters: Record<ChatTask["provider"], ProviderAdapter>;
+  private readonly adapter: ProviderAdapter;
 
-  constructor(conversations: ConversationService, adapters: Record<ChatTask["provider"], ProviderAdapter>, context: ContextEngine, memory?: MemoryService) {
+  constructor(conversations: ConversationService, adapter: ProviderAdapter, context: ContextEngine, memory?: MemoryService) {
     this.conversations = conversations;
-    this.adapters = adapters;
+    this.adapter = adapter;
     this.context = context;
     this.memory = memory;
   }
 
   private provider(chat: ConversationSummary) {
-    if (chat.status !== "active" || !chat.provider || !chat.providerAccountId || chat.providerStatus !== "connected") return null;
-    return {provider:chat.provider,accountId:chat.providerAccountId,adapter:this.adapters[chat.provider]};
+    if (chat.status !== "active" || chat.provider !== "chatgpt-plan" || !chat.providerAccountId || chat.providerStatus !== "connected") return null;
+    return {accountId:chat.providerAccountId,adapter:this.adapter};
   }
 
   models(id: unknown): Promise<Result<ModelChoice[]>> {
@@ -38,15 +43,14 @@ export class ChatService {
     return connection.adapter.chatModels(connection.accountId,AbortSignal.timeout(60_000));
   }
 
-  async send(id: unknown, model: unknown, content: unknown, billingConsent: unknown,
-    publish: (update: ChatUpdate) => void): Promise<Result<void>> {
+  async send(id: unknown, model: unknown, content: unknown,
+    publish: (update: ChatUpdate) => void, guidance?: ChatGuidance): Promise<Result<void>> {
     const {conversation, messages} = this.conversations.generation(id);
     const connection = this.provider(conversation);
     if (!connection) return fail("provider_account_disconnected");
     if (typeof model !== "string" || !model.trim() || model.length > 200) return fail("invalid_model");
     if (content !== null && (typeof content !== "string" || !content.trim() || content.length > MESSAGE_LIMIT))
       return fail("invalid_message_content");
-    if (connection.provider === "openai-api" && billingConsent !== true) return fail("billing_consent_required");
     if (this.tasks.has(conversation.id)) return fail("chat_busy");
     if (this.tasks.size >= this.conversations.concurrency() || [...this.tasks.values()].filter(task => task.accountId === connection.accountId).length >= 3)
       return fail("provider_busy");
@@ -56,10 +60,10 @@ export class ChatService {
           !messages.some(message => message.role === "user")) return fail("retry_unavailable");
     }
 
-    const {input,instructions,usage} = this.context.build({conversation,messages},model,content);
+    const {input,instructions,usage} = this.context.build({conversation,messages},model,content,guidance?.instructions,guidance?.reviewedOutput);
     const controller = new AbortController();
     const chatId = conversation.id;
-    this.tasks.set(chatId,{controller,accountId:connection.accountId,provider:connection.provider});
+    this.tasks.set(chatId,{controller,accountId:connection.accountId});
     try {
       const created = this.conversations.startTurn(chatId,model,content);
       const assistant = created.at(-1)!;
@@ -75,7 +79,7 @@ export class ChatService {
       let text = "";
       let writeError = false;
       const response = await connection.adapter.streamChat({
-        accountId:connection.accountId, model, input, instructions, maxOutputTokens:usage.reservedOutputTokens, signal:controller.signal,
+        accountId:connection.accountId, model, input, instructions, signal:controller.signal,
         onDelta: delta => {
           if (controller.signal.aborted || !delta) return;
           if (text.length + delta.length > MESSAGE_LIMIT) {
@@ -100,6 +104,7 @@ export class ChatService {
       const saved = this.conversations.updateAssistant(chatId,assistant.id,completed?.text ?? text,status,
         completed?.responseId,completed?.usage);
       publish({conversationId:chatId,messages:[saved],model});
+      if (completed) guidance?.onCompleted?.(saved.id,saved.content);
       if (status === "interrupted") return fail("cancelled");
       if (writeError) return fail("operation_failed");
       return completed ? {ok:true,value:undefined} : response.ok ? fail("response_incomplete") : response;
@@ -110,10 +115,6 @@ export class ChatService {
 
   isActive(id: unknown): boolean {
     return typeof id === "string" && this.tasks.has(id);
-  }
-
-  isAccountActive(id: unknown): boolean {
-    return [...this.tasks.values()].some(task => task.accountId === id);
   }
 
   cancel(id: unknown): Result<void> {

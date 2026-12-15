@@ -19,21 +19,6 @@ const bridge: PicBridge = {
     return () => ipcRenderer.removeListener("pic:delta", handler);
   },
   manageUsage: () => ipcRenderer.invoke("pic:manage-usage"),
-  apiKeyAccounts: () => ipcRenderer.invoke("pic:api-key-accounts"),
-  addApiKey: (label,key) => ipcRenderer.invoke("pic:api-key-add",label,key),
-  selectApiKey: id => ipcRenderer.invoke("pic:api-key-select",id),
-  removeApiKey: id => ipcRenderer.invoke("pic:api-key-remove",id),
-  apiKeyModels: () => ipcRenderer.invoke("pic:api-key-models"),
-  apiKeyTest: (id,model) => ipcRenderer.invoke("pic:api-key-test",id,model),
-  cancelApiKeyRequest: () => ipcRenderer.invoke("pic:api-key-cancel"),
-  onApiKeyDelta: listener => {
-    const handler = (_event: Electron.IpcRendererEvent, value: unknown) => {
-      if (typeof value === "string") listener(value);
-    };
-    ipcRenderer.on("pic:api-key-delta",handler);
-    return () => ipcRenderer.removeListener("pic:api-key-delta",handler);
-  },
-  manageApiBilling: () => ipcRenderer.invoke("pic:manage-api-billing"),
   listProviders: () => ipcRenderer.invoke("pic:providers"),
   listConversations: status => ipcRenderer.invoke("pic:conversations:list",status),
   createConversation: (providerAccountId,model,title) => ipcRenderer.invoke("pic:conversations:create",providerAccountId,model,title),
@@ -56,7 +41,15 @@ const bridge: PicBridge = {
   reviseMemory: (id,memoryId,content) => ipcRenderer.invoke("pic:memory:revise",id,memoryId,content),
   deleteMemory: (id,memoryId) => ipcRenderer.invoke("pic:memory:delete",id,memoryId),
   chatModels: id => ipcRenderer.invoke("pic:chat:models",id),
-  sendChat: (id,model,content,consent) => ipcRenderer.invoke("pic:chat:send",id,model,content,consent),
+  sendChat: (id,model,content,workspace) => ipcRenderer.invoke("pic:chat:send",id,model,content,workspace),
+  listLocalWorkspaces: () => ipcRenderer.invoke("pic:local:workspaces"),
+  addLocalWorkspaces: () => ipcRenderer.invoke("pic:local:add"),
+  removeLocalWorkspace: id => ipcRenderer.invoke("pic:local:remove",id),
+  listLocalTools: () => ipcRenderer.invoke("pic:local:tools"),
+  getLocalChatAction: id => ipcRenderer.invoke("pic:local:action",id),
+  runLocalChatAction: (id,proposal) => ipcRenderer.invoke("pic:local:run",id,proposal),
+  cancelLocalChatAction: id => ipcRenderer.invoke("pic:local:cancel",id),
+  continueLocalChat: (id,proposal,model) => ipcRenderer.invoke("pic:local:continue",id,proposal,model),
   cancelChat: id => ipcRenderer.invoke("pic:chat:cancel",id),
   onChatUpdate: listener => {
     const handle = (_event: Electron.IpcRendererEvent, update: ChatUpdate) => listener(update);

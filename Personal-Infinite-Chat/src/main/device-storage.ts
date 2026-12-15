@@ -30,8 +30,6 @@ export async function prepareDeviceDirectory(destination: string, legacy: string
       const source = new Database(join(legacy,"pic.sqlite"),{readonly:true,fileMustExist:true});
       try { await source.backup(join(staging,"pic.sqlite")); }
       finally { source.close(); }
-      const vault = join(legacy,"api-keys.enc");
-      if (await regular(vault)) await copyFile(vault,join(staging,"api-keys.enc"));
       const siwc = join(legacy,"siwc");
       if (await exists(siwc) && (await lstat(siwc)).isDirectory()) {
         const target = join(staging,"siwc");

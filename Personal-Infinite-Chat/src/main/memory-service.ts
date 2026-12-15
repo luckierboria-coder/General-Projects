@@ -101,7 +101,7 @@ export class MemoryService {
     if (!boundedId(messageId) || !isKind(kind) || (scope!=="user" && scope!=="project" && scope!=="conversation") ||
         (importance!==1 && importance!==2 && importance!==3)) fail("invalid_memory");
     const value = this.db.prepare(`SELECT content FROM messages
-      WHERE id=? AND conversation_id=? AND status='complete'`).pluck().get(messageId,location.id);
+      WHERE id=? AND conversation_id=? AND status='complete' AND role!='tool'`).pluck().get(messageId,location.id);
     if (typeof value !== "string" || !value.trim()) fail("message_not_found");
     return this.insert(location,messageId,kind,scope,importance,value.trim().slice(0,4000),1);
   }

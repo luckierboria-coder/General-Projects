@@ -1,6 +1,7 @@
+import LocalAgentSettings from "./LocalAgentSettings.js";
 import { MemoryPanel } from "./MemoryPanel.js";
 import { useEffect, useRef, useState } from "react";
-import { TEST_PROMPT, type ContextUsage, type AccountState, type ApiKeyState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
+import { TEST_PROMPT, type LocalChatAction, type LocalWorkspace, type ContextUsage, type AccountState, type ModelChoice, type Result, type ProviderOption, type ConversationSummary, type ConversationDetail, type ConversationSearchHit } from "../../shared/api.js";
 
 const errors: Record<string,string> = {
   storage_encryption_unavailable: "Windows 安全存储不可用 / Windows secure storage unavailable.",
@@ -22,17 +23,6 @@ export default function App(): React.JSX.Element {
   const [consent, setConsent] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [welcome, setWelcome] = useState(false);
-  const apiKeyInput = useRef<HTMLInputElement>(null);
-  const apiActive = useRef(false);
-  const [apiState,setApiState] = useState<ApiKeyState|null>(null);
-  const [apiLabel,setApiLabel] = useState("My API key");
-  const [apiAccounts,setApiAccounts] = useState<ApiKeyState["accounts"]>([]);
-  const [apiModels,setApiModels] = useState<ModelChoice[]>([]);
-  const [apiModel,setApiModel] = useState("");
-  const [apiBusy,setApiBusy] = useState("");
-  const [apiNotice,setApiNotice] = useState("");
-  const [apiOutput,setApiOutput] = useState("");
-  const [apiCompleted,setApiCompleted] = useState(false);
   const [view,setView] = useState<"chat"|"settings">("chat");
   const [providers,setProviders] = useState<ProviderOption[]>([]);
   const [selectedProviderId,setSelectedProviderId] = useState("");
@@ -48,6 +38,9 @@ export default function App(): React.JSX.Element {
   const [chatNotice,setChatNotice] = useState("");
   const [chatSearch,setChatSearch] = useState("");
   const [searchResults,setSearchResults] = useState<ConversationSearchHit[]>([]);
+  const [localWorkspaces,setLocalWorkspaces] = useState<LocalWorkspace[]>([]);
+  const [localWorkspace,setLocalWorkspace] = useState<Record<string,string>>({});
+  const [localActions,setLocalActions] = useState<Record<string,LocalChatAction|null>>({});
   const [showMemory,setShowMemory] = useState(false);
   const [sourceMessage,setSourceMessage] = useState("");
   const [contexts,setContexts] = useState<Record<string,ContextUsage>>({});
@@ -59,6 +52,10 @@ export default function App(): React.JSX.Element {
   const requests = useRef(new Set<string>());
   const currentChat = activeConversation?.conversation;
   const chatId = currentChat?.id ?? "";
+  const pendingLocalAction = localActions[chatId];
+  const localAction = pendingLocalAction && activeConversation?.messages.some(message=>message.id===pendingLocalAction.messageId)
+    ? pendingLocalAction : null;
+  const localRunning = localAction?.state === "running";
   const generating = running.has(chatId);
   const contextUsage = contexts[chatId];
   const modelChoice = chatModel[chatId] ?? "";
@@ -68,32 +65,6 @@ export default function App(): React.JSX.Element {
   const selected = state?.profiles.find(p => p.id === state.profileId);
   const authorized = state?.status === "connected" && state.sharing;
   const showError = (code: string) => setNotice(errors[code] ?? "操作失败 / Operation failed: " + code);
-  function updateApiState(value:ApiKeyState) {
-    setApiState(value); setApiAccounts(value.accounts);
-  }
-  function showApiError(code:string) {
-    const messages:Record<string,string> = {
-      storage_encryption_unavailable:"Windows 安全存储不可用 / Windows secure storage unavailable.",
-      invalid_api_key:"API Key 无效 / Invalid API key.",
-      api_permission_denied:"API Key 没有访问权限 / API permission denied.",
-      api_rate_limited:"API 速率或配额限制 / API rate or quota limit.",
-      api_provider_unavailable:"OpenAI API 暂时不可用 / API temporarily unavailable.",
-      api_key_duplicate:"这个 API Key 已经添加 / This API key is already added.",
-      api_key_not_found:"未找到 API Key / API key not found.",
-      api_model_not_available:"请重新加载模型 / Reload models.",
-      api_response_incomplete:"响应未完整结束 / Response incomplete.",
-      api_connection_busy:"另一个 API 操作正在进行 / Another API operation is active.",
-      cancelled:"请求已取消 / Request cancelled."
-    };
-    setApiNotice(messages[code] ?? "API 操作失败 / API operation failed: "+code);
-  }
-  async function executeApi<T>(name:string,action:()=>Promise<Result<T>>,success:(value:T)=>void) {
-    if(apiActive.current) return;
-    apiActive.current=true;setApiBusy(name);setApiNotice("");
-    try { const result=await action(); if(result.ok)success(result.value);else showApiError(result.code); }
-    catch { showApiError("api_request_failed"); }
-    finally { apiActive.current=false;setApiBusy(""); }
-  }
   function updateState(value: AccountState) {
     setState(value);
     if (value.sharing && value.profileId && !localStorage.getItem("pic.welcome." + value.profileId)) setWelcome(true);
@@ -129,8 +100,6 @@ export default function App(): React.JSX.Element {
     try {
       const plan=await window.pic.accounts();
       if(plan.ok)updateState(plan.value);else showError(plan.code);
-      const api=await window.pic.apiKeyAccounts();
-      if(api.ok)updateApiState(api.value);else showApiError(api.code);
       const [providerResult,conversationResult]=await Promise.all([
         window.pic.listProviders(),window.pic.listConversations(folder)
       ]);
@@ -152,7 +121,7 @@ export default function App(): React.JSX.Element {
       setProviders(providerResult.value);
       const connected=providerResult.value.filter(p=>p.status==="connected");
       const provider=connected.find(p=>p.id===selectedProviderId)??connected[0];
-      if(!provider){setChatNotice("请先在连接设置中连接 ChatGPT 或添加 API Key。 / Connect ChatGPT or add an API key in Settings first.");return;}
+      if(!provider){setChatNotice("请先在连接设置中连接 ChatGPT。 / Connect ChatGPT in Settings first.");return;}
       setSelectedProviderId(provider.id);
       const result=await window.pic.createConversation(provider.id,null);
       if(!result.ok){setChatNotice(result.code);return;}
@@ -250,20 +219,35 @@ export default function App(): React.JSX.Element {
     finally { setChatBusy(false); }
   }
 
-  async function sendChat(retry: boolean) {
-    if (!currentChat || !modelChoice || requests.current.has(chatId)) return;
+  async function refreshAction(id: string) {
+    if (!id) return;
+    const response = await window.pic.getLocalChatAction(id);
+    if (response.ok) setLocalActions(old=>({...old,[id]:response.value}));
+  }
+
+  async function runLocalAction() {
+    if (!localAction || localAction.state!=="ready") return;
     const id = chatId;
-    const content = retry ? null : drafts[id] ?? "";
+    setLocalActions(old=>({...old,[id]:{...localAction,state:"running"}}));
+    try {
+      const result = await window.pic.runLocalChatAction(id,localAction.proposalId);
+      if (!result.ok) setRequestErrors(old=>({...old,[id]:result.code}));
+    } catch { setRequestErrors(old=>({...old,[id]:"operation_failed"})); }
+    finally { await refreshAction(id).catch(()=>{}); }
+  }
+
+  async function sendChat(retry: boolean, workspace?: string, proposal?: string) {
+    if (!currentChat || !modelChoice || localRunning || requests.current.has(chatId)) return;
+    const id = chatId;
+    const content = retry || proposal ? null : drafts[id] ?? "";
     if (content !== null && !content.trim()) return;
-    const consent = currentChat.provider === "openai-api" && window.confirm(
-      "将本聊天的相关消息发送至此 OpenAI API 账号。用量由该 API 组织按所选模型独立计费。继续？ / Send this chat's applicable messages to this OpenAI API account? The API organization is billed separately at the selected model's rates.");
-    if (currentChat.provider === "openai-api" && !consent) return;
     requests.current.add(id);
     setRunning(new Set(requests.current));
     setRequestErrors(old => ({...old,[id]:""}));
-    if (!retry) setDrafts(old => ({...old,[id]:""}));
+    if (!retry && !proposal) setDrafts(old => ({...old,[id]:""}));
     try {
-      const result = await window.pic.sendChat(id,modelChoice,content,consent);
+      const result = proposal ? await window.pic.continueLocalChat(id,proposal,modelChoice) :
+        await window.pic.sendChat(id,modelChoice,content,workspace);
       if (!result.ok && result.code !== "cancelled") {
         setRequestErrors(old => ({...old,[id]:result.code}));
         const detail = await window.pic.openConversation(id);
@@ -279,6 +263,7 @@ export default function App(): React.JSX.Element {
       setRequestErrors(old => ({...old,[id]:"operation_failed"}));
       if (content !== null) setDrafts(old => ({...old,[id]:old[id] || content}));
     } finally {
+      await refreshAction(id).catch(()=>{});
       requests.current.delete(id);
       setRunning(new Set(requests.current));
     }
@@ -286,7 +271,6 @@ export default function App(): React.JSX.Element {
 
   useEffect(() => {
     const off = window.pic.onDelta(delta => setOutput(old => old + delta));
-    const offApi = window.pic.onApiKeyDelta(delta => setApiOutput(old => old + delta));
     const offChat = window.pic.onChatUpdate(update => {
       const usage = update.context;
       if (usage) setContexts(old=>({...old,[update.conversationId]:usage}));
@@ -300,13 +284,22 @@ export default function App(): React.JSX.Element {
     // No automatic model calls, sign-in, or background inference.
     void refreshWorkspace();
     void window.pic.getConcurrency().then(result=>{if(result.ok)setConcurrency(result.value);}).catch(()=>{});
-    return () => { off(); offApi(); offChat(); };
+    return () => { off(); offChat(); };
   }, []);
   useEffect(()=>{
     if (!sourceMessage || !activeConversation?.messages.some(message=>message.id===sourceMessage)) return;
     document.getElementById("message-"+sourceMessage)?.scrollIntoView({block:"center"});
     setSourceMessage("");
   },[activeConversation,sourceMessage]);
+  useEffect(()=>{
+    if (view!=="chat") return;
+    let activeView = true;
+    void window.pic.listLocalWorkspaces().then(result=>{
+      if (activeView && result.ok) setLocalWorkspaces(result.value.filter(workspace=>workspace.available));
+    }).catch(()=>{});
+    void refreshAction(chatId).catch(()=>{});
+    return ()=>{activeView=false;};
+  },[view,chatId]);
   return <main className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">∞</div><div><div className="brand-name">PIC</div><div className="brand-caption">PERSONAL INFINITE CHAT</div></div></div>
@@ -372,7 +365,8 @@ export default function App(): React.JSX.Element {
         {busy && <p role="status">Working / 处理中: {busy}</p>}
         {notice && <p role="alert" className="error-text">{notice}</p>}
         <small>连接测试输出不会写入聊天历史。 / Connection diagnostics are kept out of chat history.</small>
-      <section className="api-key-panel">
+      <LocalAgentSettings />
+      <section className="settings-panel">
         <h2>Local data / 本机数据</h2>
         <p>此设备的历史单独保存。JSON 备份含聊天原文，请妥善保管。导入会创建归档副本。 / This device keeps its own history. JSON backups contain the chat text. Imports create archived copies.</p>
         <div className="row">
@@ -395,62 +389,7 @@ export default function App(): React.JSX.Element {
         </label>
         {dataNotice && <p role="status">{dataNotice}</p>}
       </section>
-        <section className="api-key-panel">
-          <h2>OpenAI API Key / API 密钥</h2>
-          <p>API Key 与 ChatGPT Plus 是两套独立计费体系。验证密钥只查询模型列表；发送下面的测试消息会产生 API 用量并由密钥所属组织计费。<br/>API billing is separate from ChatGPT Plus. Key verification only lists models; sending the test prompt incurs API usage billed to the organization that owns the key.</p>
-          <details><summary>密钥安全 / Key security</summary><p>密钥通过本地 IPC 短暂传入主进程，验证后使用 Windows DPAPI 加密保存于本机。不会写入 SQLite、日志、浏览器存储或云端。删除账号会删除本地密钥档案。请勿将密钥发给他人。<br/>The key is passed briefly over local IPC to the main process and, after verification, stored locally under Windows DPAPI encryption. It is not written to SQLite, logs, browser storage or cloud services. Removing the profile deletes its local key record.</p></details>
-          <div className="api-form">
-            <label>档案名称 / Profile label<input value={apiLabel} maxLength={100} disabled={!!apiBusy} onChange={e=>setApiLabel(e.target.value)} /></label>
-            <label>API Key<input ref={apiKeyInput} type="password" autoComplete="off" spellCheck={false} placeholder="Paste API key here" disabled={!!apiBusy} /></label>
-            <button disabled={!!apiBusy || !apiLabel.trim()} onClick={()=>{
-              const key=apiKeyInput.current?.value ?? "";
-              if(apiKeyInput.current)apiKeyInput.current.value="";
-              if(!key){showApiError("invalid_api_key_format");return;}
-              void executeApi("verify",()=>window.pic.addApiKey(apiLabel,key),value=>{
-                updateApiState(value);setApiModels([]);setApiModel("");setApiOutput("");setApiCompleted(false);
-              });
-            }}>验证并安全保存 / Verify & save</button>
-          </div>
-          <h3>已保存的 API 档案 / Saved API profiles</h3>
-          <div className="row">
-            <select disabled={!!apiBusy || !apiAccounts.length} value={apiState?.activeId ?? ""} onChange={e=>{
-              setApiModels([]);setApiModel("");setApiOutput("");
-              void executeApi("select",()=>window.pic.selectApiKey(e.target.value),updateApiState);
-            }}>
-              <option value="" disabled>选择 API 档案 / Select API profile</option>
-              {apiAccounts.map(a=><option key={a.id} value={a.id}>{a.label} · ••••{a.lastFour}</option>)}
-            </select>
-            <button disabled={!!apiBusy || !apiState?.activeId} onClick={()=>{
-              const id=apiState!.activeId!;
-              if(window.confirm("删除这个本地 API Key 档案？此操作不可撤销。 / Delete this local API key profile?"))
-                void executeApi("remove",()=>window.pic.removeApiKey(id),value=>{
-                  updateApiState(value);setApiModels([]);setApiModel("");setApiOutput("");
-                });
-            }}>删除档案 / Remove</button>
-            <button onClick={()=>void window.pic.manageApiBilling()}>API 用量与账单 / API usage & billing</button>
-          </div>
-          <h3>API 模型 / API models</h3>
-          <div className="row">
-            <button disabled={!!apiBusy || !apiState?.activeId} onClick={()=>{
-              setApiModels([]);setApiModel("");
-              void executeApi("models",()=>window.pic.apiKeyModels(),list=>{setApiModels(list);setApiModel(list[0]?.slug ?? "");});
-            }}>加载模型 / Load models</button>
-            <select disabled={!!apiBusy || !apiModels.length} value={apiModel} onChange={e=>setApiModel(e.target.value)}>
-              {apiModels.map(m=><option key={m.slug} value={m.slug}>{m.displayName}</option>)}
-            </select>
-          </div>
-          <div className="row">
-            <button disabled={!!apiBusy || !apiState?.activeId || !apiModel} onClick={()=>{
-              setApiOutput("");setApiCompleted(false);
-              void executeApi("response",()=>window.pic.apiKeyTest(apiState!.activeId!,apiModel),value=>{setApiOutput(value.text);setApiCompleted(true);});
-            }}>发送测试（产生 API 用量） / Send test (billable)</button>
-            {apiBusy==="response" && <button onClick={()=>void window.pic.cancelApiKeyRequest()}>取消 / Cancel</button>}
-          </div>
-          <pre className="response">{apiOutput || "No API response yet / 尚无 API 响应"}</pre>
-          {apiCompleted && <p role="status">完整 API 响应已收到 / Complete API response received.</p>}
-          {apiBusy && <p role="status">API 处理中 / API operation: {apiBusy}</p>}
-          {apiNotice && <p role="alert" className="error-text">{apiNotice}</p>}
-        </section>
+
 
 
       </div> : <div className="chat-workspace">
@@ -467,11 +406,11 @@ export default function App(): React.JSX.Element {
             {currentChat?.status === "active" && <button disabled={chatBusy} onClick={()=>setRename(currentChat.title)}>Rename / 重命名</button>}
             {currentChat?.status === "archived" && currentChat.providerAccountId &&
               <button disabled={chatBusy} onClick={()=>void moveChat(chatId,"restore")}>Unarchive / 取消归档</button>}
-            {currentChat && <button disabled={chatBusy || generating} onClick={()=>void moveChat(chatId,"trash")}>Move to trash / 移到回收站</button>}
+            {currentChat && <button disabled={chatBusy || generating || localRunning} onClick={()=>void moveChat(chatId,"trash")}>Move to trash / 移到回收站</button>}
             {currentChat?.providerAccountId && <button onClick={()=>setShowMemory(old=>!old)}>Memory / 记忆</button>}
             {currentChat && <button disabled={dataBusy} onClick={()=>void runData(()=>window.pic.exportChats(chatId),
               saved=>saved?"Chat exported / 已导出聊天":"")}>Export / 导出</button>}
-            {activeConversation && <button disabled={chatBusy || generating || currentChat?.status!=="active"} onClick={()=>void archiveChat()}>Archive</button>}
+            {activeConversation && <button disabled={chatBusy || generating || localRunning || currentChat?.status!=="active"} onClick={()=>void archiveChat()}>Archive</button>}
             <button disabled={chatBusy} onClick={()=>void refreshWorkspace()}>Refresh</button>
           </div>
         </div>
@@ -504,7 +443,7 @@ export default function App(): React.JSX.Element {
             {!!activeConversation.messages.length && activeConversation.messages.at(-1)!.sequence < activeConversation.conversation.messageCount &&
               <button disabled={chatBusy} onClick={()=>void openChat(chatId)}>Jump to latest / 跳到最新</button>}
             {activeConversation.messages.map(message=><article id={"message-"+message.id} key={message.id} className={"chat-message "+message.role}>
-              <div className="message-role">{message.role} · {message.status}</div>
+              <div className="message-role">{message.role==="tool" ? "Local result / 本机结果" : message.role} · {message.status}</div>
               <div className="message-content">{message.content || (message.status==="streaming"?"Generating…":"")}</div>
             </article>)}
             {!activeConversation.messages.length && <div className="chat-empty">加载模型后发送第一条消息。<br/>Load models to send your first message.</div>}
@@ -516,7 +455,7 @@ export default function App(): React.JSX.Element {
               摘要版本 / Summary revision: {contextUsage.summaryRevision}
             </small>}
             <div className="row">
-              <button disabled={chatBusy || generating || currentChat?.status!=="active"} onClick={()=>void loadChatModels()}>Load models / 加载模型</button>
+              <button disabled={chatBusy || generating || localRunning || currentChat?.status!=="active"} onClick={()=>void loadChatModels()}>Load models / 加载模型</button>
               <select aria-label="Chat model / 聊天模型" value={modelChoice} disabled={generating || !chatModels[chatId]?.length}
                 onChange={e=>setChatModel(old=>({...old,[chatId]:e.target.value}))}>
                 <option value="">Select model / 选择模型</option>
@@ -528,8 +467,25 @@ export default function App(): React.JSX.Element {
               placeholder="Write a message / 输入消息" />
             <div className="row">
               {generating ? <button onClick={()=>void window.pic.cancelChat(chatId)}>Stop / 停止</button> :
-                <button disabled={!modelChoice || !drafts[chatId]?.trim() || currentChat?.status!=="active"}
-                  onClick={()=>void sendChat(false)}>{currentChat?.provider==="openai-api"?"Send (API billing) / 发送（API 计费）":"Send (plan usage) / 发送（使用订阅额度）"}</button>}
+                <button disabled={!modelChoice || !drafts[chatId]?.trim() || currentChat?.status!=="active" || currentChat.provider!=="chatgpt-plan" || localRunning}
+                  onClick={()=>void sendChat(false)}>Send / 发送</button>}
+              {localWorkspaces.length>0 && currentChat?.provider==="chatgpt-plan" && currentChat.status==="active" && <>
+                <select aria-label="Local workspace / 本机工作区" value={localWorkspace[chatId]??""}
+                  disabled={generating||localRunning} onChange={event=>setLocalWorkspace(old=>({...old,[chatId]:event.target.value}))}>
+                  <option value="">Choose local workspace / 选择本机工作区</option>
+                  {localWorkspaces.map(workspace=><option value={workspace.id} key={workspace.id}>{workspace.label}</option>)}
+                </select>
+                <button disabled={!localWorkspace[chatId] || !modelChoice || !drafts[chatId]?.trim() || generating || localRunning}
+                  onClick={()=>void sendChat(false,localWorkspace[chatId])}>Propose local action / 提议本机操作</button>
+              </>}
+              {localAction?.state==="ready" && <button disabled={generating} onClick={()=>void runLocalAction()}>
+                Run shown action in {localAction.workspaceLabel} / 执行所示操作
+              </button>}
+              {localRunning && <button onClick={()=>void window.pic.cancelLocalChatAction(chatId)}>Cancel local action / 取消本机操作</button>}
+              {localAction?.state==="result" && <button disabled={generating || !modelChoice} onClick={()=>{
+                if (window.confirm("将聊天中显示的本机执行结果发送到当前 ChatGPT Plus 对话？ / Send the displayed local result to this ChatGPT Plus conversation?"))
+                  void sendChat(false,undefined,localAction.proposalId);
+              }}>Send reviewed result / 发送已审阅结果</button>}
               {canRetry && <button disabled={generating || !modelChoice || currentChat?.status!=="active"}
                 onClick={()=>void sendChat(true)}>Retry last response / 重试上次回复</button>}
             </div>
@@ -540,7 +496,7 @@ export default function App(): React.JSX.Element {
           <h2>Persistent conversations / 持久化聊天</h2>
           <p>聊天记录保存在本机 SQLite 数据库。创建多个独立会话；归档不会删除原始消息。<br/>Conversations are stored in the local SQLite database. Create independent sessions; archiving never deletes raw messages.</p>
           <button disabled={chatBusy || !providers.some(p=>p.status==="connected")} onClick={()=>void createChat()}>＋ New conversation / 新建对话</button>
-          {!providers.some(p=>p.status==="connected") && <p>先到 Connections 设置连接 ChatGPT 或添加 API Key。<br/>Connect ChatGPT or add an API key in Connections first.</p>}
+          {!providers.some(p=>p.status==="connected") && <p>先到 Connections 设置连接 ChatGPT。<br/>Connect ChatGPT in Connections first.</p>}
         </div>}
         {chatBusy && <p className="chat-status">Working / 处理中…</p>}
         {chatNotice && <p className="chat-error" role="alert">{chatNotice}</p>}

@@ -54,7 +54,7 @@ export class ConversationService {
 
   providers():ProviderOption[] {
     return this.db.prepare(`SELECT id,provider,label,status FROM provider_accounts
-      WHERE local_profile_id=? ORDER BY provider,label`).all(this.localProfileId) as ProviderOption[];
+      WHERE local_profile_id=? AND provider='chatgpt-plan' ORDER BY provider,label`).all(this.localProfileId) as ProviderOption[];
   }
 
   list(status: unknown = "active"):ConversationSummary[] {
@@ -109,7 +109,7 @@ export class ConversationService {
   create(providerAccountId:unknown,model?:unknown,title?:unknown):ConversationDetail {
     if(!validId(providerAccountId))fail("provider_account_not_found");
     const provider=this.db.prepare(`SELECT id,status FROM provider_accounts
-      WHERE id=? AND local_profile_id=?`).get(providerAccountId,this.localProfileId) as {id:string;status:string}|undefined;
+      WHERE id=? AND local_profile_id=? AND provider='chatgpt-plan'`).get(providerAccountId,this.localProfileId) as {id:string;status:string}|undefined;
     if(!provider)fail("provider_account_not_found");
     if(provider.status!=="connected")fail("provider_account_disconnected");
     const normalized=typeof title==="string" && title.trim()?title.trim():"New chat";

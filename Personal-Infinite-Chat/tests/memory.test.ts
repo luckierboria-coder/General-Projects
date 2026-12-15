@@ -12,7 +12,7 @@ test("memory search, revision and removal retain source messages and enforce acc
   const conversations = new ConversationService(db,profileId);
   const memory = new MemoryService(db,profileId);
   function account(label: string) {
-    const provider = createProviderAccount(db,{localProfileId:profileId,provider:"openai-api",label});
+    const provider = createProviderAccount(db,{localProfileId:profileId,provider:"chatgpt-plan",label});
     db.prepare("UPDATE provider_accounts SET status='connected' WHERE id=?").run(provider.id);
     return provider.id;
   }

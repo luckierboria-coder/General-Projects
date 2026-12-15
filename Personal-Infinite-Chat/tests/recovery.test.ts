@@ -71,7 +71,8 @@ test("independent Windows setup leaves legacy data alone unless the local user c
     const snapshot = openDatabase(join(migrated,"pic.sqlite"));
     try {
       assert.equal(new ConversationService(snapshot,profile.id).open(chat).messages[0]?.content,"Legacy text");
-      assert.equal(await readFile(join(migrated,"api-keys.enc"),"utf8"),"opaque key vault");
+      await assert.rejects(()=>readFile(join(migrated,"api-keys.enc")),{code:"ENOENT"});
+      assert.equal(await readFile(join(legacy,"api-keys.enc"),"utf8"),"opaque key vault");
     } finally { snapshot.close(); }
     await prepareDeviceDirectory(separate,legacy,async()=>{assert.fail("Existing client must not prompt again");});
   } finally { old.close(); }

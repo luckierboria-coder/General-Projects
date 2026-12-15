@@ -9,14 +9,14 @@ import type { ProviderAdapter, ProviderRequest } from "../src/main/provider-adap
 function fixture(streamChat: ProviderAdapter["streamChat"]) {
   const db = openDatabase(":memory:");
   const profile = getOrCreateDefaultProfile(db);
-  const account = createProviderAccount(db,{localProfileId:profile.id,provider:"openai-api",label:"Test"});
+  const account = createProviderAccount(db,{localProfileId:profile.id,provider:"chatgpt-plan",label:"Test"});
   db.prepare("UPDATE provider_accounts SET status='connected' WHERE id=?").run(account.id);
   const conversations = new ConversationService(db,profile.id);
   const adapter: ProviderAdapter = {chatModels:async () => ({ok:true,value:[]}),streamChat};
   return {
     db, conversations,
     create: () => conversations.create(account.id).conversation.id,
-    chat: new ChatService(conversations,{"openai-api":adapter,"chatgpt-plan":adapter},new ContextEngine(db,profile.id))
+    chat: new ChatService(conversations,adapter,new ContextEngine(db,profile.id))
   };
 }
 
@@ -31,10 +31,9 @@ test("a chat persists both sides, streams locally, and retries the last failed a
   });
   t.after(() => f.db.close());
   const id = f.create();
-  assert.deepEqual(await f.chat.send(id,"test-model","prompt",false,()=>{}),{ok:false,code:"billing_consent_required"});
   assert.equal(f.conversations.open(id).messages.length,0);
   const statuses: string[] = [];
-  const result = await f.chat.send(id,"test-model","prompt",true,update => {
+  const result = await f.chat.send(id,"test-model","prompt",update => {
     assert.equal(update.conversationId,id);
     for (const message of update.messages) {
       assert.deepEqual(f.conversations.open(id).messages.find(saved=>saved.id===message.id),message);
@@ -44,11 +43,11 @@ test("a chat persists both sides, streams locally, and retries the last failed a
   assert.deepEqual(result,{ok:false,code:"api_response_incomplete"});
   assert.deepEqual(statuses,["complete","pending","streaming","failed"]);
   assert.equal(f.conversations.open(id).messages.at(-1)?.content,"partial");
-  assert.deepEqual(await f.chat.send(id,"test-model",null,true,()=>{}),{ok:true,value:undefined});
+  assert.deepEqual(await f.chat.send(id,"test-model",null,()=>{}),{ok:true,value:undefined});
   assert.deepEqual(request?.input,[{role:"user",content:"prompt"}]);
   assert.deepEqual(f.conversations.open(id).messages.map(message=>message.status),["complete","failed","complete"]);
   assert.equal(f.conversations.open(id).messages.at(-1)?.providerResponseId,"response-test");
-  assert.deepEqual(await f.chat.send(id,"test-model",null,true,()=>{}),{ok:false,code:"retry_unavailable"});
+  assert.deepEqual(await f.chat.send(id,"test-model",null,()=>{}),{ok:false,code:"retry_unavailable"});
 });
 
 test("parallel chats use separate history and cancellation signals", async t => {
@@ -64,9 +63,9 @@ test("parallel chats use separate history and cancellation signals", async t => 
   t.after(() => f.db.close());
   const first = f.create();
   const second = f.create();
-  const firstRun = f.chat.send(first,"model","A",true,()=>{});
-  const secondRun = f.chat.send(second,"model","B",true,()=>{});
-  assert.equal((await f.chat.send(first,"model","another",true,()=>{})).ok,false);
+  const firstRun = f.chat.send(first,"model","A",()=>{});
+  const secondRun = f.chat.send(second,"model","B",()=>{});
+  assert.equal((await f.chat.send(first,"model","another",()=>{})).ok,false);
   f.chat.cancel(first);
   assert.equal(requests[0]?.signal.aborted,true);
   assert.equal(requests[1]?.signal.aborted,false);

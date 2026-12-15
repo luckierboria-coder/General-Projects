@@ -19,7 +19,7 @@ test("repeated compaction preserves raw long-chat history and retrieves old scop
   const db = openDatabase(":memory:");
   t.after(()=>db.close());
   const profileId = getOrCreateDefaultProfile(db).id;
-  const provider = createProviderAccount(db,{localProfileId:profileId,provider:"openai-api",label:"Test"});
+  const provider = createProviderAccount(db,{localProfileId:profileId,provider:"chatgpt-plan",label:"Test"});
   db.prepare("UPDATE provider_accounts SET status='connected' WHERE id=?").run(provider.id);
   const conversations = new ConversationService(db,profileId);
   const id = conversations.create(provider.id).conversation.id;
