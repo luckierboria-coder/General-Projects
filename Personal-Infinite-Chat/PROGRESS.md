@@ -1,5 +1,11 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — M0.2a 持久化聊天工作区
+
+基准 commit `91e0f205d915549b676290e1b698324b89a1b744` 支持账号绑定、新建、打开、重命名、归档和全文历史搜索。启动时将遗留 pending/streaming 消息标记为 interrupted，保留已存内容。聊天输入框尚未启用。
+
+[Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047) 通过类型检查、离线回归、Windows 打包和无网络打包运行冒烟。真实账号和用户机器验收待做。下一阶段是 M0.2b。
+
 ## 2026-12-14 — M0.1b API Key 通道（Windows CI 全部通过）
 
 - 新增 OpenAI 官方 JavaScript SDK 7.74.0 的直接依赖，使用官方 Models API 验证 API Key 和发现模型，使用 Responses API SSE 流式测试。
@@ -35,6 +41,12 @@
 ---
 
 # Progress — English
+
+## 2026-12-15 — M0.2a persistent chat workspace
+
+Baseline commit `91e0f205d915549b676290e1b698324b89a1b744` supports account binding, create/open/rename/archive and full-text history search. Startup marks leftover pending/streaming messages interrupted and retains saved content. The chat composer is still disabled.
+
+[Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047) passed type checking, offline regressions, Windows packaging and a no-network packaged runtime smoke test. Live-account and user-machine acceptance remain pending. M0.2b is next.
 
 ## 2026-12-14 — M0.1b API-key channel (Windows CI passed)
 

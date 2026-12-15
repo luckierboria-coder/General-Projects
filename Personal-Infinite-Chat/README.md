@@ -6,7 +6,7 @@
 
 M0.0 桌面基础框架与 SQLite 数据层已实现，并通过 Windows GitHub Actions 完整验收：[CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916)，commit 25181204c5b0e31d843db31bb947694b31fefc7a。npm ci、TypeScript 类型检查、数据库回归测试、Electron 构建、原生 SQLite 模块重建、Windows unpacked 打包均通过。已生成 178,703,891-byte Windows artifact。
 
-M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key DPAPI 加密档案、Models API 验证、模型发现、Responses 流式诊断、离线测试及打包冒烟全部通过（[CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)）。真实 API Key 和 Plus 账号仍需用户实测。下一步进入 M0.2 持久化多聊天。完整聊天功能、上下文引擎和长期记忆尚未完成。
+M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭证保护、模型目录、固定消息流式诊断、离线回归测试及打包后启动/IPC/DPAPI 冒烟测试全部通过（[CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)）。真实 Plus 账号授权仍待用户实测。M0.1b 已通过 Windows CI：独立 OpenAI API Key DPAPI 加密档案、Models API 验证、模型发现、Responses 流式诊断、离线测试及打包冒烟全部通过（[CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)）。真实 API Key 和 Plus 账号仍需用户实测。M0.2a 已实现持久化聊天列表、账号选择、新建、打开、重命名、归档、历史搜索和中断状态恢复，并通过 [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047)。聊天发送属于下一阶段 M0.2b。
 
 ## 开发环境（Windows）
 
@@ -20,7 +20,7 @@ M0.1a 已通过 Windows CI：官方 SIWC 登录连接实验、Windows DPAPI 凭�
 - 构建：npm run build
 - Windows unpacked 打包：npm run package:win
 
-SQLite 数据库位于 Electron userData 目录的 pic.sqlite。当前 schema v1 包含本地用户档案、Provider 账号元数据、独立会话与消息、摘要、记忆来源、设置和 FTS5 全文索引。OAuth/API 凭证不写入此业务数据库。SIWC 凭证由官方 DevKit 的 Windows DPAPI 存储保护；API Key 保存在独立 DPAPI 加密文件，SQLite 只保存档案元数据。当前连接实验 UI 尚未接通永久聊天存储 API。
+SQLite 数据库位于 Electron userData 目录的 pic.sqlite。当前 schema v1 包含本地用户档案、Provider 账号元数据、独立会话与消息、摘要、记忆来源、设置和 FTS5 全文索引。OAuth/API 凭证不写入此业务数据库。SIWC 凭证由官方 DevKit 的 Windows DPAPI 存储保护；API Key 保存在独立 DPAPI 加密文件，SQLite 只保存档案元数据。连接诊断输出独立于持久化聊天记录。
 
 ## 技术栈
 
@@ -47,7 +47,7 @@ A local-first AI chat client for indefinitely continued conversations, permanent
 
 The M0.0 desktop shell and SQLite data layer are implemented and passed the complete Windows GitHub Actions pipeline: [CI Run 49250401916](https://github.com/luckierboria-coder/General-Projects/actions/runs/49250401916), commit 25181204c5b0e31d843db31bb947694b31fefc7a. npm ci, TypeScript type checking, database regression tests, Electron build, native SQLite rebuild and Windows unpacked packaging all passed. A 178,703,891-byte Windows artifact was generated.
 
-M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b passed Windows CI: separate DPAPI-encrypted OpenAI API-key profiles, Models API verification, model discovery, Responses streaming diagnostics, offline tests and packaged smoke checks all passed ([CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)). Live API-key and Plus-account tests remain user tasks. Next is M0.2 persistent multi-chat. The complete chat experience, context engine and long-term memory are not implemented yet.
+M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential protection, model discovery, fixed-prompt streaming diagnostic, offline regression tests and packaged startup/IPC/DPAPI smoke tests ([CI Run 49253178947](https://github.com/luckierboria-coder/General-Projects/actions/runs/49253178947)). A real Plus account still needs user testing. M0.1b passed Windows CI: separate DPAPI-encrypted OpenAI API-key profiles, Models API verification, model discovery, Responses streaming diagnostics, offline tests and packaged smoke checks all passed ([CI Run 49258139953](https://github.com/luckierboria-coder/General-Projects/actions/runs/49258139953)). Live API-key and Plus-account tests remain user tasks. M0.2a implements the persistent chat list, account selection, create/open/rename/archive, history search and interrupted-state recovery. It passed [Windows CI 49261212047](https://github.com/luckierboria-coder/General-Projects/actions/runs/49261212047). Chat sending is scheduled for M0.2b.
 
 ## Development environment (Windows)
 
@@ -61,7 +61,7 @@ M0.1a passed Windows CI: official SIWC sign-in lab, Windows DPAPI credential pro
 - Build: npm run build
 - Windows unpacked package: npm run package:win
 
-The SQLite database is pic.sqlite in Electron's userData directory. Schema v1 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. SIWC credentials use the official DevKit's Windows DPAPI-backed store; API keys live in a separate DPAPI-encrypted file while SQLite stores metadata only. The connection-lab UI is not yet wired to persistent chat storage.
+The SQLite database is pic.sqlite in Electron's userData directory. Schema v1 contains local profiles, Provider account metadata, isolated conversations and messages, summaries, memory provenance, settings and an FTS5 full-text index. OAuth/API credentials are not stored in this business database. SIWC credentials use the official DevKit's Windows DPAPI-backed store; API keys live in a separate DPAPI-encrypted file while SQLite stores metadata only. Connection diagnostic output is kept separate from persistent chat history.
 
 ## Stack
 

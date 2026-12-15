@@ -4,7 +4,9 @@
 |---|---|---|
 | M0.0 | Electron 桌面壳、SQLite schema/migrations、默认本地档案、账号隔离、消息持久化/顺序、FTS5、自动测试、Windows 构建 | Windows CI 全部通过；用户机器运行验收待做 |
 | M0.1 | 官方 SIWC 登录/刷新/撤销、Windows safeStorage CredentialEncryption、账号档案管理、模型发现、流式响应；真实账号完整流式响应才通过；M0.1b 独立 API Key 接入、DPAPI 加密、验证、模型发现及 Responses 流式测试 | M0.1a/M0.1b Windows CI 均通过；真实 Plus/API Key 实测待做 |
-| M0.2 | 多聊天 UI、并发调度/取消、崩溃恢复、导入导出、Windows 安装包 | 未开始 |
+| M0.2a | 持久化聊天工作区、账号选择、归档、历史搜索、中断状态恢复 | 已实现并通过 Windows CI 49261212047 |
+| M0.2b | 聊天发送、流式持久化、模型选择、取消和重试 | 下一阶段 |
+| M0.2c | 独立并发、导入导出、备份恢复与完整性检查 | 未开始 |
 | M1 | token 预算、上下文组装、自动压缩/延续；多轮压缩仍保留全部原文并通过长对话回归 | 未开始 |
 | M2 | 全文+语义+时间检索、记忆提取/更新/废弃、消息溯源、可控跨聊天共享 | 未开始 |
 | M3 | 并发、隐私、备份/恢复、迁移、长时间运行和用户验收 | 未开始 |
@@ -24,7 +26,9 @@
 |---|---|---|
 | M0.0 | Electron shell, SQLite schema/migrations, default local profile, account isolation, persistent/sequenced messages, FTS5, automated tests and Windows build | Windows CI passed; user-machine runtime acceptance remains |
 | M0.1 | Official SIWC sign-in/refresh/revocation, Windows safeStorage CredentialEncryption, account profiles, model discovery and streaming; pass only after a complete live-account stream; M0.1b separate API-key integration, DPAPI encryption, verification, model discovery and Responses streaming test | M0.1a/M0.1b Windows CI passed; live Plus/API-key tests pending |
-| M0.2 | Multi-chat UI, concurrent scheduling/cancellation, crash recovery, import/export and Windows installer | Not started |
+| M0.2a | Persistent chat workspace, account selection, archive, history search and interrupted-state recovery | Implemented and passed Windows CI 49261212047 |
+| M0.2b | Chat sending, stream persistence, model selection, cancellation and retry | Next phase |
+| M0.2c | Independent concurrent chats, import/export, backup/restore and integrity checks | Not started |
 | M1 | Token budgeting, context assembly, automatic compaction/continuation; long-chat regression proves raw history survives repeated compaction | Not started |
 | M2 | Full-text, semantic and temporal retrieval, memory extraction/revision/supersession, message provenance and controlled cross-chat sharing | Not started |
 | M3 | Concurrency, privacy, backup/restore, migration, endurance and user acceptance | Not started |
