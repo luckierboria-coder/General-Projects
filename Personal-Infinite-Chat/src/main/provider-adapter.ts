@@ -10,7 +10,6 @@ export interface ProviderRequest {
   model: string;
   input: ChatInput[];
   instructions: string;
-  maxOutputTokens: number;
   signal: AbortSignal;
   onDelta(delta: string): void;
 }

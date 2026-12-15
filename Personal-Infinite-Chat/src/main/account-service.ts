@@ -23,7 +23,7 @@ const knownCodes = new Set([
   "model_not_available", "account_changed", "invalid_argument",
   "provider_account_conflict","provider_account_not_found","provider_account_disconnected",
   "conversation_not_found","conversation_not_active","invalid_conversation_title","invalid_model",
-  "chat_busy","provider_busy","retry_unavailable","billing_consent_required","chat_context_too_large",
+  "chat_busy","provider_busy","retry_unavailable","chat_context_too_large",
   "invalid_conversation_status","conversation_not_restorable","invalid_concurrency","invalid_chat_backup",
   "chat_backup_too_large","chat_backup_io_failed","data_integrity_failed",
   "invalid_memory","invalid_message_page","invalid_memory_scope","memory_extract_failed",
@@ -32,7 +32,7 @@ const knownCodes = new Set([
 ]);
 export function failure(error: unknown): Result<never> {
   const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
-  return { ok: false, code: typeof code === "string" && knownCodes.has(code) ? code : "operation_failed" };
+  return { ok: false, code: typeof code === "string" && (knownCodes.has(code) || /^local_agent_[a-z_]+$/.test(code)) ? code : "operation_failed" };
 }
 function reject(code: string): never { throw { code }; }
 function validId(value: unknown): value is string {

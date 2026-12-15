@@ -1,5 +1,12 @@
 # 进度 — 简体中文
 
+## 本轮 — Plus 专用 Local Agent 集成
+
+- 基于 `cb293e5d4c601de9c9d97a84b92c3f94ec971377`，从 [PR #1](https://github.com/luckierboria-coder/General-Projects/pull/1) 移植执行基础层，与当前持久化聊天、上下文与记忆引擎集成。
+- PIC 模型调用仅依赖官方 SIWC。移除独立 API Key 通道和界面，同时保留旧聊天原文。固定 DevKit 未提供结构化工具字段；实作文本提议、逐次确认、本机结果展示及审阅后提交。实时账号验收待做。
+- 独立设备的数据使用 Windows 非漫游目录。升级经确认后复制旧聊天和 SIWC 存储，原文件保留。旧通道密钥不迁移。Cloud Linux 类型检查与 Electron 构建通过，35 项测试通过，1 项 Windows 专用测试跳过。首轮 [Windows CI 49456246394](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456246394) 的 PowerShell 实测超时。调整 Windows 环境与脚本传参后，PR [#4](https://github.com/luckierboria-coder/General-Projects/pull/4) 的 [Windows CI 49456609378](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456609378) 在 `48bf37e8aa50191ea1e2ba7e3099512d49640856` 通过，覆盖 36 项测试、打包后的离线提议闭环，以及安装、重装和卸载。随后补充工作区相对可执行文件路径及越界检查，Cloud Linux 复测通过。
+
+
 ## 2026-12-15 — 跨 Agent 持久化与 Local Agent 交接状态
 
 - 当前权威交付分支：`feature/pic-chat-engine`，基准 head `3648f89bf7b34265a6814aca1a19b12a4d8cfe8b`。所有新 Agent 必须先保护 Cloud Work 工作区的未提交修改，再 fetch 远端；不得 reset/clean 覆盖已有工作。
@@ -8,7 +15,7 @@
 - 冲突主要涉及 AGENTS/README/ROADMAP/PROGRESS、package.json、主进程 index.ts、preload、shared API 和 App.tsx。Cloud Work 需在自己的分支逐项移植并保留 M0.2b–M3 现有功能；不得盲目合并、强推或重置。
 - 本轮新增跨 Agent / Codex Cloud 交接规范：所有项目状态变更必须提交 GitHub；每个 Agent 使用独立分支与 PR；Cloud Work 任务不会自动同步其他 Agent 的推送；用户现有 Codex Cloud 环境为多项目共用，不另建 PIC 专用环境。
 - 根目录统一管理规范已通过 PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2) 合并到 main，merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`。本项目交接文档和状态修订由 PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3) 提交。
-- 模型自动 tool-call 循环尚未实现。先完成 M0.3 Local Agent 集成，再实现 API Key Provider 的 Responses API tool calling；SIWC DevKit 未暴露 tools 参数，Plus 通道继续禁用自动工具调用。
+- 模型自动 tool-call 循环尚未实现。此条为历史交接记录；后续架构决策和工具接入方式以最新条目为准。
 
 ## 2026-12-15 — M3 Windows 安装与本机恢复
 
@@ -85,6 +92,13 @@
 
 # Progress — English
 
+## Current integration — Plus-only Local Agent
+
+- Based on `cb293e5d4c601de9c9d97a84b92c3f94ec971377`, ported the execution foundation from [PR #1](https://github.com/luckierboria-coder/General-Projects/pull/1) into the current persistent chat, context and memory engines.
+- PIC uses official SIWC for all model access. Removed independent API-key access and UI while preserving old chat text. The pinned DevKit lacks structured tool fields. Implemented text proposals, per-call approval, local result display and reviewed submission. Live-account acceptance is pending.
+- Each device uses a non-roaming Windows directory. Upgrades copy prior chats and SIWC storage only after confirmation and retain originals. Legacy channel keys stay in the original directory. Cloud Linux type checking and the Electron build passed, with 35 tests passed and one Windows-only test skipped. The PowerShell regression timed out in [Windows CI 49456246394](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456246394). After adjusting the Windows process environment and script argument handling, [PR #4](https://github.com/luckierboria-coder/General-Projects/pull/4) passed [Windows CI 49456609378](https://github.com/luckierboria-coder/General-Projects/actions/runs/49456609378) at `48bf37e8aa50191ea1e2ba7e3099512d49640856`, covering 36 tests, packaged offline proposal round-trip, install, reinstall and uninstall. Workspace-relative executables and their containment check were added afterward and passed Cloud Linux regression.
+
+
 ## 2026-12-15 — Cross-Agent persistence and Local Agent handoff status
 
 - Current authoritative delivery branch: `feature/pic-chat-engine`, baseline head `3648f89bf7b34265a6814aca1a19b12a4d8cfe8b`. Every new Agent must preserve uncommitted Cloud Work changes before fetching remote refs; do not reset/clean over existing work.
@@ -93,7 +107,7 @@
 - Conflicts/overlaps cover AGENTS/README/ROADMAP/PROGRESS, package.json, main-process index.ts, preload, shared API and App.tsx. Cloud Work must port and reconcile each file on its own branch while preserving existing M0.2b–M3 functionality; do not blindly merge, force-push or reset.
 - Added cross-Agent / Codex Cloud handoff rules: every project-state change must be committed to GitHub; each Agent uses an isolated branch and PR; Cloud Work tasks do not auto-sync commits pushed by other Agents; the user's existing Codex Cloud environment is shared across projects and no PIC-only environment should be created.
 - The root management standard was merged into main through PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2), merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`. This project's handoff/status documentation is proposed through PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3).
-- The model-driven tool-call loop is not implemented. Complete M0.3 Local Agent integration first, then implement Responses API tool calling for the API-key Provider. The pinned SIWC DevKit does not expose tools, so keep automatic tool calling disabled for Plus.
+- The model-driven tool-call loop is not implemented. The latest entry supersedes the architecture plans in this historical handoff. The pinned SIWC DevKit does not expose tools, so keep automatic tool calling disabled for Plus.
 
 ## 2026-12-15 — M3 Windows installation and local recovery
 

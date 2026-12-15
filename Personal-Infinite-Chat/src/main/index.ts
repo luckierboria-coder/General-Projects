@@ -3,30 +3,38 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
 import { mkdtemp, open as openFile, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { createChatGPT, CHATGPT_USAGE_URL } from "@siwc/local";
 import { createProviderAccount, LATEST_SCHEMA_VERSION, openDatabase, getSchemaVersion, getOrCreateDefaultProfile, type PicDatabase } from "./database.js";
 import { makeCredentialEncryption } from "./credential-encryption.js";
 import { AccountService, failure } from "./account-service.js";
-import { ApiKeyVault } from "./api-key-vault.js";
-import { ApiKeyService } from "./api-key-service.js";
+import { prepareDeviceDirectory } from "./device-storage.js";
 import { applyDeviceRecovery, saveDeviceBackup, stageDeviceRecovery } from "./device-recovery.js";
 import { checkIntegrity, exportChats, importChats, MAX_BACKUP_BYTES } from "./chat-portability.js";
 import { MemoryService } from "./memory-service.js";
 import { ContextEngine } from "./context-engine.js";
+import { LocalAgentService } from "./local-agent-service.js";
+import { LocalChatTools } from "./local-chat-tools.js";
 import { ChatService } from "./chat-service.js";
 import { ConversationService } from "./conversation-service.js";
 import type { ProviderAdapter } from "./provider-adapter.js";
-import type { AccountState, Result } from "../shared/api.js";
+import type { AccountState, ChatUpdate, Result } from "../shared/api.js";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const smoke = process.argv.includes("--pic-smoke-test");
 const smokeDir = smoke ? mkdtempSync(join(tmpdir(), "pic-smoke-")) : undefined;
-if (smokeDir) app.setPath("userData", smokeDir);
+const smokeWorkspace = smoke ? mkdtempSync(join(tmpdir(),"pic-smoke-workspace-")) : undefined;
+const legacyUserData = app.getPath("userData");
+if (smokeDir) app.setPath("userData",smokeDir);
+else if (process.platform === "win32") {
+  const configured = process.env.LOCALAPPDATA;
+  const root = configured && isAbsolute(configured) ? configured : join(homedir(),"AppData","Local");
+  app.setPath("userData",join(root,"Personal Infinite Chat"));
+}
 let database: PicDatabase | undefined;
 let accounts: AccountService | undefined;
-let apiKeys: ApiKeyService | undefined;
 let chat: ChatService | undefined;
+let localAgent: LocalAgentService | undefined;
 let conversations: ConversationService | undefined;
 let window: BrowserWindow | null = null;
 const rendererPath = resolve(currentDirectory, "../renderer/index.html");
@@ -106,7 +114,7 @@ function createWindow(): BrowserWindow {
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event, url) => { if (!trusted(url)) event.preventDefault(); });
   win.webContents.on("will-attach-webview", event => event.preventDefault());
-  win.on("closed", () => { accounts?.close(); if (window === win) window = null; });
+  win.on("closed", () => { localAgent?.close(); accounts?.close(); if (window === win) window = null; });
   return win;
 }
 
@@ -122,14 +130,23 @@ else {
           "Content-Security-Policy": ["default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; frame-src 'none'; form-action 'none'"] } });
       } else callback({ responseHeaders: details.responseHeaders });
     });
-    const userData = app.getPath("userData");
+    const userData = join(app.getPath("userData"),"device-data");
+    await prepareDeviceDirectory(userData,smoke || process.platform !== "win32" ? null : legacyUserData,async () => {
+      const choice = await dialog.showMessageBox({
+        type:"question",buttons:["Migrate / 迁移","Start separately / 独立开始"],defaultId:1,cancelId:1,
+        title:"Move PIC data to local device storage / 将 PIC 数据移至设备本地",
+        message:"Copy this device’s previous PIC data into local storage? / 将此设备的旧版 PIC 数据复制到本机存储？",
+        detail:"Only migrate if you recognize the previous data on this device. The original files are kept. / 只在确认旧数据属于此设备时迁移，原文件会保留。"
+      });
+      return choice.response === 0;
+    });
     applyDeviceRecovery(userData);
     database = openDatabase(join(userData, "pic.sqlite"));
     getOrCreateDefaultProfile(database);
     const encryption = makeCredentialEncryption(safeStorage);
     accounts = new AccountService(createChatGPT({
       appName: "Personal Infinite Chat", appId: "personal-infinite-chat",
-      redirectPort: 0, storageDir: join(app.getPath("userData"), "siwc"),
+      redirectPort: 0, storageDir: join(userData, "siwc"),
       credentialEncryption: encryption, sendHostId: true,
       openBrowser: async url => {
         const target = new URL(url);
@@ -139,21 +156,44 @@ else {
     }));
     conversations = new ConversationService(database,"local-default");
     conversations.recoverInterrupted();
-    apiKeys = new ApiKeyService(
-      new ApiKeyVault(join(app.getPath("userData"), "api-keys.enc"), encryption),
-      database, "local-default"
-    );
     const smokeAdapter: ProviderAdapter = {
       chatModels: async () => ({ok:true,value:[{slug:"smoke-model",displayName:"Smoke model"}]}),
-      streamChat: async ({onDelta}) => {
+      streamChat: async ({onDelta,input}) => {
+        if (input.at(-1)?.content==="Propose an offline directory listing") {
+          const text = ["```pic-local-tool",'{"tool":"pic_list_directory","arguments":{"relative_path":"."}}',"```"].join("\n");
+          onDelta(text);
+          return {ok:true,value:{text}};
+        }
+        if (input.at(-1)?.content.includes("Reviewed local tool output")) {
+          const text = "Offline reviewed result received";
+          onDelta(text);
+          return {ok:true,value:{text}};
+        }
         onDelta("Offline ");
         onDelta("reply");
         return {ok:true,value:{text:"Offline reply"}};
       }
     };
     const memory = new MemoryService(database,"local-default");
-    chat = new ChatService(conversations, {"chatgpt-plan": accounts, "openai-api": smoke ? smokeAdapter : apiKeys},
+    chat = new ChatService(conversations, smoke ? smokeAdapter : accounts,
       new ContextEngine(database,"local-default",undefined,(id,prompt)=>memory.context(id,prompt)),memory);
+    localAgent = new LocalAgentService(database,"local-default",async (approval,signal)=>{
+      const parent = window;
+      if (!parent || parent.isDestroyed()) return false;
+      const command = approval.kind!=="write_file";
+      const details = command ?
+        `Working directory / 工作目录: ${approval.cwd}\n${approval.commandPreview}\n\nThe process has no OS sandbox and can access files outside the workspace. / 进程没有 OS 沙箱，可访问工作区以外的文件。` :
+        `Target / 目标: ${approval.targetPath}\n${approval.overwrite ? "Overwrite / 覆盖" : "Create / 创建"} · ${approval.byteLength} bytes\n${approval.preview}`;
+      const result = await dialog.showMessageBox(parent,{
+        type:"warning",message:"Approve this local action? / 授权本次本机操作？",detail:details,
+        buttons:["Cancel / 取消","Approve once / 仅授权本次"],defaultId:0,cancelId:0,signal,noLink:true
+      });
+      return result.response===1;
+    },[app.getPath("userData"),legacyUserData]);
+    const localChats = new LocalChatTools(localAgent,chat,conversations);
+    const publishTo = (event: IpcMainInvokeEvent) => (update: ChatUpdate) => {
+      if (!event.sender.isDestroyed() && trusted(event.sender.getURL())) event.sender.send("pic:chat:update",update);
+    };
     ipcMain.handle("pic:get-status", event => {
       guard(event);
       return { ready: true, appVersion: app.getVersion(), schemaVersion: getSchemaVersion(database!) };
@@ -169,28 +209,15 @@ else {
     }));
     register("pic:cancel-response", () => accounts!.cancelResponse());
     register("pic:manage-usage", async () => { await shell.openExternal(CHATGPT_USAGE_URL); return { ok: true, value: undefined }; });
-    register("pic:api-key-accounts", () => apiKeys!.list());
-    register("pic:api-key-add", (_e, label, key) => apiKeys!.add(label, key));
-    register("pic:api-key-select", (_e, id) => apiKeys!.select(id));
-    register("pic:api-key-remove", (_e, id) => chat!.isAccountActive(id) ? {ok:false,code:"chat_busy"} : apiKeys!.remove(id));
-    register("pic:api-key-models", () => apiKeys!.models());
-    register("pic:api-key-test", (e, id, model) => apiKeys!.testResponse(id, model, delta => {
-      if (!e.sender.isDestroyed()) e.sender.send("pic:api-key-delta", delta);
-    }));
-    register("pic:api-key-cancel", () => apiKeys!.cancel());
-    register("pic:manage-api-billing", async () => {
-      await shell.openExternal("https://platform.openai.com/usage");
-      return { ok: true, value: undefined };
-    });
     registerData("pic:providers", () => conversations!.providers());
     registerData("pic:conversations:list", (_e,status) => conversations!.list(status));
     registerData("pic:conversations:create", (_e, providerId, model, title) => conversations!.create(providerId,model,title));
     registerData("pic:conversations:open", (_e, id, before) => conversations!.page(id,before));
     registerData("pic:conversations:rename", (_e, id, title) => conversations!.rename(id,title));
-    register("pic:conversations:archive", (_e, id) => chat!.isActive(id)
+    register("pic:conversations:archive", (_e, id) => (chat!.isActive(id) || localChats.active(id))
       ? {ok:false,code:"chat_busy"} : {ok:true,value:conversations!.archive(id)});
     register("pic:conversations:trash", (_e,id) => {
-      if (chat!.isActive(id)) return {ok:false,code:"chat_busy"};
+      if (chat!.isActive(id) || localChats.active(id)) return {ok:false,code:"chat_busy"};
       conversations!.trash(id);
       return {ok:true,value:undefined};
     });
@@ -272,9 +299,20 @@ else {
     registerData("pic:memory:revise", (_e,id,memoryId,content) => memory.revise(id,memoryId,content));
     registerData("pic:memory:delete", (_e,id,memoryId) => memory.delete(id,memoryId));
     register("pic:chat:models", (_e, id) => chat!.models(id));
-    register("pic:chat:send", (e, id, model, content, consent) => chat!.send(id,model,content,consent,update => {
-      if (!e.sender.isDestroyed() && trusted(e.sender.getURL())) e.sender.send("pic:chat:update",update);
-    }));
+    register("pic:chat:send", (e,id,model,content,workspace) => localChats.send(id,model,content,workspace,publishTo(e)));
+    registerData("pic:local:workspaces",()=>localAgent!.listWorkspaces());
+    registerData("pic:local:add",async ()=>{
+      const result = await dialog.showOpenDialog(window!,{
+        title:"Authorize project directories / 授权项目目录",properties:["openDirectory","multiSelections"]
+      });
+      return result.canceled ? localAgent!.listWorkspaces() : localAgent!.addWorkspaces(result.filePaths);
+    });
+    registerData("pic:local:remove",(_e,id)=>localAgent!.removeWorkspace(id));
+    registerData("pic:local:tools",()=>localAgent!.listTools());
+    registerData("pic:local:action",(_e,id)=>localChats.action(id));
+    registerData("pic:local:run",(e,id,proposal)=>localChats.run(id,proposal,publishTo(e)));
+    registerData("pic:local:cancel",(_e,id)=>localChats.cancel(id));
+    register("pic:local:continue",(e,id,proposal,model)=>localChats.continue(id,proposal,model,publishTo(e)));
     register("pic:chat:cancel", (_e, id) => chat!.cancel(id));
     registerData("pic:conversations:search", (_e, query, limit) => conversations!.search(query,typeof limit==="number"?limit:20));
     const win = createWindow();
@@ -296,7 +334,7 @@ else {
         return {ok:false,code:"connection_busy"};
       })()`);
       if (!state?.ok || state.value.status !== "disconnected") throw new Error("DevKit startup failed");
-      const provider = createProviderAccount(database,{localProfileId:"local-default",provider:"openai-api",label:"Smoke"});
+      const provider = createProviderAccount(database,{localProfileId:"local-default",provider:"chatgpt-plan",label:"Smoke"});
       database.prepare("UPDATE provider_accounts SET status='connected' WHERE id=?").run(provider.id);
       const resultChat = await win.webContents.executeJavaScript(`(async () => {
         const created = await window.pic.createConversation(${JSON.stringify(provider.id)});
@@ -309,7 +347,7 @@ else {
           if (update.conversationId === id && update.messages.some(message => message.status === "streaming")) streaming++;
         });
         try {
-          const sent = await window.pic.sendChat(id,"smoke-model","Offline prompt",true);
+          const sent = await window.pic.sendChat(id,"smoke-model","Offline prompt");
           const saved = await window.pic.openConversation(id);
           const messages = saved.ok ? saved.value.messages : [];
           return sent.ok && streaming === 2 && messages.length === 2 && messages[0].content === "Offline prompt" &&
@@ -317,12 +355,29 @@ else {
         } finally { off(); }
       })()`);
       if (!resultChat) throw new Error("Packaged chat IPC and persistence failed");
+      const smokeRoot = (await localAgent!.addWorkspaces([smokeWorkspace!]))[0]?.id;
+      const resultAgent = await win.webContents.executeJavaScript(`(async () => {
+        const created = await window.pic.createConversation(${JSON.stringify(provider.id)});
+        if (!created.ok) return false;
+        const id = created.value.conversation.id;
+        const sent = await window.pic.sendChat(id,"smoke-model","Propose an offline directory listing",${JSON.stringify(smokeRoot)});
+        const action = await window.pic.getLocalChatAction(id);
+        if (!sent.ok || !action.ok || action.value?.state !== "ready") return false;
+        const run = await window.pic.runLocalChatAction(id,action.value.proposalId);
+        if (!run.ok || run.value.state !== "result") return false;
+        const finished = await window.pic.continueLocalChat(id,action.value.proposalId,"smoke-model");
+        const saved = await window.pic.openConversation(id);
+        return finished.ok && saved.ok && saved.value.messages.some(message => message.role === "tool") &&
+          saved.value.messages.at(-1)?.content === "Offline reviewed result received";
+      })()`);
+      if (!resultAgent) throw new Error("Packaged Local Agent proposal and result review failed");
       app.exit(0);
     }
   }).catch(() => { console.error("PIC startup or smoke test failed."); app.exit(1); });
 }
-app.on("before-quit", () => { chat?.close(); accounts?.close(); apiKeys?.close(); database?.close(); });
+app.on("before-quit", () => { localAgent?.close(); chat?.close(); accounts?.close(); database?.close(); });
 app.on("window-all-closed", () => app.quit());
 process.on("exit", () => {
+  if (smokeWorkspace) { try { rmSync(smokeWorkspace,{recursive:true,force:true}); } catch {} }
   if (smokeDir) { try { database?.close(); } catch {} try { rmSync(smokeDir, { recursive: true, force: true }); } catch {} }
 });

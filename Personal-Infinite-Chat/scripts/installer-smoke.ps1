@@ -4,7 +4,7 @@ if ($installers.Count -ne 1) { throw 'Expected one Windows installer' }
 $installer = $installers[0].FullName
 $installation = Join-Path $env:TEMP 'PIC-Installer-Smoke'
 $app = Join-Path $installation 'Personal Infinite Chat.exe'
-$userData = Join-Path $env:APPDATA 'Personal Infinite Chat'
+$userData = Join-Path $env:LOCALAPPDATA 'Personal Infinite Chat'
 $dataFile = Join-Path $userData 'pic-ci-install-probe.txt'
 
 function Invoke-Process([string]$File, [string[]]$Parameters) {

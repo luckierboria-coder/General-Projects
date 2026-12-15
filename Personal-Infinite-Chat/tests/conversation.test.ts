@@ -7,8 +7,8 @@ function fixture() {
   const db=openDatabase(":memory:");
   const local=getOrCreateDefaultProfile(db);
   const other=createLocalProfile(db,"Other user","other-profile");
-  const provider=createProviderAccount(db,{localProfileId:local.id,provider:"openai-api",label:"Primary",status:"connected"});
-  const otherProvider=createProviderAccount(db,{localProfileId:other.id,provider:"openai-api",label:"Other",status:"connected"});
+  const provider=createProviderAccount(db,{localProfileId:local.id,provider:"chatgpt-plan",label:"Primary",status:"connected"});
+  const otherProvider=createProviderAccount(db,{localProfileId:other.id,provider:"chatgpt-plan",label:"Other",status:"connected"});
   return {db,local,other,provider,otherProvider,service:new ConversationService(db,local.id),otherService:new ConversationService(db,other.id)};
 }
 async function expectCode(action:()=>unknown|Promise<unknown>,code:string) {

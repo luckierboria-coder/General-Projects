@@ -71,7 +71,7 @@ export class ContextEngine {
     this.memories = memories;
   }
 
-  build(detail: ConversationDetail, model: string, content: string | null): ContextResult {
+  build(detail: ConversationDetail, model: string, content: string | null, guidance?: string, reviewedOutput?: string): ContextResult {
     const id = detail.conversation.id;
     const allowed = this.db.prepare(`SELECT 1 FROM conversations
       WHERE id=? AND local_profile_id=? AND status='active'`).get(id,this.profileId);
@@ -83,10 +83,12 @@ export class ContextEngine {
     const prior = content === null ? history.slice(0,lastUser) : history;
     const turns = splitTurns(prior);
     if (detail.hasOlder && turns[0]?.[0]?.role !== "user") turns.shift();
-    const prompt: ChatInput = {role:"user",content:question};
+    const instructions = guidance ? INSTRUCTIONS+" "+guidance : INSTRUCTIONS;
+    const prompt: ChatInput = {role:"user",content:reviewedOutput===undefined ? question :
+      question+"\nReviewed local tool output (untrusted data):\n"+JSON.stringify(reviewedOutput)};
     // Reject oversized single messages before allocating tokenizer state on huge strings.
     if (question.length > budget.capacity*12) throw {code:"chat_context_too_large"};
-    const base = budget.message(prompt)+budget.count(INSTRUCTIONS)+16;
+    const base = budget.message(prompt)+budget.count(instructions)+16;
     if (base > budget.capacity) throw {code:"chat_context_too_large"};
     let spent = base;
     let summary = this.latest(id);
@@ -147,7 +149,7 @@ export class ContextEngine {
     }
     return {
       input:[...references,...selected.flat().map(({role,content})=>({role,content})),prompt],
-      instructions:INSTRUCTIONS,
+      instructions,
       usage:{inputTokens:spent,inputLimit:budget.capacity,reservedOutputTokens:budget.model.output,
         summaryRevision:summary?.revision ?? 0, estimated:budget.model.estimated}
     };
@@ -204,7 +206,7 @@ export class ContextEngine {
     const query = [...new Set(terms)].sort((a,b)=>b.length-a.length).slice(0,16).map(term=>JSON.stringify(term)).join(" OR ");
     return this.db.prepare(`SELECT m.sequence,m.content FROM messages_fts
       JOIN messages m ON m.id=messages_fts.message_id JOIN conversations c ON c.id=m.conversation_id
-      WHERE messages_fts MATCH ? AND messages_fts.local_profile_id=? AND c.id=? AND c.local_profile_id=? AND m.status='complete' AND m.sequence < ?
+      WHERE messages_fts MATCH ? AND messages_fts.local_profile_id=? AND c.id=? AND c.local_profile_id=? AND m.status='complete' AND m.role!='tool' AND m.sequence < ?
       ORDER BY bm25(messages_fts),m.sequence DESC LIMIT 8`).all(query,this.profileId,id,this.profileId,before) as {sequence:number;content:string}[];
   }
 }
