@@ -13,6 +13,22 @@
 
 固定的 SIWC DevKit 包含其自身的 SDK 依赖。PIC 的模型入口仅调用官方 SIWC 授权与流式接口。
 
+## OpenAI Codex App Server（M0 实验依赖）
+
+- 上游仓库：https://github.com/openai/codex
+- 固定 M0 版本：`rust-v0.177.4`（Codex App Server）
+- 许可：Apache License 2.0；上游 release 提供对应 LICENSE/NOTICE。
+- 当前仅在 GitHub Actions 临时下载 Windows x64 二进制用于启动/JSON-RPC 初始化测试，不进入 PIC 安装包，也不随本仓库重新分发。
+- 若后续将二进制捆绑或随应用下载，必须继续固定 release digest，并在分发包中提供上游 LICENSE 和 NOTICE。不得将 Codex 二进制或其上游代码标记为 PIC 自有代码。
+
+## OpenAI Codex App Server (M0 experimental dependency)
+
+- Upstream: https://github.com/openai/codex
+- Pinned M0 version: `rust-v0.177.4` (Codex App Server)
+- License: Apache License 2.0; the upstream release provides its LICENSE/NOTICE.
+- Currently downloaded only temporarily in GitHub Actions for process/JSON-RPC initialization testing. It is not included in the PIC installer and is not redistributed by this repository.
+- If a future build bundles or downloads the binary for users, pin and verify the release digest and ship the upstream LICENSE and NOTICE. Do not relabel Codex binaries or upstream code as PIC-owned.
+
 ## js-tiktoken
 
 - 固定版本为 1.0.21，采用 MIT 许可。
