@@ -48,6 +48,51 @@
 
 ---
 
-# English quick summary
+# PIC Cloud Work Handoff — English
 
-GitHub is the durable handoff boundary. Preserve the existing Cloud Work worktree before fetching anything. The active PIC branch is `feature/pic-chat-engine`; the Local Agent foundation is in PR #1 on a separate branch and GitHub currently marks that PR dirty. Port it file by file on your own branch, preserving all M0.2b–M3 work, security-review the local executor, run full Windows CI and installer smoke tests, then merge via PR. Do not create a PIC-specific Codex Cloud environment. Do not claim model-driven local tool calling is complete until the provider tool-call loop and tool-result handoff are implemented and tested.
+Updated: 2026-12-15
+
+## Project
+
+- Repository: `luckierboria-coder/General-Projects`
+- Project path: `Personal-Infinite-Chat/`
+- Current authoritative delivery branch: `feature/pic-chat-engine`
+- Baseline commit at this handoff: `3648f89bf7b34265a6814aca1a19b12a4d8cfe8b`
+- Earlier baseline: `feature/pic-m0-foundation` (not the latest delivery branch).
+- The user has an existing general-purpose Codex Cloud environment shared across multiple projects. Do not create a PIC-specific environment or change shared global configuration without approval. Manage project dependencies through the project's lockfile, setup scripts and CI.
+
+## Verified status
+
+- The delivery branch already contains M0.2b/M0.2c, M1, M2 and M3.
+- Windows CI [49447513751](https://github.com/luckierboria-coder/General-Projects/actions/runs/49447513751) passed all steps: dependency installation, type checking, 29 offline tests, Electron build, Windows unpacked package, packaged startup smoke test, NSIS installer build, and install/reinstall/uninstall validation.
+- Artifacts: `personal-infinite-chat-windows-unpacked` (189,015,222 bytes) and `personal-infinite-chat-windows-installer` (139,529,668 bytes).
+- Still requires user testing: real Plus/API-key requests, official multi-device authorization, cross-version upgrades on user machines and final user acceptance. The installer is unsigned.
+
+## Local Agent changes from the ChatGPT conversation
+
+- Source branch: `agent/chatgpt/pic-local-agent-20261215`
+- Source code commit: `c5a5c1d01c3817b3bffd02140112ca841eeb0bc8`
+- PR: [#1 — Local Agent foundation](https://github.com/luckierboria-coder/General-Projects/pull/1)
+- Source-branch Windows CI: [49449693291](https://github.com/luckierboria-coder/General-Projects/actions/runs/49449693291) passed.
+- **Important:** PR #1 is currently `mergeable=false / dirty`. It is based on the earlier M0.2a baseline, while the target branch has advanced with streamed chat, concurrency, memory, context engine and M3 installation/recovery. The Local Agent code is not currently on `feature/pic-chat-engine`. Do not merge it blindly, reset the target branch or force-push.
+- Scope: `LocalAgentService`; persisted workspace authorization and native folder picker; read-only directory/UTF-8 file reads; per-call-approved file writes; per-call-approved no-shell child-process execution; per-call-approved PowerShell; cancellation; tool schemas; typed IPC; settings UI; automated tests; and the `LOCAL-AGENT.md` specification.
+- Security boundary: file tools accept only relative paths within authorized workspaces; credential-like files and `.git` are blocked from reads; writes/processes/PowerShell require per-call approval. Child processes are not OS-sandboxed and may access resources outside the workspace. Never claim the workspace restriction isolates child processes.
+- Not implemented: automatic model tool-call loop, tool-result handoff, concurrent tool scheduling, persistent audit and OS-level sandbox. The pinned SIWC DevKit does not expose the Responses API tools parameter; do not modify vendor code or bypass official authorization. Prioritize official Responses API tool calling for the API-key Provider. Evaluate Plus only if a supported interface becomes available.
+
+## Required safe handoff sequence
+
+1. **Preserve the current Cloud Work workspace first.** Run `git status --short --branch`, inspect `git diff` and `git diff --cached`, and review the current branch and recent commits. If uncommitted changes exist, commit a WIP on your own Agent branch or back them up safely and record the location. Never start with `git reset --hard`, `git clean -fd`, a forced checkout or workspace deletion.
+2. Fetch GitHub: `git fetch origin --prune`. Inspect `origin/feature/pic-chat-engine`, `origin/agent/chatgpt/pic-local-agent-20261215` and PR #1. Check whether remote SHAs have moved beyond the baseline in this document.
+3. Create your own branch from the latest `origin/feature/pic-chat-engine`, for example `agent/codex/pic-local-agent-integration-20261215`. Do not work directly on `feature/pic-chat-engine` or the ChatGPT branch.
+4. Review the 14-file PR #1 diff. Starting from the current delivery branch, port Local Agent changes file by file. You may try a cherry-pick and resolve conflicts, but never accept a result that rolls back M0.2b–M3. Manually inspect `src/main/index.ts`, `src/preload/index.ts`, `src/shared/api.ts`, `src/renderer/src/App.tsx`, `package.json` and AGENTS/README/ROADMAP/PROGRESS.
+5. Security-review Local Agent code, especially path normalization and symlink/race conditions, atomic writes, approval-dialog cancellation, child-process lifecycle/timeouts/output caps, PowerShell injection risk, IPC validation and sensitive-file filtering. Do not describe child processes as sandboxed.
+6. Update `LOCAL-AGENT.md`, `AGENTS.md`, `README.md`, `ROADMAP.md` and `PROGRESS.md` on the current delivery branch. M0.3 is the foundation integration; M0.4 is the API-key Responses tool-call loop. Keep the docs bilingual and consistent with the code.
+7. Run `npm ci` (or the project's setup command), `npm run typecheck`, `npm test`, `npm run build` and `npm run package:win`. Push your branch and inspect Windows CI, including installer and install/reinstall/uninstall smoke tests. Do not report the source-branch CI as validation of the integrated target branch.
+8. Open a PR back to `feature/pic-chat-engine`. Merge only after all CI checks pass and the full diff is reviewed. After merging, update PROGRESS with the final merge SHA and CI.
+9. Do not claim model-driven tool calling is complete until the model tool-call loop and tool-result handoff are implemented and tested. Declare API-key and ChatGPT Plus Provider capabilities separately. Do not bypass the current SIWC interface limitations.
+
+## Repository policy PRs
+
+- PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2) has been merged into `main`, merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`. Cross-Agent GitHub persistence, isolated branches, PR-based integration, safe Cloud Work synchronization and shared Codex Cloud environment rules are now part of the canonical repository standard.
+- This file and the PIC documentation update are on the isolated ChatGPT branch `agent/chatgpt/pic-cloud-handoff-20261215`; PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3) targets `feature/pic-chat-engine`. Check the PR/branch before repeating or overwriting updates.
+
