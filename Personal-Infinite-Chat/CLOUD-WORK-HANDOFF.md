@@ -2,7 +2,8 @@
 
 ## 2026-12-15 Codex App Server 进阶开发交接
 
-- 开发分支：`agent/chatgpt/pic-codex-app-server-20261215`（从 PR #7 的系统代理修复分支派生，PR #7 合入后再调整目标分支）。
+- 开发分支：`agent/chatgpt/pic-codex-app-server-20261215`；当前 head：`8744e0a36b5d023f1d9add9ae3b43fefac360245`。
+- 当前 PR：[PR #8 — PIC: add Codex App Server local Agent runtime (M0.1)](https://github.com/luckierboria-coder/General-Projects/pull/8)，draft，base 为 PR #7 分支；[PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) 先合入后，将 PR #8 retarget 到 `feature/pic-chat-engine`。
 - 本阶段目标：以官方 Codex App Server 替换自制文本提议式本机执行层；Node.js 管理原生 App Server 进程和 JSON-RPC。
 - 必读：[CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)、`src/main/codex-app-server-process.ts`、`tests/codex-app-server.test.ts`、`scripts/codex-app-server-probe.mjs`。
 - 固定版本：Codex `rust-v0.177.4`；Windows x64 App Server ZIP SHA-256：`d6f236cfea5b03add5a5e05162b77701f55984503581b743006b7edfbdddfc47`。
@@ -22,7 +23,8 @@
 
 ## 2026-12-15 Codex App Server advanced integration handoff
 
-- Development branch: `agent/chatgpt/pic-codex-app-server-20261215` (branched from the PR #7 system-proxy branch; retarget after PR #7 merges).
+- Development branch: `agent/chatgpt/pic-codex-app-server-20261215`; current head: `8744e0a36b5d023f1d9add9ae3b43fefac360245`.
+- Current PR: [#8 — PIC: add Codex App Server local Agent runtime (M0.1)](https://github.com/luckierboria-coder/General-Projects/pull/8), draft, based on PR #7's branch. Merge [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) first, then retarget PR #8 to `feature/pic-chat-engine`.
 - Goal: replace the custom text-proposal local execution layer with official Codex App Server; Node.js manages the native App Server process and JSON-RPC.
 - Read [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md), `src/main/codex-app-server-process.ts`, `tests/codex-app-server.test.ts` and `scripts/codex-app-server-probe.mjs`.
 - Pinned version: Codex `rust-v0.177.4`; Windows x64 App Server ZIP SHA-256: `d6f236cfea5b03add5a5e05162b77701f55984503581b743006b7edfbdddfc47`.
