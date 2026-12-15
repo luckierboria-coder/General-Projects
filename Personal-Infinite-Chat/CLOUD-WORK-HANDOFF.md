@@ -43,8 +43,8 @@
 
 ## 仓库规范 PR / Repository policy PRs
 
-- PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2)：跨 Agent GitHub 持久化、独立分支、PR、Cloud Work 工作区安全同步和共享 Codex Cloud 环境规则，目标 `main`。
-- 本文件及项目文档更新位于独立 ChatGPT 分支 `agent/chatgpt/pic-cloud-handoff-20261215`，目标 `feature/pic-chat-engine`。请先检查 PR/分支是否已更新，不要重复创建内容或覆盖更新。
+- PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2)：已合并到 `main`，merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`。跨 Agent GitHub 持久化、独立分支、PR、Cloud Work 工作区安全同步和共享 Codex Cloud 环境规则现已成为根规范。
+- 本文件及项目文档更新位于独立 ChatGPT 分支 `agent/chatgpt/pic-cloud-handoff-20261215`，PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3) 目标为 `feature/pic-chat-engine`。请先检查 PR/分支是否已更新，不要重复创建内容或覆盖更新。
 
 ---
 

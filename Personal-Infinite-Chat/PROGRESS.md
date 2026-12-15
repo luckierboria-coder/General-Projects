@@ -7,6 +7,7 @@
 - PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) 目标为 `feature/pic-chat-engine`，GitHub 报告 `mergeable=false / dirty`。尚未合并，不能把 Local Agent 说成当前交付分支已具备。
 - 冲突主要涉及 AGENTS/README/ROADMAP/PROGRESS、package.json、主进程 index.ts、preload、shared API 和 App.tsx。Cloud Work 需在自己的分支逐项移植并保留 M0.2b–M3 现有功能；不得盲目合并、强推或重置。
 - 本轮新增跨 Agent / Codex Cloud 交接规范：所有项目状态变更必须提交 GitHub；每个 Agent 使用独立分支与 PR；Cloud Work 任务不会自动同步其他 Agent 的推送；用户现有 Codex Cloud 环境为多项目共用，不另建 PIC 专用环境。
+- 根目录统一管理规范已通过 PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2) 合并到 main，merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`。本项目交接文档和状态修订由 PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3) 提交。
 - 模型自动 tool-call 循环尚未实现。先完成 M0.3 Local Agent 集成，再实现 API Key Provider 的 Responses API tool calling；SIWC DevKit 未暴露 tools 参数，Plus 通道继续禁用自动工具调用。
 
 ## 2026-12-15 — M3 Windows 安装与本机恢复
@@ -91,6 +92,7 @@
 - PR [#1](https://github.com/luckierboria-coder/General-Projects/pull/1) targets `feature/pic-chat-engine`; GitHub reports `mergeable=false / dirty`. It has not been merged. Do not claim Local Agent is already present on the delivery branch.
 - Conflicts/overlaps cover AGENTS/README/ROADMAP/PROGRESS, package.json, main-process index.ts, preload, shared API and App.tsx. Cloud Work must port and reconcile each file on its own branch while preserving existing M0.2b–M3 functionality; do not blindly merge, force-push or reset.
 - Added cross-Agent / Codex Cloud handoff rules: every project-state change must be committed to GitHub; each Agent uses an isolated branch and PR; Cloud Work tasks do not auto-sync commits pushed by other Agents; the user's existing Codex Cloud environment is shared across projects and no PIC-only environment should be created.
+- The root management standard was merged into main through PR [#2](https://github.com/luckierboria-coder/General-Projects/pull/2), merge commit `955538ef872615f67c9f316f9f8437e99b8a6659`. This project's handoff/status documentation is proposed through PR [#3](https://github.com/luckierboria-coder/General-Projects/pull/3).
 - The model-driven tool-call loop is not implemented. Complete M0.3 Local Agent integration first, then implement Responses API tool calling for the API-key Provider. The pinned SIWC DevKit does not expose tools, so keep automatic tool calling disabled for Plus.
 
 ## 2026-12-15 — M3 Windows installation and local recovery
