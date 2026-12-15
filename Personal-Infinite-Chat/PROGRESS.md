@@ -5,7 +5,7 @@
 - 按用户批准开始将官方 Codex App Server 作为 PIC 本机 Agent Runtime；PIC UI、SQLite 历史、上下文/记忆引擎继续保留。Node.js 作为进程管理与 JSON-RPC Host，不重写 Codex Agent。
 - 官方路线已核实：SIWC OAuth access token 通过子进程环境变量 `ACCESS_TOKEN` 传递，使用 `openai_chatgpt_plan` Responses provider；stdio JSON-RPC 顺序为 initialize/initialized/thread/start/turn/start。token 续期需要 Host 重启 App Server 并 resume thread。
 - 固定 Codex 稳定版 `rust-v0.177.4`。新增 `src/main/codex-app-server-process.ts`、协议单元测试、真实二进制 probe 脚本，以及 Windows CI 下载、SHA-256 校验和 initialize 探针。
-- **真实状态：** 代码已推送；GitHub Windows CI 尚待运行。真实二进制 probe 只使用合成无效 token、只做 initialize，不发起模型推理。
+- **真实状态：** 分支 `agent/chatgpt/pic-codex-app-server-20261215`，当前 head `8744e0a36b5d023f1d9add9ae3b43fefac360245`；[PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) 为 draft，堆叠在 [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) 之上。Windows CI 正在运行/待结果。真实二进制 probe 只使用合成无效 token、只做 initialize，不发起模型推理。
 - **关键阻塞：** 当前固定 SIWC DevKit 的公开 `ChatGPTClient` 不提供 access-token lease/callback；token 在内部闭包和 DPAPI 加密存储中。当前尚未把 PIC SIWC token 传给 App Server，也未集成聊天 UI。不得解析私有存储格式、修改 vendor 或使用 API Key 作为捷径。
 - 下一步：先完成安全 Token Broker 技术方案，再进行真实 Plus OAuth、thread/turn、审批、文件读写、PowerShell 和编译实测。现有文本提议 Local Agent 暂时保留。
 - 详细交接：[CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)。
