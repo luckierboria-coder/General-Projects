@@ -49,8 +49,8 @@ export interface CodexAppServerLaunchOptions {
 export interface CodexThreadOptions {
   cwd: string;
   model: string;
-  sandbox?: "read-only" | "workspace-write" | "danger-full-access";
-  approvalPolicy?: "untrusted" | "on-request" | "never";
+  sandbox?: "read-only" | "workspace-write";
+  approvalPolicy?: "untrusted" | "on-request";
 }
 
 export class CodexAppServerError extends Error {
@@ -91,7 +91,8 @@ export function createCodexAppServerArgs(kind: CodexExecutableKind): string[] {
 
 const CHILD_ENV_ALLOWLIST = new Set([
   "PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP",
-  "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA",
+  "USERPROFILE", "HOME", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA",
+  "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
   "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "NUMBER_OF_PROCESSORS",
   "PROCESSOR_ARCHITECTURE", "LANG", "LC_ALL", "HTTP_PROXY", "HTTPS_PROXY",
   "ALL_PROXY", "NO_PROXY"
