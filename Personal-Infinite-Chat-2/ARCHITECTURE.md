@@ -66,7 +66,7 @@ OpenAI API Provider 使用独立 API Key 和标准 Responses API。不得自动�
 
 每个 MCP Server 配置包含唯一 server_id、显示名、command、args、cwd、受控 env、transport、启动超时、工具超时、自动启动策略和信任状态。Server 启动后执行 MCP initialize 与 tools/list；监听工具列表变更通知。Server 与工具名通过命名空间避免冲突。
 
-Provider 不直接访问本机 MCP Server。MCP Host 将真实发现的 JSON Schema 映射成函数工具；Provider 返回 function_call 后由 Runtime 调用 MCP Client.callTool。这样既符合 SIWC 预览限制，也保持真正的 MCP 协议执行。
+Provider 不直接访问本机 MCP Server。MCP Host 将真实发现的 JSON Schema 映射成函数工具；每个工具同时携带 Server trustLevel（默认 untrusted）。只有经用户审核标记 trusted 的 Server，其声明为只读的工具才可由默认策略自动放行。Provider 返回 function_call 后由 Runtime 调用 MCP Client.callTool。M1 的直接 STDIO 启动仅允许测试专用开关；生产默认禁用，直到 M2 Process Broker 完成。这样既符合 SIWC 预览限制，也保持真正的 MCP 协议执行。
 
 ## 6. 数据模型
 
@@ -132,7 +132,7 @@ PIC2 uses a local-first Electron + React + TypeScript + SQLite architecture. Cor
 
 ## 3. Provider Adapter contract
 
-Every Provider declares provider_id, connection_id, model_id, context_window, streaming, structured_tool_calling, tool_schema_mode, cancellation, usage_reporting and concurrency limits.
+Every Provider exposes listModels() and declares provider_id, connection_id, model_id, context_window, streaming, structured_tool_calling, tool_schema_mode, cancellation, usage_reporting and concurrency limits. Unknown model capabilities default to unsupported until verified.
 
 Normalized events include text_delta, tool_call_started / tool_call_arguments_delta / tool_call_completed, usage, response_completed, response_incomplete and provider_error.
 

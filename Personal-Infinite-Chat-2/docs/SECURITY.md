@@ -48,6 +48,9 @@ Native Process Broker：
 
 ## MCP Server 安全
 
+- M1 的 STDIO 直接子进程启动仅用于隔离 CI 测试；McpHost 默认拒绝直接启动。只有显式 test-only 开关可启用，生产代码不得设置该开关。
+- M2 必须先实现 Windows AppContainer Process Broker，再开放真实 MCP Server 进程启动。Broker 未就绪时不得通过普通 child_process 或直接 StdioClientTransport 降级。
+- MCP Server 默认 trustLevel=untrusted。Server 自报的 readOnlyHint 等 annotations 不构成信任证明；只有用户明确审核并将 Server 标记为 trusted 后，可信 Server 的只读工具才可能自动放行。
 - MCP Server 是可执行的第三方程序，注册前必须展示并审核 command、args、cwd、环境变量和来源。
 - 默认 STDIO；stdout 只用于 MCP 协议，stderr 单独捕获。
 - 环境变量采用 allowlist；禁止继承 SIWC token、API Key、DPAPI 明文和不必要的系统环境。
@@ -114,6 +117,9 @@ Native Process Broker:
 
 ## MCP Server security
 
+- M1's direct STDIO child-process launch is test-only for isolated CI fixtures; McpHost denies direct launch by default. Only an explicit test-only switch can enable it, and production code must never set that switch.
+- M2 must implement the Windows AppContainer Process Broker before real MCP Server process launch is enabled. If the broker is unavailable, do not downgrade to ordinary child_process or direct StdioClientTransport.
+- MCP Servers default to trustLevel=untrusted. Server-supplied annotations such as readOnlyHint are not proof of trust. Only after explicit user review and trust approval may read-only tools from a trusted Server be eligible for automatic approval.
 - MCP Servers are executable third-party programs. Before registration, display and review command, args, cwd, environment and source.
 - Prefer STDIO; reserve stdout for MCP protocol and capture stderr separately.
 - Use an environment allowlist; never inherit SIWC tokens, API keys, plaintext DPAPI data or unnecessary system variables.

@@ -22,6 +22,7 @@
 - 不得调用 SIWC 预览路线不支持的 hosted MCP、tool_search、Code Interpreter、原生 computer use 等功能。
 - OpenAI API Provider 使用独立 API Key 和标准 API 路线。不得自动从 Plus 切换到 API，也不得跨账号复用凭证。
 - MCP 使用官方 TypeScript SDK v2；优先 STDIO Transport。工具 Schema 必须来自实际 MCP tools/list 结果。
+- MCP Server 默认 untrusted；不得仅凭 Server annotations 自动授权。M1 直接进程启动仅允许 CI 测试开关；生产默认禁用，直至 M2 AppContainer Process Broker 验收通过。
 - Agent Runtime 负责完整循环、权限、超时、取消、并发上限、调用日志和不可信结果处理。
 - Context Engine 不删除原文；Memory Engine 与摘要系统分离。
 - SQLite 为本机主库；任何账号/档案数据都必须带 profile_id 并在查询层强制隔离。
@@ -74,6 +75,7 @@ M1 正在建立 Node.js 24 / npm 11 的独立工程。完成 package.json 与 CI
 - Do not use hosted MCP, tool_search, Code Interpreter, native computer use or other features unsupported on the SIWC preview route.
 - OpenAI API Provider uses an independent API key and standard API route. No automatic Plus-to-API fallback and no cross-account credential reuse.
 - Use the official TypeScript MCP SDK v2, prioritizing STDIO Transport. Tool schemas must come from actual MCP tools/list results.
+- MCP Servers default to untrusted; never grant access based only on server-supplied annotations. M1 direct process launch is allowed only through a CI-test-only switch and is disabled in production until the M2 AppContainer Process Broker passes acceptance.
 - Agent Runtime owns the complete loop, permissions, timeouts, cancellation, concurrency limits, call logs and untrusted-result handling.
 - Context Engine never deletes original messages. Memory Engine is separate from summaries.
 - SQLite is the local source of truth. All account/profile data must carry profile_id and be isolated at query boundaries.
