@@ -13,7 +13,7 @@
 | M0.3 | 迁移工作区授权、目录/文件读取、逐次确认写入/进程/PowerShell及取消 | PR #4 已整合 PR #1 基础；Windows CI 49456609378 通过 |
 | M0.4 | 通过 Plus 文本流实现单次提议、用户审阅、执行与结果回传 | 人工闭环通过 Windows 离线打包测试；原生结构化工具事件依赖上游，真实 Plus 待验收 |
 | M0.5 | Provider 能力声明、工具授权 UX 与审计；仅在官方接口支持时评估 Plus tool calling，不修改 SIWC vendor | 未开始 |
-| B | Web/跨设备前端复用核心；SIWC 请求必须由用户控制的运行时发起，支持同一用户的多台自有设备分别官方授权，聊天、摘要和记忆按客户端隔离；托管资格另行核实 | 后续阶段 |
+| B | Web/跨设备前端复用核心；SIWC 请求必须由用户控制的运行时发起，支持同一用户的多台自有设备分别官方授权，聊天、摘要和记忆按客户端隔离；托管资格另行核实 | 暂缓开发；保留在路线图，恢复时间未定 |
 
 ## 架构原则
 
@@ -38,7 +38,7 @@
 | M0.3 | Port workspace authorization, directory and file reads, per-call-approved writes/processes/PowerShell and cancellation | PR #1 foundation integrated in PR #4; Windows CI 49456609378 passed |
 | M0.4 | One text proposal at a time over the Plus stream with review, execution and result submission | Packaged offline test passed for the human-reviewed loop; native structured events depend on upstream, live Plus acceptance pending |
 | M0.5 | Provider capability declarations, tool-approval UX and audit; evaluate Plus tool calling only if an official supported interface exists; do not modify the SIWC vendor | Not started |
-| B | Web/cross-device frontend reuses the core; SIWC requests must originate from a user-controlled runtime, with independent official authorization on multiple devices owned by the same user, isolation of chats, summaries and memories per client, and separate review of hosted eligibility | Later phase |
+| B | Web/cross-device frontend reuses the core; SIWC requests must originate from a user-controlled runtime, with independent official authorization on multiple devices owned by the same user, isolation of chats, summaries and memories per client, and separate review of hosted eligibility | Development deferred; retained on the roadmap with no restart date |
 
 ## Architecture principles
 

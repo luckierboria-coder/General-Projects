@@ -1,5 +1,9 @@
 # 进度 — 简体中文
 
+## Web 客户端范围调整
+
+- 暂缓 B 阶段 Web 客户端开发，保留在 ROADMAP.md，恢复时间未定。当前继续聚焦 Windows 桌面端。此项为文档变更。
+
 ## 本轮 — Plus 专用 Local Agent 集成
 
 - 基于 `cb293e5d4c601de9c9d97a84b92c3f94ec971377`，从 [PR #1](https://github.com/luckierboria-coder/General-Projects/pull/1) 移植执行基础层，与当前持久化聊天、上下文与记忆引擎集成。
@@ -91,6 +95,10 @@
 ---
 
 # Progress — English
+
+## Web client scope update
+
+- Development of the phase B Web client is deferred. It remains on ROADMAP.md with no restart date. The Windows desktop client remains the current focus. This is a documentation change.
 
 ## Current integration — Plus-only Local Agent
 
