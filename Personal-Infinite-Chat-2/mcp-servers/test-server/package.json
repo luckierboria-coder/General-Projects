@@ -4,9 +4,11 @@
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
-  "scripts": { "build": "tsc -b" },
+  "scripts": {
+    "build": "tsc -b"
+  },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
-    "zod": "4.1.12"
+    "zod": "4.2.0"
   }
 }

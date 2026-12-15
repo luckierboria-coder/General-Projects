@@ -101,3 +101,18 @@
 - Root causes: Node types were not included in project tsconfig; Ajv v8 requires a named import under this NodeNext setup; MCP SDK v2 registerTool expects a Zod raw shape; strict optional-property checking conflicted with optional parameter declarations.
 - Remediation: include @types/node, use the Ajv named export, pass the MCP SDK v2 raw shape, adjust optional-property policy, add exact-version npm allowScripts approvals and enable strict-allow-scripts so native/esbuild install scripts are not silently skipped.
 - Next: rerun full Windows CI. M1 remains unaccepted until it passes.
+
+
+## 2026-12-15 — M1 第二轮 CI 发现 Zod 版本不匹配
+
+- Windows CI Run 49487806857：npm lockfile、npm ci、前述所有包的 TypeScript 编译均通过；失败仅发生在测试 MCP Server 的 registerTool Schema 类型。
+- 根因：MCP TypeScript SDK v2.5.0 的 runtimeShared catalog 要求 Zod ^4.2.0；PIC2 初始固定 Zod 4.1.12，导致 MCP SDK 的 Standard Schema 类型与 Zod 类型不兼容。
+- 修复：测试 MCP Server 升级到 Zod 4.2.0，并恢复 SDK 官方示例使用的 z.object inputSchema。
+- 下一步：重新运行 Windows CI，继续暴露并修复后续集成问题。
+
+## 2026-12-15 — M1 second CI run: Zod version mismatch
+
+- Windows CI Run 49487806857: lockfile generation, npm ci and TypeScript compilation of the other packages passed. The only failure was the test MCP Server registerTool schema type.
+- Root cause: MCP TypeScript SDK v2.5.0's runtimeShared catalog requires Zod ^4.2.0; PIC2 initially pinned Zod 4.1.12, making the MCP SDK Standard Schema type incompatible with the Zod type.
+- Fix: upgrade the test MCP Server to Zod 4.2.0 and restore the official SDK example's z.object inputSchema.
+- Next: rerun Windows CI and continue resolving integration issues.
