@@ -115,3 +115,14 @@ test("sign-in reports preparation errors without creating a manual authorization
   assert.deepEqual(failure({code:"discovery_failed",message:"raw provider details"}),{ok:false,code:"discovery_failed"});
   assert.throws(()=>browser.copy(),{code:"sign_in_link_unavailable"});
 });
+
+
+test("provider failures retain only safe HTTP diagnostics", () => {
+  assert.deepEqual(failure({
+    code: "api_error", status: 403, requestId: "req_123456",
+    message: "private server body", token: "synthetic-secret"
+  }), { ok: false, code: "api_error", status: 403, requestId: "req_123456" });
+  assert.deepEqual(failure({
+    code: "api_error", status: 700, requestId: "Bearer synthetic-secret"
+  }), { ok: false, code: "api_error" });
+});

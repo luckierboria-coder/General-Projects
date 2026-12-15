@@ -32,8 +32,18 @@ const knownCodes = new Set([
   "invalid_message_role","invalid_message_status","invalid_message_content","message_not_found","invalid_search_query"
 ]);
 export function failure(error: unknown): Result<never> {
-  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
-  return { ok: false, code: typeof code === "string" && (knownCodes.has(code) || /^local_agent_[a-z_]+$/.test(code)) ? code : "operation_failed" };
+  const details = error && typeof error === "object" ? error as Record<string, unknown> : {};
+  const code = details.code;
+  const status = typeof details.status === "number" && Number.isInteger(details.status) && details.status >= 100 && details.status <= 599
+    ? details.status : undefined;
+  const requestId = typeof details.requestId === "string" && /^[a-zA-Z0-9_.:-]{1,160}$/.test(details.requestId)
+    ? details.requestId : undefined;
+  return {
+    ok: false,
+    code: typeof code === "string" && (knownCodes.has(code) || /^local_agent_[a-z_]+$/.test(code)) ? code : "operation_failed",
+    ...(status !== undefined ? { status } : {}),
+    ...(requestId ? { requestId } : {})
+  };
 }
 function reject(code: string): never { throw { code }; }
 function validId(value: unknown): value is string {

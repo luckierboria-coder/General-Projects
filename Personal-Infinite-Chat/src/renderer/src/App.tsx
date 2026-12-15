@@ -6,6 +6,7 @@ import { TEST_PROMPT, type SignInBrowserState, type LocalChatAction, type LocalW
 const errors: Record<string,string> = {
   discovery_failed: "无法验证 OpenAI 登录配置。请检查 auth.openai.com 是否可以访问，然后再试。 / Could not verify OpenAI sign-in configuration. Check that auth.openai.com is reachable and retry.",
   network_error: "无法连接 OpenAI。请检查此电脑的网络连接。 / Could not reach OpenAI. Check the network connection on this PC.",
+  api_error: "OpenAI 登录服务返回 HTTP 错误。请检查系统代理和网络后重试。 / OpenAI returned an HTTP error. Check the system proxy and network, then retry.",
   callback_port_unavailable: "此电脑无法打开登录回调端口，请重试。 / Could not open the local sign-in callback port. Try again.",
   callback_failed: "未收到有效的登录回调，请重新授权。 / The local sign-in callback failed. Start authorization again.",
   browser_unavailable: "Windows 无法打开默认浏览器。 / Windows could not open the default browser.",
@@ -72,7 +73,14 @@ export default function App(): React.JSX.Element {
   const active = useRef(false);
   const selected = state?.profiles.find(p => p.id === state.profileId);
   const authorized = state?.status === "connected" && state.sharing;
-  const showError = (code: string) => setNotice(errors[code] ?? "操作失败 / Operation failed: " + code);
+  const showError = (code: string, details?: { status?: number; requestId?: string }) => {
+    const message = errors[code] ?? "操作失败 / Operation failed: " + code;
+    const diagnostic = [
+      details?.status !== undefined ? "HTTP " + details.status : "",
+      details?.requestId ? "Request ID " + details.requestId : ""
+    ].filter(Boolean).join(" · ");
+    setNotice(diagnostic ? message + " (" + diagnostic + ")" : message);
+  };
   function updateState(value: AccountState) {
     setState(value);
     if (value.sharing && value.profileId && !localStorage.getItem("pic.welcome." + value.profileId)) setWelcome(true);
@@ -82,7 +90,7 @@ export default function App(): React.JSX.Element {
     active.current = true; setBusy(name); setNotice("");
     try {
       const result = await action();
-      if (result.ok) success(result.value); else showError(result.code);
+      if (result.ok) success(result.value); else showError(result.code, result);
     } catch { showError("operation_failed"); }
     finally { active.current = false; setBusy(""); }
   }
@@ -103,7 +111,7 @@ export default function App(): React.JSX.Element {
     try {
       const result = await window.pic.copySignInLink();
       if (result.ok) setLinkCopied(true);
-      else showError(result.code);
+      else showError(result.code, result);
     } catch { showError("sign_in_link_unavailable"); }
   }
   async function changeFolder(next: ConversationSummary["status"]) {
