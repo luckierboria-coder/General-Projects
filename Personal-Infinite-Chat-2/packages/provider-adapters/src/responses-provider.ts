@@ -1,0 +1,210 @@
+import OpenAI from "openai";
+import type { ProviderAdapter, ProviderCapabilities, ProviderEvent, ProviderInputItem, ProviderRequest, ProviderToolDefinition } from "@pic2/core";
+
+export interface TokenSource {
+  getAccessToken(): Promise<string>;
+}
+
+export interface ModelCapability {
+  structuredToolCalling: boolean;
+  contextWindow?: number;
+}
+
+export type ModelCapabilityResolver = (modelId: string) => ModelCapability | undefined;
+
+function toSdkInput(input: ProviderInputItem[]): OpenAI.Responses.ResponseInputItem[] {
+  return input.map(item => {
+    if (item.type === "message") {
+      return { role: item.role, content: item.content } as OpenAI.Responses.ResponseInputItem;
+    }
+    if (item.type === "function_call") {
+      return {
+        type: "function_call",
+        call_id: item.call_id,
+        name: item.name,
+        arguments: item.arguments,
+        ...(item.namespace ? { namespace: item.namespace } : {})
+      } as OpenAI.Responses.ResponseInputItem;
+    }
+    return {
+      type: "function_call_output",
+      call_id: item.call_id,
+      output: item.output
+    } as OpenAI.Responses.ResponseInputItem;
+  });
+}
+
+function functionTools(tools: ProviderToolDefinition[]): OpenAI.Responses.ReplayTool[] {
+  return tools.map(tool => ({
+    type: "function",
+    name: tool.name,
+    ...(tool.description ? { description: tool.description } : {}),
+    parameters: tool.parameters,
+    strict: false
+  })) as OpenAI.Responses.ReplayTool[];
+}
+
+export function buildSiwcInput(
+  input: ProviderInputItem[],
+  tools: ProviderToolDefinition[]
+): OpenAI.Responses.ResponseInputItem[] {
+  const mapped = toSdkInput(input);
+  if (tools.length === 0) return mapped;
+  const additionalTools: OpenAI.Responses.ResponseInputItem.AdditionalTools = {
+    type: "additional_tools",
+    role: "developer",
+    tools: functionTools(tools)
+  };
+  return [additionalTools, ...mapped];
+}
+
+export function buildApiInput(input: ProviderInputItem[]): OpenAI.Responses.ResponseInputItem[] {
+  return toSdkInput(input);
+}
+
+abstract class ResponsesProviderBase implements ProviderAdapter {
+  abstract readonly id: string;
+  protected abstract readonly mode: "siwc" | "api";
+  protected abstract createClient(): Promise<OpenAI>;
+
+  constructor(private readonly resolveModel: ModelCapabilityResolver) {}
+
+  capabilitiesFor(modelId: string): ProviderCapabilities {
+    const model = this.resolveModel(modelId);
+    return {
+      streaming: true,
+      structuredToolCalling: model?.structuredToolCalling ?? false,
+      toolSchemaMode: this.mode === "siwc" ? "additional_tools" : "tools",
+      cancellation: true,
+      usageReporting: true,
+      ...(model?.contextWindow ? { contextWindow: model.contextWindow } : {})
+    };
+  }
+
+  async *stream(request: ProviderRequest): AsyncIterable<ProviderEvent> {
+    const capabilities = this.capabilitiesFor(request.model);
+    if (request.tools.length > 0 && !capabilities.structuredToolCalling) {
+      throw new Error(`Model ${request.model} is not verified for structured tool calling`);
+    }
+
+    const input = this.mode === "siwc"
+      ? buildSiwcInput(request.input, request.tools)
+      : buildApiInput(request.input);
+
+    const params = {
+      model: request.model,
+      input,
+      store: false,
+      stream: true,
+      ...(this.mode === "api" && request.tools.length > 0 ? { tools: functionTools(request.tools) } : {})
+    } as OpenAI.Responses.ResponseCreateParamsStreaming;
+
+    const client = await this.createClient();
+    const stream = await client.responses.create(params, { signal: request.signal });
+    const emittedCallIds = new Set<string>();
+
+    for await (const rawEvent of stream) {
+      const event = rawEvent as unknown as {
+        type: string;
+        delta?: string;
+        item?: { type?: string; call_id?: string; name?: string; arguments?: string; namespace?: string };
+        response?: {
+          output?: Array<{ type?: string; call_id?: string; name?: string; arguments?: string; namespace?: string }>;
+          usage?: { input_tokens?: number; output_tokens?: number };
+          output_text?: string;
+          error?: { message?: string; code?: string };
+        };
+        message?: string;
+      };
+
+      if (event.type === "response.output_text.delta" && event.delta) {
+        yield { type: "text_delta", delta: event.delta };
+      } else if (event.type === "response.output_item.done" && event.item?.type === "function_call") {
+        const item = event.item;
+        if (item.call_id && item.name && !emittedCallIds.has(item.call_id)) {
+          emittedCallIds.add(item.call_id);
+          yield {
+            type: "tool_call",
+            callId: item.call_id,
+            name: item.name,
+            argumentsJson: item.arguments ?? "{}",
+            ...(item.namespace ? { namespace: item.namespace } : {})
+          };
+        }
+      } else if (event.type === "response.completed") {
+        for (const item of event.response?.output ?? []) {
+          if (item.type === "function_call" && item.call_id && item.name && !emittedCallIds.has(item.call_id)) {
+            emittedCallIds.add(item.call_id);
+            yield {
+              type: "tool_call",
+              callId: item.call_id,
+              name: item.name,
+              argumentsJson: item.arguments ?? "{}",
+              ...(item.namespace ? { namespace: item.namespace } : {})
+            };
+          }
+        }
+        const usage = event.response?.usage;
+        if (usage) {
+          yield {
+            type: "usage",
+            ...(usage.input_tokens !== undefined ? { inputTokens: usage.input_tokens } : {}),
+            ...(usage.output_tokens !== undefined ? { outputTokens: usage.output_tokens } : {})
+          };
+        }
+        yield { type: "response_completed" };
+      } else if (event.type === "response.failed" || event.type === "error") {
+        yield {
+          type: "provider_error",
+          code: event.response?.error?.code ?? event.type,
+          message: event.response?.error?.message ?? event.message ?? "Provider request failed"
+        };
+      } else if (event.type === "response.incomplete") {
+        yield {
+          type: "provider_error",
+          code: "response_incomplete",
+          message: "Provider response was incomplete"
+        };
+      }
+    }
+  }
+}
+
+export class SIWCResponsesProvider extends ResponsesProviderBase {
+  readonly id = "siwc-direct";
+  protected readonly mode = "siwc" as const;
+
+  constructor(
+    private readonly tokenSource: TokenSource,
+    resolveModel: ModelCapabilityResolver
+  ) {
+    super(resolveModel);
+  }
+
+  protected async createClient(): Promise<OpenAI> {
+    const token = await this.tokenSource.getAccessToken();
+    if (!token) throw new Error("SIWC access token is unavailable");
+    return new OpenAI({
+      apiKey: token,
+      baseURL: "https://api.openai.com/v1",
+      maxRetries: 0
+    });
+  }
+}
+
+export class OpenAIAPIResponsesProvider extends ResponsesProviderBase {
+  readonly id = "openai-api";
+  protected readonly mode = "api" as const;
+
+  constructor(
+    private readonly apiKey: string,
+    resolveModel: ModelCapabilityResolver
+  ) {
+    super(resolveModel);
+  }
+
+  protected async createClient(): Promise<OpenAI> {
+    if (!this.apiKey) throw new Error("OpenAI API key is unavailable");
+    return new OpenAI({ apiKey: this.apiKey, maxRetries: 0 });
+  }
+}

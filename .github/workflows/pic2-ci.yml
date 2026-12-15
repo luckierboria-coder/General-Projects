@@ -1,0 +1,72 @@
+name: PIC2 Windows CI
+
+on:
+  push:
+    paths:
+      - "Personal-Infinite-Chat-2/**"
+      - ".github/workflows/pic2-ci.yml"
+  pull_request:
+    paths:
+      - "Personal-Infinite-Chat-2/**"
+      - ".github/workflows/pic2-ci.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Generate npm lockfile
+        working-directory: Personal-Infinite-Chat-2
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit generated lockfile on branch pushes
+        if: github.event_name == 'push'
+        shell: pwsh
+        working-directory: Personal-Infinite-Chat-2
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Lockfile unchanged."
+            exit 0
+          }
+          git commit -m "build(pic2): update npm lockfile"
+          git push origin "HEAD:$env:GITHUB_REF_NAME"
+
+      - name: Install locked dependencies
+        working-directory: Personal-Infinite-Chat-2
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript build and type check
+        working-directory: Personal-Infinite-Chat-2
+        run: npm run typecheck
+
+      - name: Unit and integration tests
+        working-directory: Personal-Infinite-Chat-2
+        run: npm test
+
+      - name: Electron desktop build
+        working-directory: Personal-Infinite-Chat-2
+        run: npm run build
+
+      - name: Upload desktop build
+        uses: actions/upload-artifact@v4
+        with:
+          name: pic2-electron-build
+          path: Personal-Infinite-Chat-2/apps/desktop/out/
+          if-no-files-found: error

@@ -53,3 +53,32 @@
 1. Create an independent Node.js 24 / npm 11 workspace, Electron shell and Windows CI.
 2. Implement MCP Host, test MCP Server, Mock Provider and structured Agent Runtime.
 3. Pass M1 integration tests in GitHub Actions, then implement live SIWC/OpenAI Providers.
+
+
+## 2026-12-15 — M1 基础架构首轮提交
+
+**状态：代码已提交，GitHub Windows CI 待运行。**
+
+- 建立 npm workspaces、Node 24 / TypeScript 6 工程配置和独立 Electron 桌面壳。
+- 建立 Provider Adapter 契约；加入 SIWC additional_tools payload builder、OpenAI API 独立 Provider 和 Mock Provider。
+- 使用 MCP TypeScript SDK v2.5.0 实现 STDIO MCP Host：Server 注册、启动/停止/重启、tools/list、tools/list_changed、tools/call、stderr 日志、超时和取消。
+- 建立结构化 Agent Runtime：function_call 事件、Schema 校验、权限决策、审批回调、function_call_output 和循环上限。
+- 建立 SQLite 初始表、FTS5 消息索引和 profile_id 查询隔离。
+- 加入真实 STDIO 子进程测试 MCP Server、Agent 集成测试、数据库隔离测试和 SIWC payload 测试。
+- 加入 Windows GitHub Actions；首次运行会生成并提交 package-lock.json，再执行安装、类型检查、测试和 Electron 构建。
+
+**注意：** 本次代码尚未通过 CI；不能把 M1 标记为验收通过。真实 SIWC OAuth、真实 Plus 模型调用、Windows AppContainer Broker 和本机文件/命令工具仍未实现。
+
+## 2026-12-15 — M1 first foundation commit
+
+**Status: code committed; GitHub Windows CI pending.**
+
+- Added npm workspaces, Node 24 / TypeScript 6 configuration and an independent Electron desktop shell.
+- Added the Provider Adapter contract, SIWC additional_tools payload builder, separate OpenAI API Provider and Mock Provider.
+- Implemented an MCP TypeScript SDK v2.5.0 STDIO Host: server registration, start/stop/restart, tools/list, tools/list_changed, tools/call, stderr logs, timeout and cancellation.
+- Added a structured Agent Runtime: function_call events, schema validation, permission decisions, approval callback, function_call_output and loop limits.
+- Added initial SQLite tables, FTS5 message indexing and profile_id query isolation.
+- Added a real STDIO child-process test MCP Server, Agent integration test, database isolation tests and SIWC payload test.
+- Added Windows GitHub Actions. The first run generates and commits package-lock.json before installation, type checking, tests and Electron build.
+
+**Note:** This code has not passed CI yet; M1 is not accepted. Live SIWC OAuth, live Plus model calls, the Windows AppContainer Broker and local file/command tools remain unimplemented.

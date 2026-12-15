@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "../../node_modules/.cache/pic2-agent-runtime.tsbuildinfo"
+  },
+  "references": [
+    { "path": "../core" },
+    { "path": "../mcp-host" },
+    { "path": "../permissions" }
+  ],
+  "include": ["src/**/*.ts"]
+}
