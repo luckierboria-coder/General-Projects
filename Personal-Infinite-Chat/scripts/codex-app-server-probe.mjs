@@ -17,8 +17,8 @@ try {
     appVersion: "0.2.1",
     startupTimeoutMs: 30_000
   });
-  const result = server.initializeResult as { platformOs?: string; platformFamily?: string; userAgent?: string };
-  if (!result || typeof result.platformOs !== "string" || typeof result.userAgent !== "string") {
+  const result = server.initializeResult;
+  if (!result || typeof result !== "object" || typeof result.platformOs !== "string" || typeof result.userAgent !== "string") {
     throw new Error("Codex App Server returned an invalid initialize response.");
   }
   console.log("Codex App Server JSON-RPC initialize passed:", result.platformOs, result.platformFamily ?? "unknown");
