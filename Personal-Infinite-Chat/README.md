@@ -159,3 +159,17 @@ First-party code is covered by the repository MIT license. The OpenAI Sign in wi
 - PROGRESS.md: actual status and verification
 - CLOUD-WORK-HANDOFF.md: cross-Agent / Codex Cloud handoff
 - THIRD-PARTY-NOTICES.md: third-party licenses
+
+
+## Codex App Server 进阶本机 Agent（实验中）
+
+PIC 正在评估以官方 Codex App Server 作为本机 Agent Runtime，由 Electron 主进程中的 Node.js 管理进程、权限和 JSON-RPC。当前只完成进程/协议适配骨架与 CI 启动探针，尚未接入真实 SIWC token、模型推理或 PIC 聊天 UI。当前文本提议式 Local Agent 仍是现行功能。接手与技术边界见 [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)。
+
+## Codex App Server advanced local Agent (experimental)
+
+PIC is evaluating the official Codex App Server as its local Agent Runtime, managed by Node.js in the Electron main process. Only the process/protocol adapter and CI startup probe exist so far; SIWC token injection, model inference and PIC chat UI integration are not complete. The existing text-proposal Local Agent remains the current feature. See [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md) for handoff and constraints.
+
+
+### M0.1 Codex App Server integration status
+
+The initial Node.js process manager and JSON-RPC adapter are in draft [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8), stacked on PR #7. Windows CI [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) passed 47 offline tests, the pinned Codex App Server 0.177.4 SHA-256 check and real-binary JSON-RPC initialization, desktop build, packaged smoke, installer and install/reinstall/uninstall. The SIWC token bridge and production chat/UI integration are not implemented yet; see [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md).

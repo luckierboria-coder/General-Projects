@@ -1,5 +1,26 @@
 # 进度 — 简体中文
 
+## 2026-12-15 — Codex App Server M0.1 最新检查点与交接
+
+- 当前分支：`agent/chatgpt/pic-codex-app-server-20261215`；当前 head：`05dff2c76a9f9daf888300218729a8b587c6b4bb`。
+- Draft PR：[PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8)，目标分支为 [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7) 的系统代理修复分支；PR #7 仍未合并到 `feature/pic-chat-engine`。PR #8 与其 base 当前 mergeable/clean。合并顺序必须先处理 PR #7，再将 PR #8 retarget 到权威交付分支，避免重复或丢失系统代理修复。
+- 最新 Windows CI：[49486844490](https://github.com/luckierboria-coder/General-Projects/actions/runs/49486844490) 全部通过：依赖安装、类型检查、离线测试、Codex App Server 固定版本下载及 SHA-256、真实二进制 JSON-RPC initialize（无推理）、Electron 构建、打包冒烟、NSIS 安装包、安装/重装/卸载。该 CI 不代表真实 OAuth、模型推理或文件/命令任务已验收。
+- M0.1 交付的是 Codex App Server Node.js 子进程管理器、JSON-RPC 通信、协议测试和真实二进制启动探针。尚未接入 PIC 正式聊天 UI，尚未安全桥接 PIC SIWC access token。
+- 下一步先做 M0.2 Token Broker 可行性审计；当前 SIWC DevKit 没有公开 token lease API。严禁读取私有凭证存储、修改 vendor、将 token 暴露到 renderer/日志/argv/CI，或未经批准另建 OAuth 账号连接。
+- 官方依据：[Codex App Server SIWC 接入](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)、[SIWC Preview Limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)、[Codex App Server Protocol](https://learn.chatgpt.com/docs/app-server)。该集成仍使用 ChatGPT Plan 的 Responses 推理和相应使用额度，不会把 SIWC 请求变成原生 ChatGPT Desktop Instant，也不承诺免除共享额度。
+- 详细实现和后续验收见 [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)；其他 Agent 必须先阅读本项目 AGENTS.md、CLOUD-WORK-HANDOFF.md、PROGRESS.md，再检查 GitHub 实际 PR/CI 状态。
+
+## 2026-12-15 — Codex App Server 进阶本机 Agent M0.1
+
+- 按用户批准开始将官方 Codex App Server 作为 PIC 本机 Agent Runtime；PIC UI、SQLite 历史、上下文/记忆引擎继续保留。Node.js 作为进程管理与 JSON-RPC Host，不重写 Codex Agent。
+- 官方路线已核实：SIWC OAuth access token 通过子进程环境变量 `ACCESS_TOKEN` 传递，使用 `openai_chatgpt_plan` Responses provider；stdio JSON-RPC 顺序为 initialize/initialized/thread/start/turn/start。token 续期需要 Host 重启 App Server 并 resume thread。
+- 固定 Codex 稳定版 `rust-v0.177.4`。新增 `src/main/codex-app-server-process.ts`、协议单元测试、真实二进制 probe 脚本，以及 Windows CI 下载、SHA-256 校验和 initialize 探针。
+- **Windows CI 已通过：** [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) 全部成功：类型检查、47 项离线测试、下载并验证 Codex App Server 0.177.4 SHA-256、真实二进制 JSON-RPC initialize、Electron 构建、打包启动冒烟、NSIS 安装包及安装/重装/卸载。产物：unpacked 189,023,995 bytes；installer 139,537,510 bytes。probe 使用合成无效 token，只初始化、不推理。首轮 [49485359776](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485359776) 因 `.mjs` 探针误写 TypeScript 类型断言失败，已在代码修复提交 `c5ea7df4e22ddc6d07ecb1087fb3282aed04836e` 修复并由本轮完整复测通过。
+- **关键阻塞：** 当前固定 SIWC DevKit 的公开 `ChatGPTClient` 不提供 access-token lease/callback；token 在内部闭包和 DPAPI 加密存储中。当前尚未把 PIC SIWC token 传给 App Server，也未集成聊天 UI。不得解析私有存储格式、修改 vendor 或使用 API Key 作为捷径。
+- 下一步：先完成安全 Token Broker 技术方案，再进行真实 Plus OAuth、thread/turn、审批、文件读写、PowerShell 和编译实测。现有文本提议 Local Agent 暂时保留。
+- 详细交接：[CODEX-APP-SERVER.md](CODEX-APP-SERVER.md)。
+
+
 ## 2026-12-15 — SIWC 系统代理网络修复
 
 - 用户实测登录失败且系统浏览器未打开。代码审计确认 SIWC 会先请求 OpenID 配置，再调用浏览器；因此该现象发生在浏览器启动之前，不能归因于默认浏览器启动失败。
@@ -8,6 +29,27 @@
 - Windows CI [49467904387](https://github.com/luckierboria-coder/General-Projects/actions/runs/49467904387) 全部通过：类型检查、离线测试、Electron 构建、打包运行冒烟、NSIS 安装包，以及安装/重装/卸载验证。产物：unpacked 189,023,995 bytes；installer 139,537,493 bytes。真实 ChatGPT OAuth 与用户机器代理实测仍待完成。
 
 # Progress — English
+
+## 2026-12-15 — Codex App Server M0.1 latest checkpoint and handoff
+
+- Branch: `agent/chatgpt/pic-codex-app-server-20261215`; current head: `05dff2c76a9f9daf888300218729a8b587c6b4bb`.
+- Draft [PR #8](https://github.com/luckierboria-coder/General-Projects/pull/8) is stacked on the system-proxy branch of [PR #7](https://github.com/luckierboria-coder/General-Projects/pull/7). PR #7 is not yet merged into `feature/pic-chat-engine`. PR #8 currently reports mergeable/clean against its base. Resolve PR #7 first, then retarget PR #8 to the authoritative delivery branch without duplicating or dropping the proxy fix.
+- Latest Windows CI [49486844490](https://github.com/luckierboria-coder/General-Projects/actions/runs/49486844490) passed dependency installation, typecheck, offline tests, pinned App Server download and SHA-256 verification, real-binary JSON-RPC initialize (no inference), Electron build, packaged smoke, NSIS installer, and install/reinstall/uninstall. This does not validate live OAuth, model inference, or file/command tasks.
+- M0.1 delivers the Node.js Codex App Server process manager, JSON-RPC transport, protocol tests and real-binary startup probe. It is not connected to PIC's production chat UI and does not yet bridge PIC's SIWC access token.
+- Next: M0.2 Token Broker feasibility audit. The pinned SIWC DevKit has no public token-lease API. Never inspect private credential storage, modify vendor, expose tokens in renderer/logs/argv/CI, or create a separate OAuth connection without approval.
+- Official references: [Codex App Server SIWC integration](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server), [SIWC Preview Limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations), [Codex App Server Protocol](https://learn.chatgpt.com/docs/app-server). This integration still uses ChatGPT Plan Responses inference and its applicable usage limits; it does not become native ChatGPT Desktop Instant and does not promise exemption from shared limits.
+- See [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md). Successor agents must read project AGENTS.md, CLOUD-WORK-HANDOFF.md and PROGRESS.md, then verify live PR/CI state.
+
+## 2026-12-15 — Codex App Server advanced local Agent M0.1
+
+- Started the user-approved evaluation of official Codex App Server as PIC's local Agent Runtime. PIC UI, SQLite history and context/memory engines remain; Node.js is the process manager and JSON-RPC host, not a reimplementation of Codex.
+- Verified the official route: pass the SIWC OAuth access token to the child process via `ACCESS_TOKEN`, configure the `openai_chatgpt_plan` Responses provider, and use stdio JSON-RPC initialize/initialized/thread/start/turn/start. Token renewal requires the host to restart App Server and resume the thread.
+- Pinned stable Codex `rust-v0.177.4`. Added `src/main/codex-app-server-process.ts`, protocol unit tests, a real-binary probe script, and Windows CI download/SHA-256/initialize probe steps.
+- **Windows CI passed:** [49485777062](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485777062) succeeded end-to-end: type check, 47 offline tests, Codex App Server 0.177.4 download/SHA-256 verification, real-binary JSON-RPC initialize, Electron build, packaged smoke, NSIS installer and install/reinstall/uninstall. Artifacts: unpacked 189,023,995 bytes; installer 139,537,510 bytes. The probe uses a synthetic invalid token and performs initialization only, with no inference. The first run [49485359776](https://github.com/luckierboria-coder/General-Projects/actions/runs/49485359776) exposed a TypeScript assertion mistakenly placed in the `.mjs` probe; code fix `c5ea7df4e22ddc6d07ecb1087fb3282aed04836e` corrected it and the full rerun passed.
+- **Main blocker:** the pinned SIWC DevKit public `ChatGPTClient` exposes no access-token lease/callback. The token remains inside a private closure and DPAPI-encrypted store. PIC's SIWC token is not yet passed to App Server, and chat UI integration is not implemented. Do not parse private storage, edit vendor source or use API keys as a shortcut.
+- Next: design a secure Token Broker, then test live Plus OAuth, thread/turn, approvals, file read/write, PowerShell and builds. Keep the current text-proposal Local Agent for now.
+- Handoff details: [CODEX-APP-SERVER.md](CODEX-APP-SERVER.md).
+
 
 ## 2026-12-15 — SIWC system-proxy transport fix
 
