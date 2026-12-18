@@ -76,6 +76,26 @@ describe("filesystem write approval boundary", () => {
     await expect(readFile(path.join(workspace, "approval-test.txt"), "utf8")).rejects.toMatchObject({ code: "ENOENT" });
   });
 
+  it("cancels safely while waiting for approval", async () => {
+    await setup();
+    const runtime = new AgentRuntime();
+    const controller = new AbortController();
+    await expect(runtime.run({
+      conversationId: "approval-cancelled",
+      model: "test",
+      userMessage: "write a file",
+      provider: new WriteFileProvider(),
+      mcpHost: host!,
+      permissionPolicy: new DefaultPermissionPolicy(),
+      approvalHandler: () => new Promise<boolean>(() => undefined),
+      signal: controller.signal,
+      onEvent: event => {
+        if (event.type === "approval_required") controller.abort(new Error("user cancelled approval"));
+      }
+    })).rejects.toThrow("user cancelled approval");
+    await expect(readFile(path.join(workspace, "approval-test.txt"), "utf8")).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
   it("writes only after the approval handler explicitly approves", async () => {
     await setup();
     const runtime = new AgentRuntime();
