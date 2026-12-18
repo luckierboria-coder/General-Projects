@@ -34,6 +34,13 @@ python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-012
 - 新增静态选项、控件值、表单、表格分组等支持；不执行脚本或推断未知动态状态。未知组件继续使用 Markdown/附属资料回退。
 - 图片上限单张 2 MiB、去重资源总量 12 MiB，JSON 导入上限 128 MiB。验证 Base64、长度、MIME 文件签名与 SHA-256，不宣称像素级解码或原图精度校验。
 
+## v2.1.2 HTTP 故障分类（开发分支）
+
+- 将公开分享页持续 HTTP 408/429/5xx 与 HTML/JSON 解析失败分开报告。对 408、429 及 5xx 执行最多三次有限重试，尊重短 Retry-After；重试耗尽后进行一次 Headless 浏览器交叉检查，不再重复启动多个浏览器模式。
+- 错误诊断仅保留安全响应元数据（Content-Type、Server、CF-Ray、请求 ID、Retry-After 等）及错误体长度/短哈希，不记录 Cookie、完整响应体或聊天内容。
+- 对浏览器返回的常见 503 错误页做识别，避免将服务端错误页误判为新协议或解析器故障。
+- 该改动改善故障分类和诊断，不会绕过服务端限制，也不能恢复服务器未返回的会话数据。当前为开发分支，尚待 CI 验证。
+
 ## v2.1.1 分享页诊断与手动导入
 
 - 对新版空壳页面显示结构诊断（主 JSON、conversation、消息数、协议、settled、transcript、streaming），不输出会话正文或认证数据。
