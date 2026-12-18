@@ -87,3 +87,25 @@ jobs:
           name: pic2-electron-build
           path: Personal-Infinite-Chat-2/apps/desktop/out/
           if-no-files-found: error
+
+  windows-node-validation:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Personal-Infinite-Chat-2/package-lock.json
+      - name: Install locked dependencies
+        working-directory: Personal-Infinite-Chat-2
+        run: npm ci --no-audit --no-fund
+      - name: TypeScript build and type check
+        working-directory: Personal-Infinite-Chat-2
+        run: npm run typecheck
+      - name: Unit and integration tests
+        working-directory: Personal-Infinite-Chat-2
+        run: npm test
