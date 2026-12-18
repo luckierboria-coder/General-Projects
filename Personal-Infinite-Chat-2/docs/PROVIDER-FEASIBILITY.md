@@ -111,3 +111,24 @@ Codex app-server is an official alternative. It communicates with the app over s
 4. Direct-route context requirements are explicit and can be managed uniformly by PIC2 SQLite and Context Engine.
 
 If the official direct route later removes function-tool support, Codex app-server may be evaluated as an alternate Provider Adapter after a fresh audit; no silent switch is permitted.
+
+
+## 2026-12-18 — GPT-6.2 Sol / Instant-like profile adaptation
+
+The current official SIWC documentation provides an account-scoped model catalog and a documented Responses API example using `gpt-6.2-sol`. PIC2 must therefore discover models per authorized account rather than assume a static global model list.
+
+Implementation rules:
+- SIWC model discovery calls `GET https://api.openai.com/v1/models` with the selected account's OAuth access token.
+- Only entries with `visibility === "list"` are shown. UI label comes from `display_name`; request model value is `slug`.
+- Refresh the catalog when the user switches SIWC account/connection. Do not cache one account's catalog into another account.
+- GPT-6.2 Sol is treated as structured-function-tool capable when it is present in the account catalog. It uses the SIWC `additional_tools` input-item route and normalizes only structured `function_call` response items.
+- GPT-6.2 Sol supports reasoning effort `low`, `medium`, `high`, `xhigh`, and `max`; it rejects `none`. PIC2's default is `low`, with per-request override available.
+- `low` is an Instant-like latency/effort profile, **not a claim that PIC2 can exactly reproduce ChatGPT UI Instant routing, scheduling, or adaptive behavior**. The model picker label remains GPT-6.2 Sol; do not label the API profile as an exact "Instant" mode.
+- If the selected account does not return the model in its visible catalog, PIC2 must not force the slug or silently fall back to another model.
+- Live SIWC validation still requires a user-authorized account; CI tests only the catalog parser, request construction and Mock Provider path.
+
+Official references:
+- SIWC models and inference: https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference
+- SIWC preview limitations: https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
+- GPT-6.2 Sol model: https://developers.openai.com/api/docs/models/gpt-6.2-sol
+- Reasoning effort guide: https://developers.openai.com/api/docs/guides/reasoning
