@@ -4,6 +4,7 @@
 #include <string>
 #include "app_container.h"
 #include "job_guard.h"
+#include "restricted_process.h"
 static int Fail(const wchar_t* stage, HRESULT hr) {
   std::wcerr << L"{\"ok\":false,\"stage\":\"" << stage
     << L"\",\"hresult\":" << static_cast<unsigned long>(hr) << L"}\n";
