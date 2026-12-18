@@ -1,5 +1,6 @@
 #include "app_container.h"
 #include <userenv.h>
+#include <utility>
 AppContainerIdentity::AppContainerIdentity(AppContainerIdentity&& other) noexcept
   : sid(other.sid), name(std::move(other.name)) { other.sid = nullptr; }
 AppContainerIdentity& AppContainerIdentity::operator=(AppContainerIdentity&& other) noexcept {
