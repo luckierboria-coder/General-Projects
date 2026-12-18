@@ -552,3 +552,33 @@ The filesystem server is a tool implementation, not yet production-connected. Pa
 - The run for `8bcd89a` passed native configure/build/CTest and generated/committed the updated lockfile; dependency installation was still running when this entry was written. The new filesystem tests have not yet passed CI.
 
 **Current status:** Filesystem MCP implementation is committed but not accepted until the single-job Windows CI passes. Production MCP process spawning remains disabled pending full OS security acceptance.
+
+
+## 2026-12-18 — M2 权限审批与 Windows Broker 首轮完整 CI 通过
+
+### 已验证（commit `f71ac58bba9392032340282754914e3f9e6d620d`）
+- Windows native Broker CMake configure/build 成功。
+- Broker CTest self-test 成功：AppContainer child token SID 与目标 profile SID 匹配；Job Object membership 已验证；受限子进程未继承父进程测试 secret。
+- Node 24 lockfile、npm ci、TypeScript build/typecheck、全部 Vitest 单元与集成测试通过。
+- Electron desktop build 与 bundle layout verification 通过；CI artifact 上传成功。
+- Filesystem MCP STDIO integration 验证实际 MCP Server 启动、工具发现及 Agent 工具调用链。
+- 文件写入权限测试验证：无审批拒绝写入；审批取消时不会继续写入；显式批准后写入成功。
+- Permission policy 测试验证：不可信 Server 的 readOnlyHint 不会自动放行；destructiveHint 与 readOnlyHint 同时存在时仍需确认；可信只读工具可按策略自动放行。
+- Agent Runtime 审批等待现在可被 AbortSignal 取消；Provider 工具名映射冲突会拒绝启动，避免歧义路由。
+
+### 新增测试（commit `b51a4345b808edbb27d88722b047ce77b1316af0`，CI 待验证）
+- 新增 Agent Runtime 安全边界测试：JSON Schema 不匹配、非法 JSON、未知工具名均不得调用 MCP Server。
+- 该提交之后的完整 CI 尚未完成；不得把新增三项测试记为通过。
+
+### 当前安全边界
+- Windows Broker 已能创建并验证受限 AppContainer 子进程，但尚未授予指定 workspace ACL。
+- Broker 尚无正式 IPC/stdout/stderr streaming、通用 timeout/cancellation 接口。
+- MCP Host 生产环境直接进程启动仍禁用；仅测试专用 override 可启动 STDIO server。
+- 不宣称已有完整网络隔离、抗 TOCTOU 或生产级文件系统沙箱。
+
+### 下一步
+1. 先通过新增 Agent Runtime 安全边界测试的完整 Windows CI。
+2. 为 Broker 设计并实现可回滚的最小 workspace ACL 授权，限定到用户明确选择的 workspace。
+3. 增加 Broker IPC、stdout/stderr streaming、进程树取消与超时；失败路径必须终止 Job Object 中的全部子进程。
+4. 通过对抗性测试后，才允许 MCP Host 使用 Broker 启动本机 MCP Server。
+5. 再实现受限命令执行 MCP；禁止提供无约束 shell 执行接口。
