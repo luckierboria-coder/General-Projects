@@ -354,3 +354,13 @@ Do not describe M2 as complete or claim local computer operation is available. T
 ### Important status
 
 M2 is not complete and PIC2 cannot yet operate on the user's computer. The Broker remains in development. Its only current end-to-end self-test is a basic AppContainer child launch and environment-inheritance check, pending Windows CI evidence.
+
+
+## CI failure diagnosis and correction — 2026-12-18
+
+- Retrieved the failed Windows Actions job logs for commit `0f4c7e8ab32765830778220c29ac583841310798`.
+- CMake configure succeeded. The native build failed at link time with unresolved symbols for `RestrictedProcess::~RestrictedProcess` and `LaunchRestrictedProcess`.
+- Root cause: the CMake target was still using a one-line `add_executable(...)` declaration; the earlier source-list edit did not match and therefore did not add `restricted_process.cpp`.
+- Corrected the CMake target to compile/link `src/restricted_process.cpp`.
+- Also corrected wide-character null terminators in the explicit child environment block (`L'\\0'`) after reviewing the committed source.
+- New Windows CI runs for commit `ae804f1ce1c62ef345e1cfcf3a59f7a3cfb3ba97` are in progress. No successful result is claimed until both native build and CTest finish successfully.
