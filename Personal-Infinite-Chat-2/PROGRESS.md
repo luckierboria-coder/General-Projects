@@ -600,3 +600,25 @@ The filesystem server is a tool implementation, not yet production-connected. Pa
 - Defined launch/stdout/stderr/exit/error/cancel message types, per-task Job Objects, broker-enforced timeout/cancellation, bounded output/backpressure, and fail-closed behavior.
 - Defined a transactional workspace ACL grant/restore lifecycle, including canonical handle-based path resolution, local NTFS-only initial scope, concurrency handling and mandatory restoration on every terminal path.
 - Documented required Windows acceptance tests and explicit non-goals. This is a design baseline only: no IPC, workspace ACL grant or production process-launch integration is claimed implemented.
+
+
+## 2026-12-18 — CI stabilized; first IPC framing implementation
+
+### CI acceptance
+- Commit `4529a0d07d6474672a9d6353a1127241cae7180f`: both push and pull_request Windows CI runs succeeded (run IDs `50240024582` and `50240031389`).
+- Verified native Broker configure/build/CTest, locked npm install, TypeScript build/typecheck, Vitest suite, Electron build, bundle layout and artifact upload all passed.
+- Removed CI-time lockfile mutation; CI now consumes the committed lockfile with `npm ci`.
+
+### IPC codec implementation (new commits; validation pending)
+- Added a bounded 4-byte little-endian length-prefixed UTF-8 frame codec under `native/windows-broker/src/ipc_protocol.*`.
+- Maximum frame payload: 1 MiB. Rejects empty, oversized, truncated, trailing-byte and invalid UTF-8 frames.
+- Added a dedicated Windows CTest target with ASCII/Unicode round-trip and malformed-frame cases.
+- This is only the framing/codec layer. No live Named Pipe listener, client PID authentication, nonce handshake, JSON schema validation, workspace ACL grant, or process launch IPC is implemented yet.
+- Latest IPC changes are undergoing CI; do not mark the new codec tests accepted until the latest workflow completes successfully.
+
+### Next
+1. Get the IPC codec CTest and full Windows CI green.
+2. Implement strict message envelope parsing/validation and request correlation.
+3. Implement local Named Pipe creation with remote-client rejection, DACL and client PID verification.
+4. Add one-time handshake and connection lifecycle.
+5. Only then implement task launch/output/cancel messages and workspace ACL transactions.
