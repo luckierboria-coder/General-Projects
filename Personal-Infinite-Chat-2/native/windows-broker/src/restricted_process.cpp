@@ -1,5 +1,6 @@
 #include "restricted_process.h"
 #include <vector>
+#include <string>
 
 RestrictedProcess::~RestrictedProcess() { Close(); }
 void RestrictedProcess::Close() {
@@ -32,6 +33,21 @@ HRESULT LaunchRestrictedProcess(
   security.CapabilityCount = 0;
   security.Capabilities = nullptr;
 
+  wchar_t systemRoot[32768]{};
+  const DWORD rootLength = GetEnvironmentVariableW(L"SystemRoot", systemRoot, static_cast<DWORD>(std::size(systemRoot)));
+  if (rootLength == 0 || rootLength >= std::size(systemRoot)) {
+    DeleteProcThreadAttributeList(attributes);
+    return HRESULT_FROM_WIN32(GetLastError());
+  }
+  std::wstring rootEntry = L"SystemRoot=" + std::wstring(systemRoot, rootLength);
+  std::wstring windirEntry = L"WINDIR=" + std::wstring(systemRoot, rootLength);
+  std::vector<wchar_t> minimalEnvironment;
+  minimalEnvironment.insert(minimalEnvironment.end(), rootEntry.begin(), rootEntry.end());
+  minimalEnvironment.push_back(L'\\0');
+  minimalEnvironment.insert(minimalEnvironment.end(), windirEntry.begin(), windirEntry.end());
+  minimalEnvironment.push_back(L'\\0');
+  minimalEnvironment.push_back(L'\\0');
+
   HRESULT resultHr = S_OK;
   if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
       &security, sizeof(security), nullptr, nullptr)) {
@@ -47,7 +63,7 @@ HRESULT LaunchRestrictedProcess(
     const BOOL ok = CreateProcessW(
       application.c_str(), mutableCommand.data(), nullptr, nullptr, FALSE,
       EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT,
-      nullptr, workingDirectory.c_str(), &startup.StartupInfo, &created);
+      minimalEnvironment.data(), workingDirectory.c_str(), &startup.StartupInfo, &created);
 
     if (!ok) {
       resultHr = HRESULT_FROM_WIN32(GetLastError());
