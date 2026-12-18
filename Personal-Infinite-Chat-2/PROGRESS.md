@@ -582,3 +582,12 @@ The filesystem server is a tool implementation, not yet production-connected. Pa
 3. 增加 Broker IPC、stdout/stderr streaming、进程树取消与超时；失败路径必须终止 Job Object 中的全部子进程。
 4. 通过对抗性测试后，才允许 MCP Host 使用 Broker 启动本机 MCP Server。
 5. 再实现受限命令执行 MCP；禁止提供无约束 shell 执行接口。
+
+
+## 2026-12-18 — Agent Runtime safety-test fixture correction
+
+- CI for `ccd1c052` confirmed TypeScript build/typecheck and Windows Broker configure/build/CTest passed.
+- Three new Agent Runtime safety tests initially failed because the mock Provider kept emitting the same tool call after receiving the corresponding `function_call_output`; the Runtime correctly continued its Agent loop and eventually hit the configured iteration limit. This was a test-fixture defect, not evidence of MCP execution bypass.
+- Updated `tests/agent-runtime-safety.test.ts`: after receiving a function_call_output, the mock Provider now emits a final text response and stops generating tool calls.
+- Corrected test commit: `8ffaf15ca7209049474d17eb4fb6c379b384d05f`.
+- Windows CI Run `50239464628` is currently running. Native Broker configure/build/CTest and lockfile generation/commit have passed; locked dependency installation is in progress. The new tests remain unaccepted until the test and full Electron build stages complete successfully.
