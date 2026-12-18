@@ -253,3 +253,44 @@
 2. Add a Windows CI native test harness to prove AppContainer + Job Object runtime boundaries first.
 3. Keep production MCP process launch disabled until Broker acceptance.
 4. After Broker passes, integrate the filesystem MCP Server, then Git/Node/Python/.NET/CMake and separately approved PowerShell.
+
+
+## 2026-12-18 — M2.0 原生 Broker 基础原型提交
+
+**状态：基础代码已提交；Windows CI 正在运行；尚未实现进程启动或 OS 隔离验收。**
+
+- 新增 `native/windows-broker` CMake/MSVC x64 项目。
+- 新增 AppContainer profile 创建/打开与 SID 获取封装。
+- 新增 Job Object RAII 封装，启用 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`。
+- 新增 `--self-test`，输出 AppContainer SID 与 Job Object 创建状态。
+- PIC2 Windows CI 增加 CMake configure/build/CTest 阶段。当前最新提交 `1f673dbb457a59de9e55c8cf3108fb75ecd3fa2b` 对应的 CI 尚待结果。
+- 明确当前原型不启动任何子进程、不授予 workspace ACL、不实现 STARTUPINFOEX/SECURITY_CAPABILITIES、IPC、输出流、超时或取消。因此它只是安全原语编译/创建测试，不是可用沙箱，也不允许接入生产 MCP。
+- 早期提交的 CI 运行中：Run `50219464270`（push，commit `8d0e599d9926a7afb7383c7d2982a61c1748048b`）和 Run `50219461526`（PR）。需要以最新提交的 CI 结果为准。
+
+### 下一步
+
+1. 确认最新 Windows CI 编译与 CTest 通过；如失败，读取 job logs 修复。
+2. 实现授权目录 ACL 的最小授权和回滚机制。
+3. 实现 STARTUPINFOEX + SECURITY_CAPABILITIES 创建 suspended AppContainer 进程，并在 ResumeThread 前加入 Job。
+4. 编写运行时测试证明越权目录访问失败、授权目录访问成功、默认网络受限、Job 关闭终止整个进程树。
+5. 完成上述测试前，生产 MCP STDIO 启动继续禁用。
+
+## 2026-12-18 — M2.0 native Broker foundation committed
+
+**Status: foundational code committed; Windows CI is running; process launch and OS-isolation acceptance are not implemented.**
+
+- Added a CMake/MSVC x64 project under `native/windows-broker`.
+- Added AppContainer profile create/open and SID acquisition wrapper.
+- Added a Job Object RAII wrapper with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`.
+- Added `--self-test` to report AppContainer SID and Job Object creation status.
+- Extended PIC2 Windows CI with CMake configure/build/CTest. CI for latest commit `1f673dbb457a59de9e55c8cf3108fb75ecd3fa2b` is pending.
+- The current prototype launches no child process, grants no workspace ACL, and has no STARTUPINFOEX/SECURITY_CAPABILITIES launch, IPC, output streaming, timeout or cancellation. It is only a compile/primitive-creation test, not a usable sandbox, and must not be connected to production MCP.
+- Earlier CI runs are still in flight: Run `50219464270` (push, commit `8d0e599d9926a7afb7383c7d2982a61c1748048b`) and Run `50219461526` (PR). Use CI for the latest commit as the acceptance source.
+
+### Next
+
+1. Confirm latest Windows CI compile and CTest; inspect job logs and fix failures.
+2. Implement minimal authorized-directory ACL grants with a rollback mechanism.
+3. Launch a suspended AppContainer process using STARTUPINFOEX + SECURITY_CAPABILITIES and assign it to the Job before ResumeThread.
+4. Add runtime tests proving denied access outside the workspace, allowed access inside it, default network restriction and full process-tree termination on Job close.
+5. Keep production MCP STDIO launch disabled until all these tests pass.
