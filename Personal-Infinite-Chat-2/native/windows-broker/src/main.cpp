@@ -54,6 +54,27 @@ int wmain(int argc, wchar_t** argv) {
     LocalFree(sidText);
     return Fail(L"open_child_token", HRESULT_FROM_WIN32(GetLastError()));
   }
+  // Establish that the handle is a queryable process token before asking
+  // for AppContainer-specific classes. This separates token-handle/API issues
+  // from a valid token that simply is not an AppContainer token.
+  DWORD userBytes = 0;
+  GetTokenInformation(childToken, TokenUser, nullptr, 0, &userBytes);
+  if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || userBytes == 0) {
+    const HRESULT tokenHr = HRESULT_FROM_WIN32(GetLastError());
+    CloseHandle(childToken);
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_token_user_size", tokenHr);
+  }
+  std::vector<unsigned char> userBuffer(userBytes);
+  if (!GetTokenInformation(childToken, TokenUser, userBuffer.data(), userBytes, &userBytes)) {
+    const HRESULT tokenHr = HRESULT_FROM_WIN32(GetLastError());
+    CloseHandle(childToken);
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_token_user", tokenHr);
+  }
+
   DWORD isAppContainer = 0;
   if (!GetTokenInformation(childToken, TokenIsAppContainer, &isAppContainer,
       sizeof(isAppContainer), nullptr)) {
