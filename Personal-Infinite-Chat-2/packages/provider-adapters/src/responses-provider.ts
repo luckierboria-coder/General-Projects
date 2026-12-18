@@ -8,6 +8,58 @@ export interface TokenSource {
 export interface ModelCapability {
   structuredToolCalling: boolean;
   contextWindow?: number;
+  reasoningEfforts?: Array<"low" | "medium" | "high" | "xhigh" | "max">;
+  defaultReasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max";
+}
+
+const GPT_62_SOL_CAPABILITY: ModelCapability = {
+  structuredToolCalling: true,
+  contextWindow: 1_050_000,
+  reasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+  defaultReasoningEffort: "low"
+};
+
+function resolveCapability(
+  modelId: string,
+  resolver: ModelCapabilityResolver
+): ModelCapability | undefined {
+  return resolver(modelId) ?? (modelId === "gpt-6.2-sol" ? GPT_62_SOL_CAPABILITY : undefined);
+}
+
+export interface SiwcModelCatalogEntry {
+  slug: string;
+  display_name: string;
+  visibility: string;
+}
+
+export function parseSiwcModelCatalog(payload: unknown): ProviderModel[] {
+  if (!payload || typeof payload !== "object" || !Array.isArray((payload as { models?: unknown }).models)) {
+    throw new Error("SIWC model catalog response has an invalid shape");
+  }
+  return ((payload as { models: unknown[] }).models)
+    .filter((item): item is SiwcModelCatalogEntry =>
+      !!item && typeof item === "object" &&
+      typeof (item as SiwcModelCatalogEntry).slug === "string" &&
+      typeof (item as SiwcModelCatalogEntry).display_name === "string" &&
+      (item as SiwcModelCatalogEntry).visibility === "list")
+    .map(item => {
+      const capability = item.slug === "gpt-6.2-sol" ? GPT_62_SOL_CAPABILITY : undefined;
+      return {
+        id: item.slug,
+        displayName: item.display_name,
+        ...(capability?.contextWindow ? { contextWindow: capability.contextWindow } : {}),
+        capabilities: {
+          streaming: true,
+          structuredToolCalling: capability?.structuredToolCalling ?? false,
+          toolSchemaMode: "additional_tools" as const,
+          cancellation: true,
+          usageReporting: true,
+          ...(capability?.contextWindow ? { contextWindow: capability.contextWindow } : {}),
+          ...(capability?.reasoningEfforts ? { reasoningEfforts: capability.reasoningEfforts } : {}),
+          ...(capability?.defaultReasoningEffort ? { defaultReasoningEffort: capability.defaultReasoningEffort } : {})
+        }
+      };
+    });
 }
 
 export type ModelCapabilityResolver = (modelId: string) => ModelCapability | undefined;
@@ -84,14 +136,16 @@ abstract class ResponsesProviderBase implements ProviderAdapter {
   }
 
   capabilitiesFor(modelId: string): ProviderCapabilities {
-    const model = this.resolveModel(modelId);
+    const model = resolveCapability(modelId, this.resolveModel);
     return {
       streaming: true,
       structuredToolCalling: model?.structuredToolCalling ?? false,
       toolSchemaMode: this.mode === "siwc" ? "additional_tools" : "tools",
       cancellation: true,
       usageReporting: true,
-      ...(model?.contextWindow ? { contextWindow: model.contextWindow } : {})
+      ...(model?.contextWindow ? { contextWindow: model.contextWindow } : {}),
+      ...(model?.reasoningEfforts ? { reasoningEfforts: model.reasoningEfforts } : {}),
+      ...(model?.defaultReasoningEffort ? { defaultReasoningEffort: model.defaultReasoningEffort } : {})
     };
   }
 
@@ -110,6 +164,9 @@ abstract class ResponsesProviderBase implements ProviderAdapter {
       input,
       store: false,
       stream: true,
+      ...(request.reasoningEffort || resolveCapability(request.model, this.resolveModel)?.defaultReasoningEffort
+        ? { reasoning: { effort: request.reasoningEffort ?? resolveCapability(request.model, this.resolveModel)!.defaultReasoningEffort! } }
+        : {}),
       ...(this.mode === "api" && request.tools.length > 0 ? { tools: functionTools(request.tools) } : {})
     } as OpenAI.Responses.ResponseCreateParamsStreaming;
 
@@ -190,9 +247,21 @@ export class SIWCResponsesProvider extends ResponsesProviderBase {
 
   constructor(
     private readonly tokenSource: TokenSource,
-    resolveModel: ModelCapabilityResolver
+    resolveModel: ModelCapabilityResolver,
+    private readonly fetchImpl: typeof fetch = fetch
   ) {
     super(resolveModel);
+  }
+
+  override async listModels(): Promise<ProviderModel[]> {
+    const token = await this.tokenSource.getAccessToken();
+    if (!token) throw new Error("SIWC access token is unavailable");
+    const response = await this.fetchImpl("https://api.openai.com/v1/models", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+    });
+    if (!response.ok) throw new Error(`SIWC model catalog request failed: HTTP ${response.status}`);
+    return parseSiwcModelCatalog(await response.json());
   }
 
   protected async createClient(): Promise<OpenAI> {
