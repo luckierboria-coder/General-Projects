@@ -305,7 +305,6 @@ def _fetch_public_share_html(url, proxy, timeout):
         "Accept-Language": "en-US,en;q=0.9",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
     })
-    last_http_error = None
     for attempt in range(NETWORK_READ_ATTEMPTS):
         try:
             with opener.open(request, timeout=min(timeout, 30)) as response:
@@ -318,11 +317,10 @@ def _fetch_public_share_html(url, proxy, timeout):
             break
         except HTTPError as exc:
             if exc.code in (429, 500, 502, 503, 504):
-                last_http_error = ShareHTTPError(exc.code, _http_error_summary(exc))
                 if attempt + 1 < NETWORK_READ_ATTEMPTS:
                     time.sleep(_retry_delay(getattr(exc, "headers", {}), attempt))
                     continue
-                raise last_http_error from None
+                raise ShareHTTPError(exc.code, _http_error_summary(exc)) from None
             # Non-transient HTTP responses may differ between urllib and a real browser.
             return None
         except (HTTPException, TimeoutError, ConnectionError):
