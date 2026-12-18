@@ -7,6 +7,11 @@ on:
     paths:
       - 'ChatGPT-Share-Archiver/**'
       - '.github/workflows/build-chatgpt-share-archiver.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ChatGPT-Share-Archiver/**'
+      - '.github/workflows/build-chatgpt-share-archiver.yml'
 
 permissions:
   contents: read
