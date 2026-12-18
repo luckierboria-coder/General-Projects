@@ -53,9 +53,9 @@ int wmain(int argc, wchar_t** argv) {
     return Fail(L"restricted_process_validation", HRESULT_FROM_WIN32(ERROR_PROCESS_ABORTED));
   }
 
-  std::wcout << L"{\\\"ok\\\":true,\\\"appContainer\\\":\\\"" << identity.name
-    << L"\\\",\\\"sid\\\":\\\"" << sidText
-    << L"\\\",\\\"jobObject\\\":true,\\\"killOnJobClose\\\":true,"
-    << L"\\\"restrictedProcessLaunch\\\":true,\\\"parentEnvironmentNotInherited\\\":true}\\n";
+  std::wcout << L"{\"ok\":true,\"appContainer\":\"" << identity.name
+    << L"\",\"sid\":\"" << sidText
+    << L"\",\"jobObject\":true,\"killOnJobClose\":true,"
+    << L"\"restrictedProcessLaunch\":true,\"parentEnvironmentNotInherited\":true}\n";
   LocalFree(sidText); return 0;
 }
