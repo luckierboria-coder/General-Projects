@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSiwcModelCatalog, buildSiwcInput, reasoningRequestOptions } from "../packages/provider-adapters/src/responses-provider.js";
+import { parseSiwcModelCatalog, buildSiwcInput, reasoningRequestOptions, SIWCResponsesProvider } from "../packages/provider-adapters/src/responses-provider.js";
 
 describe("SIWC model catalog", () => {
   it("shows only account-visible models and preserves server display names", () => {
@@ -58,5 +58,28 @@ describe("GPT-6.2 Sol reasoning defaults", () => {
 
   it("does not invent reasoning settings for unverified models", () => {
     expect(reasoningRequestOptions("unknown-model", undefined, () => undefined)).toEqual({});
+  });
+});
+
+describe("SIWC account-scoped model discovery", () => {
+  it("uses the selected account OAuth token and the documented public model endpoint", async () => {
+    let requestedUrl = "";
+    let authorization = "";
+    const provider = new SIWCResponsesProvider(
+      { getAccessToken: async () => "account-oauth-token" },
+      () => undefined,
+      async (input, init) => {
+        requestedUrl = String(input);
+        authorization = new Headers(init?.headers).get("Authorization") ?? "";
+        return new Response(JSON.stringify({
+          models: [{ slug: "gpt-6.2-sol", display_name: "GPT-6.2 Sol", visibility: "list" }]
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+    );
+
+    const models = await provider.listModels();
+    expect(requestedUrl).toBe("https://api.openai.com/v1/models");
+    expect(authorization).toBe("Bearer account-oauth-token");
+    expect(models[0]?.id).toBe("gpt-6.2-sol");
   });
 });
