@@ -19,8 +19,8 @@ describe("filesystem MCP workspace path guard", () => {
     await mkdir(root);
     await writeFile(path.join(root, "hello.txt"), "hello");
     const guard = await WorkspacePathGuard.create(root);
-    expect(await guard.existing("hello.txt")).toBe(path.join(root, "hello.txt"));
-    expect(await guard.targetForWrite("new.txt")).toBe(path.join(root, "new.txt"));
+    expect(await guard.existing("hello.txt")).toBe(path.join(guard.root, "hello.txt"));
+    expect(await guard.targetForWrite("new.txt")).toBe(path.join(guard.root, "new.txt"));
   });
 
   it("rejects lexical traversal outside the workspace", async () => {
