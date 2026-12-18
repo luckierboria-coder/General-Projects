@@ -495,3 +495,38 @@ Further investigation against hosted Windows CI:
 - Commit `82d9f81` introduced the native self-probe; its CI still failed at the separate `TokenIsAppContainer` query before the latest change.
 
 Current gate remains **FAIL / NOT ACCEPTED** until the direct SID query, Job membership, environment non-inheritance and child completion assertions all pass together. The Broker remains unavailable to production MCP spawning.
+
+
+## 2026-12-18 — AppContainer self-test passes; filesystem MCP server added
+
+### Windows Broker — first successful identity-and-job acceptance run
+GitHub Actions run `50236307590` on commit `c3063a9` reports:
+- Windows native Broker configure: PASS.
+- MSVC build: PASS.
+- `broker-self-test` CTest: PASS.
+- Node 24 install, TypeScript build/typecheck and unit/integration tests: PASS.
+- The self-test now starts a minimal native child executable, verifies the child's `TokenAppContainerSid` matches the requested profile SID, checks Job Object membership, confirms the test secret environment variable is absent, and waits for clean child exit.
+- The previous `TokenIsAppContainer` query failure was avoided by inspecting the authoritative `TokenAppContainerSid` token payload directly. This is a verified AppContainer SID assertion, not a claim that all OS isolation requirements are complete.
+
+**Still not accepted as production security:** workspace ACL provisioning, network-denial verification, symlink/TOCTOU adversarial tests, process-tree kill-on-close behavior under failure, and cancellation/timeout integration remain to be tested. The production MCP Host still disables direct process spawning.
+
+### Filesystem MCP — first implementation committed
+Added `@pic2/filesystem-mcp-server` under `mcp-servers/filesystem`:
+- `list_directory`
+- `read_file` (256 KiB cap)
+- `search_files` (bounded recursion/results; skips .git and node_modules)
+- `search_content` (1 MiB per-file cap; skips binary files)
+- `write_file` (1 MiB cap; explicit approval required by Agent Runtime)
+- Requires `PIC2_WORKSPACE_ROOT`; canonicalizes the workspace and checks real paths to block ordinary traversal and symlink escape.
+- Does not implement delete or arbitrary command execution.
+- Added path-guard tests for valid paths, traversal and directory symlink escape.
+- Added the filesystem MCP server to TypeScript project references and package build.
+
+The filesystem server is a tool implementation, not yet production-connected. Path checks are defense in depth and do not eliminate TOCTOU races; OS-level AppContainer and workspace ACL restrictions remain mandatory. Its new build and tests are pending the latest Windows CI.
+
+### Next acceptance gates
+1. Pass CI for the new filesystem package and path-guard tests.
+2. Add filesystem MCP STDIO integration test through MCP Host (test-only launch override).
+3. Verify permission approval for `write_file`; do not auto-allow based on annotations.
+4. Complete AppContainer workspace ACL, network, process-tree and cancellation tests.
+5. Only then enable production Broker-backed MCP spawning.
