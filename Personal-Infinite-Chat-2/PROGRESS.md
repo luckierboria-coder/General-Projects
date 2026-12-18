@@ -427,3 +427,32 @@ Official references reviewed:
 - https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
 - https://developers.openai.com/api/docs/models/gpt-6.2-sol
 - https://developers.openai.com/api/docs/guides/reasoning
+
+
+## 2026-12-18 — Windows AppContainer launch diagnosis (continued)
+
+**Status: root cause narrowed to the AppContainer child environment; fix implementation is in CI, not yet accepted.**
+
+Observed evidence:
+- Commit `ad9fad8`: native Broker compiled, but the real `CreateProcessW` AppContainer launch still failed with Win32 error 203 (`ERROR_ENVVAR_NOT_FOUND`). Node/TypeScript validation passed.
+- Initial attempt to preserve the per-drive `=X:` pseudo-variable did not resolve the failure.
+- Microsoft documents that AppContainer children require redirected `LOCALAPPDATA`, `TEMP`, and `TMP` values, and provides `GetAppContainerFolderPath` to obtain the correct profile folder. The explicit child environment replaces (does not supplement) the parent environment.
+- Broker implementation now calls `GetAppContainerFolderPath` using the current AppContainer SID, builds `LOCALAPPDATA`, `TEMP`, and `TMP` from the returned profile path, ensures the Temp directory exists, and retains a narrow allowlist of non-secret OS variables. It never copies the full parent environment.
+- The Unicode environment block terminators were corrected after MSVC /WX caught a malformed wide-character literal. `ole32` was added for `CoTaskMemFree`.
+
+Relevant Microsoft documentation:
+- https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer
+- https://learn.microsoft.com/en-us/windows/win32/api/userenv/nf-userenv-getappcontainerfolderpath
+- https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw
+
+Commits on `agent/chatgpt/pic2-20261218-m2`:
+- `ad9fad8`: initial environment-block correction (still failed runtime launch).
+- `8bb3265`: attempted allowlisted environment; its C++ compile failed because of escaped null-character literals.
+- `7787e0e`: added AppContainer-specific LOCALAPPDATA/TEMP/TMP; compile review then found the null-literal issue.
+- `2d49ed8`: corrected wide-character null terminators.
+- `5a1f298`: linked ole32 for CoTaskMemFree.
+- `07811e5`: corrected the active branch name in this guide.
+
+**Do not mark M2.0 accepted yet.** The CI runs for the newer commits are still queued/running at the time of this entry. The next gate is a successful MSVC build and real AppContainer child launch, followed by evidence that the process is actually in the expected AppContainer and that Job Object termination works. If launch still fails, add a Windows diagnostic probe for each required AppContainer environment variable and fail closed; do not enable production MCP spawning.
+
+The independent Node/TypeScript CI passed on commit `99c855d`, including typecheck and unit/integration tests. That result does not validate the later native Broker changes or live SIWC account access.
