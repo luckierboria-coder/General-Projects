@@ -43,10 +43,10 @@ HRESULT LaunchRestrictedProcess(
   std::wstring windirEntry = L"WINDIR=" + std::wstring(systemRoot, rootLength);
   std::vector<wchar_t> minimalEnvironment;
   minimalEnvironment.insert(minimalEnvironment.end(), rootEntry.begin(), rootEntry.end());
-  minimalEnvironment.push_back(L'\\0');
+  minimalEnvironment.push_back(L'\0');
   minimalEnvironment.insert(minimalEnvironment.end(), windirEntry.begin(), windirEntry.end());
-  minimalEnvironment.push_back(L'\\0');
-  minimalEnvironment.push_back(L'\\0');
+  minimalEnvironment.push_back(L'\0');
+  minimalEnvironment.push_back(L'\0');
 
   HRESULT resultHr = S_OK;
   if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
@@ -58,7 +58,7 @@ HRESULT LaunchRestrictedProcess(
     startup.lpAttributeList = attributes;
     PROCESS_INFORMATION created{};
     std::vector<wchar_t> mutableCommand(commandLine.begin(), commandLine.end());
-    mutableCommand.push_back(L'\\0');
+    mutableCommand.push_back(L'\0');
 
     const BOOL ok = CreateProcessW(
       application.c_str(), mutableCommand.data(), nullptr, nullptr, FALSE,
