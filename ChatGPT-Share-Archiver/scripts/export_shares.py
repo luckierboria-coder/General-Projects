@@ -8,6 +8,7 @@ from http.client import HTTPException, IncompleteRead
 from pathlib import Path
 import json
 import re
+import time
 import shutil
 import subprocess
 import sys
@@ -254,15 +255,48 @@ def find_browser(explicit):
     raise FileNotFoundError("Chrome/Chromium/Edge not found; pass --browser PATH")
 
 
-def _fetch_public_share_html(url, proxy, timeout):
-    """Prefer the public page's server-rendered conversation data.
+class ShareHTTPError(RuntimeError):
+    """A public-share HTTP failure, kept distinct from HTML/parser failures."""
+    def __init__(self, status, summary):
+        self.status = int(status)
+        self.summary = summary
+        super().__init__(f"公开分享页 HTTP {self.status}：{summary}")
 
-    ChatGPT share pages embed the full conversation in a React Router stream.
-    Reading that HTML directly avoids headless Chrome's intermittent silent
-    exit (code 0 with no --dump-dom output) on some Windows installations.
-    A valid payload for the requested share ID is required before accepting
-    the response; login pages, challenges and partial HTML fall back to Chrome.
-    """
+
+def _http_error_summary(exc):
+    """Return safe response metadata; never include cookies or response bodies."""
+    headers = getattr(exc, "headers", {}) or {}
+    allowed = (
+        "Content-Type", "Server", "Date", "Retry-After", "CF-Ray",
+        "X-Request-ID", "X-OpenAI-Request-ID", "Via",
+    )
+    metadata = []
+    for name in allowed:
+        value = headers.get(name) if hasattr(headers, "get") else None
+        if value:
+            value = re.sub(r"[\\r\\n\\t]", " ", str(value))[:180]
+            metadata.append(f"{name}={value}")
+    try:
+        body = exc.read(1024)
+    except Exception:
+        body = b""
+    if body:
+        import hashlib
+        metadata.append(f"error_body_bytes_read={len(body)}")
+        metadata.append(f"error_body_sha256_12={hashlib.sha256(body).hexdigest()[:12]}")
+    return "; ".join(metadata) if metadata else "响应未提供可用诊断头"
+
+
+def _retry_delay(headers, attempt):
+    value = headers.get("Retry-After") if hasattr(headers, "get") else None
+    try:
+        return min(2.0, max(0.0, float(value)))
+    except (TypeError, ValueError):
+        return min(1.0, 0.25 * (2 ** attempt))
+
+
+def _fetch_public_share_html(url, proxy, timeout):
+    """Fetch and validate a public share; surface persistent HTTP 5xx distinctly."""
     canonical, share_id = validated_url(url)
     proxies = {"https": proxy, "http": proxy} if proxy else None
     opener = build_opener(ProxyHandler(proxies))
@@ -271,6 +305,7 @@ def _fetch_public_share_html(url, proxy, timeout):
         "Accept-Language": "en-US,en;q=0.9",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
     })
+    last_http_error = None
     for attempt in range(NETWORK_READ_ATTEMPTS):
         try:
             with opener.open(request, timeout=min(timeout, 30)) as response:
@@ -281,10 +316,19 @@ def _fetch_public_share_html(url, proxy, timeout):
                     return None
                 html_bytes = read_bounded_response(response, MAX_SNAPSHOT_BYTES)
             break
+        except HTTPError as exc:
+            if exc.code in (429, 500, 502, 503, 504):
+                last_http_error = ShareHTTPError(exc.code, _http_error_summary(exc))
+                if attempt + 1 < NETWORK_READ_ATTEMPTS:
+                    time.sleep(_retry_delay(getattr(exc, "headers", {}), attempt))
+                    continue
+                raise last_http_error from None
+            # Non-transient HTTP responses may differ between urllib and a real browser.
+            return None
         except (HTTPException, TimeoutError, ConnectionError):
             if attempt + 1 == NETWORK_READ_ATTEMPTS:
                 return None
-        except (HTTPError, URLError, OSError):
+        except (URLError, OSError):
             return None
     if len(html_bytes) > MAX_SNAPSHOT_BYTES:
         return None
@@ -297,18 +341,40 @@ def _fetch_public_share_html(url, proxy, timeout):
     return None
 
 
+def _share_error_page_hint(html):
+    """Identify common server-generated share error shells without parsing chat data."""
+    sample = html[:250000].lower()
+    if "failedentity" in sample and ("503" in sample or "service unavailable" in sample):
+        return "页面包含 failedEntity/503 服务端错误标记"
+    if "503" in sample and ("无法加载详细信息" in sample or "service unavailable" in sample):
+        return "页面呈现 HTTP 503 错误页"
+    if "无法加载详细信息" in sample:
+        return "页面显示“无法加载详细信息”"
+    if "service unavailable" in sample:
+        return "页面包含 Service Unavailable"
+    return ""
+
+
 def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=False):
     url, expected_id = validated_url(url)
-    direct = _fetch_public_share_html(url, proxy, timeout)
-    if direct is not None:
-        return direct
+    http_failure = None
+    try:
+        direct = _fetch_public_share_html(url, proxy, timeout)
+        if direct is not None:
+            return direct
+    except ShareHTTPError as exc:
+        http_failure = exc
 
     browser = find_browser(browser)
     diagnostics = []
+    if http_failure:
+        diagnostics.append(f"直接 HTTPS：{http_failure}")
     partial = None
-    # The simpler retry avoids --virtual-time-budget and changes the
-    # headless switch, which can matter for certain Chrome/Edge versions.
-    attempts = [("--headless=new", virtual_time), ("--headless", None)]
+    # When the direct endpoint repeatedly returns 429/5xx, use one browser
+    # attempt as an independent check; do not launch multiple identical retries.
+    attempts = [("--headless=new", virtual_time)] if http_failure else [
+        ("--headless=new", virtual_time), ("--headless", None)
+    ]
     mobile_shell = False
     for mode, settle in attempts:
         if settle == "extended":
@@ -341,6 +407,10 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=Fal
                 continue
             if result.returncode == 0 and result.stdout.strip():
                 html = result.stdout.decode("utf-8", errors="replace")
+                error_hint = _share_error_page_hint(html)
+                if error_hint:
+                    diagnostics.append(f"{mode}: {error_hint}（HTML {len(result.stdout)} 字节）")
+                    continue
                 try:
                     if not validate_share_html(html, expected_id):
                         diagnostics.append(f"{mode}: HTML {len(result.stdout)} 字节，分享 ID 不匹配")
@@ -372,6 +442,13 @@ def fetch_rendered(url, browser, proxy, timeout, virtual_time, allow_partial=Fal
             diagnostics.append(f"{mode}: 退出码 {result.returncode}，HTML {len(result.stdout)} 字节")
     if partial is not None:
         return partial[1]
+    if http_failure:
+        raise RuntimeError(
+            "分享服务端暂时不可用：公开 HTTPS 请求连续返回 HTTP "
+            + str(http_failure.status) + "；已完成有限重试，并进行一次浏览器交叉检查。"
+            + "这不是 HTML 解析器错误；请稍后重试，或确认同一链接在普通浏览器中的 HTTP 状态。"
+            + "诊断：" + "；".join(diagnostics)
+        )
     raise RuntimeError(
         "未能读取分享页：直接请求与 Chrome/Edge 均未获得完整对话数据。"
         "请确认分享链接可公开打开，并检查代理；若页面可打开，可能是网站数据格式变更。"
