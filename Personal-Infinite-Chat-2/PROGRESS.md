@@ -456,3 +456,29 @@ Commits on `agent/chatgpt/pic2-20261218-m2`:
 **Do not mark M2.0 accepted yet.** The CI runs for the newer commits are still queued/running at the time of this entry. The next gate is a successful MSVC build and real AppContainer child launch, followed by evidence that the process is actually in the expected AppContainer and that Job Object termination works. If launch still fails, add a Windows diagnostic probe for each required AppContainer environment variable and fail closed; do not enable production MCP spawning.
 
 The independent Node/TypeScript CI passed on commit `99c855d`, including typecheck and unit/integration tests. That result does not validate the later native Broker changes or live SIWC account access.
+
+
+## 2026-12-18 — AppContainer token verification exposed a real security failure
+
+The new child-token assertions correctly rejected the previous apparent success.
+
+CI evidence on commit `37e239d`:
+- MSVC native Broker compilation: PASS.
+- CTest launched the child process, but `TokenIsAppContainer` returned success with value `0`.
+- The child process therefore was **not** running as an AppContainer. The earlier self-test's successful launch and environment isolation were insufficient evidence and must not be described as a successful AppContainer launch.
+- The first diagnostic incorrectly reported stale `GetLastError()` value `998` even though `GetTokenInformation` succeeded; commit `e894437` separates API-query failure from the explicit non-AppContainer token result.
+
+Current acceptance status:
+- Native Broker compiles.
+- Basic Job Object primitives compile and their earlier CTest passed.
+- AppContainer process identity: FAIL / unresolved.
+- Production MCP process spawning remains disabled.
+
+Next investigation:
+1. Capture the child token's TokenUser, TokenIsAppContainer, TokenAppContainerSid and TokenCapabilities independently.
+2. Verify the profile SID with IsValidSid/GetLengthSid and record the exact SID supplied in SECURITY_CAPABILITIES.
+3. Compare the launch implementation line-by-line against Microsoft's documented AppContainer sequence, including SECURITY_CAPABILITIES.Reserved=0 and the exact STARTUPINFOEXW/CreateProcessW contract.
+4. Test with a minimal native executable rather than cmd.exe to remove shell behavior from the experiment.
+5. Record runner OS build and user context. If GitHub-hosted runner policy prevents this test, add a reproducible self-hosted Windows test path; do not weaken the identity assertion.
+
+Do not mark M2.0 accepted, and do not claim the child is sandboxed until TokenIsAppContainer=1, the child AppContainer SID matches the intended profile, and the Job membership assertion all pass.
