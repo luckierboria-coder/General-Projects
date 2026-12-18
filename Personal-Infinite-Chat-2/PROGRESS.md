@@ -591,3 +591,12 @@ The filesystem server is a tool implementation, not yet production-connected. Pa
 - Updated `tests/agent-runtime-safety.test.ts`: after receiving a function_call_output, the mock Provider now emits a final text response and stops generating tool calls.
 - Corrected test commit: `8ffaf15ca7209049474d17eb4fb6c379b384d05f`.
 - Windows CI Run `50239464628` is currently running. Native Broker configure/build/CTest and lockfile generation/commit have passed; locked dependency installation is in progress. The new tests remain unaccepted until the test and full Electron build stages complete successfully.
+
+
+## 2026-12-18 — Windows Broker IPC design baseline
+
+- Added docs/WINDOWS-BROKER-IPC.md before implementing IPC or workspace ACL changes.
+- The protocol specifies a local named pipe with remote-client rejection, strict DACL, client PID verification, one-time nonce handshake, bounded length-prefixed JSON frames and request correlation.
+- Defined launch/stdout/stderr/exit/error/cancel message types, per-task Job Objects, broker-enforced timeout/cancellation, bounded output/backpressure, and fail-closed behavior.
+- Defined a transactional workspace ACL grant/restore lifecycle, including canonical handle-based path resolution, local NTFS-only initial scope, concurrency handling and mandatory restoration on every terminal path.
+- Documented required Windows acceptance tests and explicit non-goals. This is a design baseline only: no IPC, workspace ACL grant or production process-launch integration is claimed implemented.
