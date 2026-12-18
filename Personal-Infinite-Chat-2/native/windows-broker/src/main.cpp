@@ -110,6 +110,6 @@ int wmain(int argc, wchar_t** argv) {
   std::wcout << L"{\"ok\":true,\"appContainer\":\"" << identity.name
     << L"\",\"sid\":\"" << sidText
     << L"\",\"jobObject\":true,\"killOnJobClose\":true,"
-    << L"\"restrictedProcessLaunch\":true,\"parentEnvironmentNotInherited\":true}\n";
+    << L"\"restrictedProcessLaunch\":true,\"childTokenVerified\":true,\"jobMembershipVerified\":true,\"parentEnvironmentNotInherited\":true}\n";
   LocalFree(sidText); return 0;
 }
