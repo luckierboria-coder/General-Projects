@@ -1,0 +1,11 @@
+node_modules/
+**/node_modules/
+**/dist/
+**/out/
+**/.tsbuildinfo
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.env
+.env.*
+!.env.example

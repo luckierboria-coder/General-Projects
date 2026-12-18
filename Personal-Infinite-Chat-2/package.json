@@ -1,0 +1,30 @@
+{
+  "name": "personal-infinite-chat-2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "mcp-servers/*"
+  ],
+  "scripts": {
+    "ci:lock": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
+    "build:packages": "tsc -b packages/core packages/permissions packages/mcp-host packages/provider-adapters packages/agent-runtime packages/database mcp-servers/test-server mcp-servers/filesystem",
+    "typecheck": "tsc -b --pretty false && tsc -p apps/desktop/tsconfig.json --noEmit",
+    "test": "npm run build:packages && vitest run",
+    "build": "npm run build:packages && npm run build -w @pic2/desktop",
+    "dev": "npm run dev -w @pic2/desktop"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "tsx": "4.20.6",
+    "typescript": "6.0.3",
+    "vitest": "3.2.4"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}

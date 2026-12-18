@@ -1,0 +1,74 @@
+name: PIC2 Windows CI
+
+on:
+  push:
+    paths:
+      - "Personal-Infinite-Chat-2/**"
+      - ".github/workflows/pic2-ci.yml"
+  pull_request:
+    paths:
+      - "Personal-Infinite-Chat-2/**"
+      - ".github/workflows/pic2-ci.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pic2-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Configure native Windows Broker
+        run: cmake -S Personal-Infinite-Chat-2/native/windows-broker -B Personal-Infinite-Chat-2/native/windows-broker/build -A x64
+
+      - name: Build native Windows Broker
+        run: cmake --build Personal-Infinite-Chat-2/native/windows-broker/build --config Release
+
+      - name: Test native Windows Broker primitives
+        run: ctest --test-dir Personal-Infinite-Chat-2/native/windows-broker/build -C Release --output-on-failure
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install locked dependencies
+        working-directory: Personal-Infinite-Chat-2
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript build and type check
+        working-directory: Personal-Infinite-Chat-2
+        run: npm run typecheck
+
+      - name: Unit and integration tests
+        working-directory: Personal-Infinite-Chat-2
+        run: npm test
+
+      - name: Electron desktop build
+        working-directory: Personal-Infinite-Chat-2
+        run: npm run build
+
+      - name: Verify Electron bundle layout
+        working-directory: Personal-Infinite-Chat-2
+        shell: pwsh
+        run: |
+          if (!(Test-Path "apps/desktop/out/main/index.js")) { throw "Electron main bundle missing" }
+          if (!(Test-Path "apps/desktop/out/preload/index.mjs")) { throw "Electron preload bundle missing" }
+          if (!(Test-Path "apps/desktop/out/renderer/index.html")) { throw "Electron renderer bundle missing" }
+
+      - name: Upload desktop build
+        uses: actions/upload-artifact@v5
+        with:
+          name: pic2-electron-build
+          path: Personal-Infinite-Chat-2/apps/desktop/out/
+          if-no-files-found: error
+

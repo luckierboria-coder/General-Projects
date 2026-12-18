@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/permissions" },
+    { "path": "packages/mcp-host" },
+    { "path": "packages/provider-adapters" },
+    { "path": "packages/agent-runtime" },
+    { "path": "packages/database" },
+    { "path": "mcp-servers/test-server" },
+    { "path": "mcp-servers/filesystem" }
+  ]
+}
