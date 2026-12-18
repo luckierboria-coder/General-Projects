@@ -6,13 +6,14 @@
 - Emits a machine-readable self-test result.
 
 ## Not implemented
-- This prototype launches no child process.
-- No workspace ACL is granted to the AppContainer SID.
-- No STARTUPINFOEX / SECURITY_CAPABILITIES launch path exists.
+- A restricted launch primitive now uses STARTUPINFOEX + SECURITY_CAPABILITIES to create a child suspended, assign it to a Job Object, then resume it.
+- The child receives a minimal environment containing only SystemRoot/WINDIR; it does not inherit the parent environment or ChatGPT/API credentials.
+- No workspace ACL is granted to the AppContainer SID, so the child cannot yet access authorized user workspace files.
+- The launch primitive is not yet wired to MCP Host or exposed as a production execution interface.
 - No IPC protocol, stdout/stderr streaming, timeout controller or cancellation API exists.
 - No filesystem or network isolation claim is made.
 
-Production MCP process launch must remain disabled. The next increment must add minimal ACL grants, suspended AppContainer process creation, Job assignment before resume, and runtime boundary tests. Never add an unrestricted fallback.
+Production MCP process launch must remain disabled. The next increment must add minimal ACL grants with rollback, broker IPC, stdout/stderr streaming, timeout/cancellation, and runtime boundary tests. The current launch primitive must remain disconnected from production MCP until those tests pass. Never add an unrestricted fallback.
 
 ## Build
 - cmake -S . -B build -A x64
