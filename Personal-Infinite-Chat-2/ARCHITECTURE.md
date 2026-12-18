@@ -34,7 +34,7 @@ PIC2 采用 Electron + React + TypeScript + SQLite 的本机优先结构。核�
 
 ## 3. Provider Adapter 契约
 
-Provider 必须声明 provider_id、connection_id、model_id、context_window、streaming、structured_tool_calling、tool_schema_mode、cancellation、usage_reporting 和并发限制。
+Provider 必须声明 provider_id、connection_id、model_id、context_window、streaming、structured_tool_calling、tool_schema_mode、reasoning_efforts、default_reasoning_effort、cancellation、usage_reporting 和并发限制。SIWC 模型列表必须按当前授权账号调用 GET /v1/models 获取，只展示 visibility=list 的 slug/display_name；切换账号时重新获取，不跨账号复用缓存。GPT-6.2 Sol 默认 reasoning.effort=low，可按请求覆盖为 low/medium/high/xhigh/max。Low 仅代表较低推理开销的 Instant-like 配置，不等同于 ChatGPT UI Instant 的内部调度行为。
 
 统一输出事件至少包含：
 - text_delta
@@ -132,7 +132,7 @@ PIC2 uses a local-first Electron + React + TypeScript + SQLite architecture. Cor
 
 ## 3. Provider Adapter contract
 
-Every Provider exposes listModels() and declares provider_id, connection_id, model_id, context_window, streaming, structured_tool_calling, tool_schema_mode, cancellation, usage_reporting and concurrency limits. Unknown model capabilities default to unsupported until verified.
+Every Provider exposes listModels() and declares provider_id, connection_id, model_id, context_window, streaming, structured_tool_calling, tool_schema_mode, reasoning_efforts, default_reasoning_effort, cancellation, usage_reporting and concurrency limits. SIWC model discovery calls GET /v1/models for the currently authorized account and displays only entries with visibility=list, using slug as model ID and display_name as the label. Refresh on account switch; never reuse a catalog across accounts. GPT-6.2 Sol defaults to reasoning.effort=low, overridable per request with low/medium/high/xhigh/max. Low is an Instant-like lower-effort profile, not an assertion that ChatGPT UI Instant routing/scheduling is replicated. Unknown model capabilities default to unsupported until verified.
 
 Normalized events include text_delta, tool_call_started / tool_call_arguments_delta / tool_call_completed, usage, response_completed, response_incomplete and provider_error.
 
