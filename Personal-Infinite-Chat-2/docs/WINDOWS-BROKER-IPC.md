@@ -95,3 +95,11 @@ The contract intentionally excludes credential values. Environment entries are l
 - No network access grant.
 - No persistent workspace ACL grant.
 - No production enablement until every required acceptance test above has evidence from Windows CI and a manual desktop smoke test.
+
+## Implemented first slice: frame codec (not a live IPC server)
+
+- Added `native/windows-broker/src/ipc_protocol.h/.cpp`.
+- Frame format: 4-byte unsigned little-endian payload length + UTF-8 JSON bytes.
+- Maximum payload is 1 MiB; empty, oversized, truncated, trailing-byte and invalid UTF-8 frames are rejected.
+- Added a dedicated Windows CTest executable covering valid ASCII/Unicode round trips and malformed framing cases.
+- The codec intentionally does not parse JSON, authenticate clients, open named pipes, or launch processes. Those remain separate implementation and acceptance steps.
