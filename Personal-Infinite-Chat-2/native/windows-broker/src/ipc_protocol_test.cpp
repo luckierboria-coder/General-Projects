@@ -6,7 +6,7 @@
 
 using namespace pic2::ipc;
 #define CHECK(condition) do { if (!(condition)) { \
-  std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition << "\\n"; \
+  std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition << "\n"; \
   return 1; \
 } } while (false)
 
@@ -38,13 +38,13 @@ int main() {
   const std::string tooLarge(kMaxFrameBytes + 1, 'x');
   CHECK(!EncodeFrame(tooLarge, frame, error) && error == "frame_too_large");
 
-  const std::string invalidUtf8("\\xC3\\x28", 2);
+  const std::string invalidUtf8("\xC3\x28", 2);
   CHECK(!EncodeFrame(invalidUtf8, frame, error) && error == "invalid_utf8");
 
   const std::string unicode = "{\"text\":\"你好\"}";
   CHECK(EncodeFrame(unicode, frame, error));
   CHECK(DecodeFrame(frame, decoded, error) && decoded == unicode);
 
-  std::cout << "IPC framing tests passed\\n";
+  std::cout << "IPC framing tests passed\n";
   return 0;
 }
