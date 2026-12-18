@@ -64,6 +64,15 @@ export function parseSiwcModelCatalog(payload: unknown): ProviderModel[] {
 
 export type ModelCapabilityResolver = (modelId: string) => ModelCapability | undefined;
 
+export function reasoningRequestOptions(
+  modelId: string,
+  requested: "low" | "medium" | "high" | "xhigh" | "max" | undefined,
+  resolver: ModelCapabilityResolver
+): { reasoning?: { effort: "low" | "medium" | "high" | "xhigh" | "max" } } {
+  const effort = requested ?? resolveCapability(modelId, resolver)?.defaultReasoningEffort;
+  return effort ? { reasoning: { effort } } : {};
+}
+
 function toSdkInput(input: ProviderInputItem[]): OpenAI.Responses.ResponseInputItem[] {
   return input.map(item => {
     if (item.type === "message") {
@@ -164,9 +173,7 @@ abstract class ResponsesProviderBase implements ProviderAdapter {
       input,
       store: false,
       stream: true,
-      ...(request.reasoningEffort || resolveCapability(request.model, this.resolveModel)?.defaultReasoningEffort
-        ? { reasoning: { effort: request.reasoningEffort ?? resolveCapability(request.model, this.resolveModel)!.defaultReasoningEffort! } }
-        : {}),
+      ...reasoningRequestOptions(request.model, request.reasoningEffort, this.resolveModel),
       ...(this.mode === "api" && request.tools.length > 0 ? { tools: functionTools(request.tools) } : {})
     } as OpenAI.Responses.ResponseCreateParamsStreaming;
 
