@@ -12,6 +12,11 @@ static int Fail(const wchar_t* stage, HRESULT hr) {
   return 1;
 }
 int wmain(int argc, wchar_t** argv) {
+  if (argc == 2 && std::wstring(argv[1]) == L"--probe-child") {
+    wchar_t secret[2]{};
+    return GetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", secret, 2) == 0 &&
+      GetLastError() == ERROR_ENVVAR_NOT_FOUND ? 0 : 42;
+  }
   if (argc != 2 || std::wstring(argv[1]) != L"--self-test") {
     std::wcerr << L"PIC2 Windows Process Broker prototype. Use --self-test.\n"; return 2;
   }
@@ -24,25 +29,23 @@ int wmain(int argc, wchar_t** argv) {
   LPWSTR sidText = nullptr;
   if (!ConvertSidToStringSidW(identity.sid, &sidText))
     return Fail(L"sid_format", HRESULT_FROM_WIN32(GetLastError()));
-  wchar_t systemRoot[32768]{};
-  const DWORD rootLength = GetEnvironmentVariableW(L"SystemRoot", systemRoot,
-    static_cast<DWORD>(sizeof(systemRoot) / sizeof(systemRoot[0])));
-  if (rootLength == 0 || rootLength >= (sizeof(systemRoot) / sizeof(systemRoot[0]))) {
+  wchar_t modulePath[32768]{};
+  const DWORD moduleLength = GetModuleFileNameW(nullptr, modulePath,
+    static_cast<DWORD>(sizeof(modulePath) / sizeof(modulePath[0])));
+  if (moduleLength == 0 || moduleLength >= (sizeof(modulePath) / sizeof(modulePath[0]))) {
     LocalFree(sidText);
-    return Fail(L"system_root", HRESULT_FROM_WIN32(GetLastError()));
+    return Fail(L"module_path", HRESULT_FROM_WIN32(GetLastError()));
   }
-
-  const std::wstring system32 = std::wstring(systemRoot, rootLength) + L"\\System32";
-  const std::wstring cmd = system32 + L"\\cmd.exe";
+  const std::wstring brokerExe(modulePath, moduleLength);
+  const std::wstring probeCommand = L"\"" + brokerExe + L"\" --probe-child";
   JobGuard processJob;
   hr = processJob.Create();
   if (FAILED(hr)) { LocalFree(sidText); return Fail(L"process_job", hr); }
 
   SetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", L"must-not-inherit");
   RestrictedProcess child;
-  hr = LaunchRestrictedProcess(identity, processJob, cmd,
-    L"cmd.exe /d /c if defined PIC2_BROKER_TEST_SECRET (exit /b 42) else (timeout /t 3 /nobreak >nul & exit /b 0)",
-    system32, child);
+  hr = LaunchRestrictedProcess(identity, processJob, brokerExe,
+    probeCommand, brokerExe.substr(0, brokerExe.find_last_of(L"\\/")), child);
   SetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", nullptr);
   if (FAILED(hr)) { LocalFree(sidText); return Fail(L"restricted_launch", hr); }
 
