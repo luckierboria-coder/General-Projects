@@ -84,15 +84,21 @@ def fetch_codex_snapshot(url, proxy=None, timeout=90):
                         raise RuntimeError("JSON 接口跳转到了非 ChatGPT 地址，已拒绝读取")
                     raw = read_bounded_response(response, MAX_SNAPSHOT_BYTES)
                 break
+            except HTTPError as exc:
+                if exc.code == 408 or exc.code == 429 or 500 <= exc.code <= 599:
+                    if attempt + 1 < NETWORK_READ_ATTEMPTS:
+                        time.sleep(_retry_delay(getattr(exc, "headers", {}), attempt))
+                        continue
+                    summary = _http_error_summary(exc)
+                    raise RuntimeError(f"Codex 快照接口持续 HTTP {exc.code}：{summary}") from None
+                if exc.code in (401, 403):
+                    raise RuntimeError(f"Codex 快照接口 HTTP {exc.code}：快照无公开访问权限、已失效或被网络验证拦截") from exc
+                if exc.code == 404:
+                    raise RuntimeError("Codex 快照 HTTP 404：分享已失效或链接 ID 不存在") from exc
+                raise RuntimeError(f"Codex 快照接口 HTTP {exc.code}") from exc
             except (HTTPException, TimeoutError, ConnectionError):
                 if attempt + 1 == NETWORK_READ_ATTEMPTS:
                     raise
-    except HTTPError as exc:
-        if exc.code in (401, 403):
-            raise RuntimeError(f"Codex 快照接口 HTTP {exc.code}：快照无公开访问权限、已失效或被网络验证拦截") from exc
-        if exc.code == 404:
-            raise RuntimeError("Codex 快照 HTTP 404：分享已失效或链接 ID 不存在") from exc
-        raise RuntimeError(f"Codex 快照接口 HTTP {exc.code}") from exc
     except (URLError, TimeoutError, OSError, HTTPException) as exc:
         raise RuntimeError(f"Codex 快照网络请求失败：{type(exc).__name__}；未接受不完整数据") from exc
     if len(raw) > MAX_SNAPSHOT_BYTES:
