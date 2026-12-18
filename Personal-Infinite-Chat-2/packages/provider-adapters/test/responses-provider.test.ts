@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSiwcModelCatalog, buildSiwcInput } from "./responses-provider.js";
+import { parseSiwcModelCatalog, buildSiwcInput, reasoningRequestOptions } from "../src/responses-provider.js";
 
 describe("SIWC model catalog", () => {
   it("shows only account-visible models and preserves server display names", () => {
@@ -40,5 +40,23 @@ describe("SIWC model catalog", () => {
       role: "developer",
       tools: [{ type: "function", name: "mcp_workspace_list" }]
     });
+  });
+});
+
+describe("GPT-6.2 Sol reasoning defaults", () => {
+  it("defaults to low effort for Instant-like latency without claiming ChatGPT Instant equivalence", () => {
+    expect(reasoningRequestOptions("gpt-6.2-sol", undefined, () => undefined)).toEqual({
+      reasoning: { effort: "low" }
+    });
+  });
+
+  it("allows a per-request effort override", () => {
+    expect(reasoningRequestOptions("gpt-6.2-sol", "high", () => undefined)).toEqual({
+      reasoning: { effort: "high" }
+    });
+  });
+
+  it("does not invent reasoning settings for unverified models", () => {
+    expect(reasoningRequestOptions("unknown-model", undefined, () => undefined)).toEqual({});
   });
 });
