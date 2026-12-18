@@ -218,3 +218,38 @@
 3. Local filesystem, command execution, PowerShell and Git tools are not implemented yet; these belong to M2.
 4. Infinite history compaction/recovery belongs to M3; cross-chat long-term memory belongs to M4.
 5. Multi-account authorization and complete concurrent-chat UI belong to M5; installer, upgrade and full security acceptance belong to M6.
+
+
+## 2026-12-18 — M1 复核完成，启动 M2 Windows 本机 Agent
+
+**状态：M1 已有 Windows CI 证据；M2 处于设计/实施拆分阶段，尚无 Broker 代码或运行验收。**
+
+- 复核既有 PIC2 分支 `agent/chatgpt/pic2-20261215-m0-m1`，head 为 `217cd1b2a4b51b7d1d86cf6b3fe94ccc488be516`。M1 验收记录对应 Windows CI Run `49490363431`，后续分支文档提交 Run `49490968207` 成功；M1 测试覆盖真实 MCP STDIO 子进程、Mock Provider 结构化 function_call、Schema 校验、权限审批、function_call_output 和最终回复。CI 产物是 Electron 构建输出，不是安装包。
+- 发现并保留已有 M1 Agent 分支，不覆盖其历史；本轮从该分支创建独立工作分支 `agent/chatgpt/pic2-20261218-m2`。
+- 新增 `docs/M2-IMPLEMENTATION-PLAN.md`，将 M2 拆分为 Windows 原生 Broker、文件系统 MCP、开发工具/进程 MCP、生产 MCP Host 接入和模型驱动工作区分析。
+- 更新 ROADMAP：M1 标记完成，M2.0 标记进行中。生产 MCP STDIO 启动继续默认关闭，直到 AppContainer Broker 通过真实 Windows 运行测试。
+- 安全方案明确：使用 C++/MSVC Broker，在启动前建立 AppContainer 安全上下文和 Job Object；无法建立隔离时失败关闭，不允许普通 spawn 静默降级。Job Object 不被描述为文件系统沙箱；AppContainer 不被描述为 VM。
+- 本轮仅提交设计文档和路线更新；尚未运行 PIC2 CI，也未执行 Windows Broker 编译、AppContainer ACL、网络隔离、进程树终止或真实 SIWC Live Validation。
+
+### 下一步
+1. 实现 CMake/MSVC 原生 Broker 与版本化 IPC 协议。
+2. 建立 Windows CI 原生测试 harness，先证明 AppContainer + Job Object 运行时边界。
+3. Broker 验收前继续禁止生产 MCP 进程启动。
+4. Broker 通过后再接入文件系统 MCP Server，随后扩展 Git/Node/Python/.NET/CMake 和独立审批的 PowerShell。
+
+## 2026-12-18 — M1 revalidated; M2 Windows local Agent started
+
+**Status: M1 has Windows CI evidence. M2 is in design and implementation breakdown; no Broker code or runtime acceptance exists yet.**
+
+- Rechecked the existing PIC2 branch `agent/chatgpt/pic2-20261215-m0-m1`, head `217cd1b2a4b51b7d1d86cf6b3fe94ccc488be516`. The M1 acceptance record cites Windows CI Run `49490363431`; a later documentation commit on that branch passed Run `49490968207`. M1 tests cover a real MCP STDIO child process, Mock Provider structured function_call, schema validation, permission approval, function_call_output and final response. The CI artifact is an Electron build output, not an installer.
+- Preserved the existing M1 Agent branch and its history; created this isolated work branch from it: `agent/chatgpt/pic2-20261218-m2`.
+- Added `docs/M2-IMPLEMENTATION-PLAN.md`, decomposing M2 into the native Windows Broker, filesystem MCP, developer/process MCP, production MCP Host integration and model-driven workspace analysis.
+- Updated ROADMAP: M1 is complete and M2.0 is in progress. Production MCP STDIO launch remains disabled until the AppContainer Broker passes real Windows runtime tests.
+- Security direction: a C++/MSVC Broker establishes the AppContainer security context and Job Object before process execution. Fail closed if isolation cannot be established; never silently downgrade to ordinary spawn. A Job Object is not described as a filesystem sandbox, and AppContainer is not described as a VM.
+- This round commits design and roadmap documentation only. PIC2 CI, native Broker compilation, AppContainer ACL, network isolation, process-tree termination and live SIWC validation have not been run.
+
+### Next
+1. Implement the CMake/MSVC native Broker and versioned IPC protocol.
+2. Add a Windows CI native test harness to prove AppContainer + Job Object runtime boundaries first.
+3. Keep production MCP process launch disabled until Broker acceptance.
+4. After Broker passes, integrate the filesystem MCP Server, then Git/Node/Python/.NET/CMake and separately approved PowerShell.
