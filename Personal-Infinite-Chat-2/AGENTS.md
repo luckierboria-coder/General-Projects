@@ -4,7 +4,7 @@
 
 - 本项目路径：Personal-Infinite-Chat-2/。
 - 仓库：luckierboria-coder/General-Projects。
-- 当前 Agent 分支：agent/chatgpt/pic2-20261215-m0-m1。
+- 当前 Agent 分支：agent/chatgpt/pic2-20261218-m2。
 - PIC1 位于 Personal-Infinite-Chat/，权威分支为 feature/pic-chat-engine。**只读审计；未经用户单独批准不得修改 PIC1、其分支、PR、数据库或发布流程。**
 - PIC2 必须独立编译、测试、持久化和发布。
 
@@ -57,7 +57,7 @@ M1 正在建立 Node.js 24 / npm 11 的独立工程。完成 package.json 与 CI
 
 - Project path: Personal-Infinite-Chat-2/.
 - Repository: luckierboria-coder/General-Projects.
-- Current Agent branch: agent/chatgpt/pic2-20261215-m0-m1.
+- Current Agent branch: agent/chatgpt/pic2-20261218-m2.
 - PIC1 is under Personal-Infinite-Chat/ on feature/pic-chat-engine. **Audit it read-only; do not modify PIC1, its branches, PRs, database or release pipeline without separate user approval.**
 - PIC2 must build, test, persist and release independently.
 
