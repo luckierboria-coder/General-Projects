@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "ci:lock": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
-    "build:packages": "tsc -b packages/core packages/permissions packages/mcp-host packages/provider-adapters packages/agent-runtime packages/database mcp-servers/test-server",
+    "build:packages": "tsc -b packages/core packages/permissions packages/mcp-host packages/provider-adapters packages/agent-runtime packages/database mcp-servers/test-server mcp-servers/filesystem",
     "typecheck": "tsc -b --pretty false && tsc -p apps/desktop/tsconfig.json --noEmit",
     "test": "npm run build:packages && vitest run",
     "build": "npm run build:packages && npm run build -w @pic2/desktop",
