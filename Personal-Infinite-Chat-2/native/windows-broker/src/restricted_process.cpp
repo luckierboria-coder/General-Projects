@@ -2,6 +2,8 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+#include <sddl.h>
+#include <objbase.h>
 
 RestrictedProcess::~RestrictedProcess() { Close(); }
 void RestrictedProcess::Close() {
@@ -40,23 +42,50 @@ HRESULT LaunchRestrictedProcess(
     DeleteProcThreadAttributeList(attributes);
     return HRESULT_FROM_WIN32(GetLastError());
   }
-  // Build an allowlisted Unicode environment. Inheriting the full parent
-  // environment could leak credentials; an overly small hand-built block can
-  // omit Windows runtime variables needed during process creation.
+  // AppContainer process creation requires its redirected LOCALAPPDATA and
+  // TEMP/TMP locations in the explicit child environment. Obtain the path from
+  // Windows; never synthesize the Packages\<SID> path.
+  LPWSTR sidText = nullptr;
+  HRESULT profileHr = S_OK;
+  if (!ConvertSidToStringSidW(identity.sid, &sidText)) {
+    DeleteProcThreadAttributeList(attributes);
+    return HRESULT_FROM_WIN32(GetLastError());
+  }
+  PWSTR appContainerFolder = nullptr;
+  profileHr = GetAppContainerFolderPath(sidText, &appContainerFolder);
+  LocalFree(sidText);
+  if (FAILED(profileHr) || !appContainerFolder || !*appContainerFolder) {
+    if (appContainerFolder) CoTaskMemFree(appContainerFolder);
+    DeleteProcThreadAttributeList(attributes);
+    return FAILED(profileHr) ? profileHr : E_UNEXPECTED;
+  }
+
   if (workingDirectory.size() < 3 || workingDirectory[1] != L':') {
+    CoTaskMemFree(appContainerFolder);
     DeleteProcThreadAttributeList(attributes);
     return E_INVALIDARG;
   }
+  const std::wstring appDataPath(appContainerFolder);
+  CoTaskMemFree(appContainerFolder);
+  const std::wstring tempPath = appDataPath + L"\\Temp";
+  if (!CreateDirectoryW(tempPath.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) {
+    DeleteProcThreadAttributeList(attributes);
+    return HRESULT_FROM_WIN32(GetLastError());
+  }
+
   std::vector<std::wstring> environmentEntries{
     L"=" + workingDirectory.substr(0, 2) + L"=" + workingDirectory,
     L"ComSpec=" + std::wstring(systemRoot, rootLength) + L"\\System32\\cmd.exe",
+    L"LOCALAPPDATA=" + appDataPath,
     L"OS=Windows_NT",
+    L"PATH=" + std::wstring(systemRoot, rootLength) + L"\\System32",
     L"SystemDrive=" + workingDirectory.substr(0, 2),
     L"SystemRoot=" + std::wstring(systemRoot, rootLength),
-    L"WINDIR=" + std::wstring(systemRoot, rootLength),
-    L"PATH=" + std::wstring(systemRoot, rootLength) + L"\\System32"
+    L"TEMP=" + tempPath,
+    L"TMP=" + tempPath,
+    L"WINDIR=" + std::wstring(systemRoot, rootLength)
   };
-  // Preserve only a narrow set of non-secret OS runtime variables.
+  // Keep only non-secret processor metadata from the parent environment.
   LPWCH parentEnvironment = GetEnvironmentStringsW();
   if (parentEnvironment) {
     for (const wchar_t* entry = parentEnvironment; *entry;) {
