@@ -2,6 +2,7 @@
 #include <sddl.h>
 #include <iostream>
 #include <string>
+#include <vector>
 #include "app_container.h"
 #include "job_guard.h"
 #include "restricted_process.h"
@@ -44,6 +45,59 @@ int wmain(int argc, wchar_t** argv) {
     system32, child);
   SetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", nullptr);
   if (FAILED(hr)) { LocalFree(sidText); return Fail(L"restricted_launch", hr); }
+
+  // Verify the actual child token and Job membership; a successful CreateProcess
+  // return alone is not evidence that the requested security context was applied.
+  HANDLE childToken = nullptr;
+  if (!OpenProcessToken(child.process.hProcess, TOKEN_QUERY, &childToken)) {
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"open_child_token", HRESULT_FROM_WIN32(GetLastError()));
+  }
+  DWORD isAppContainer = 0;
+  if (!GetTokenInformation(childToken, TokenIsAppContainer, &isAppContainer,
+      sizeof(isAppContainer), nullptr) || isAppContainer != 1) {
+    const HRESULT tokenHr = HRESULT_FROM_WIN32(GetLastError());
+    CloseHandle(childToken);
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_not_appcontainer", FAILED(tokenHr) ? tokenHr : E_ACCESSDENIED);
+  }
+  DWORD sidBytes = 0;
+  GetTokenInformation(childToken, TokenAppContainerSid, nullptr, 0, &sidBytes);
+  if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || sidBytes == 0) {
+    const HRESULT tokenHr = HRESULT_FROM_WIN32(GetLastError());
+    CloseHandle(childToken);
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_appcontainer_sid_size", tokenHr);
+  }
+  std::vector<unsigned char> sidBuffer(sidBytes);
+  if (!GetTokenInformation(childToken, TokenAppContainerSid, sidBuffer.data(),
+      sidBytes, &sidBytes)) {
+    const HRESULT tokenHr = HRESULT_FROM_WIN32(GetLastError());
+    CloseHandle(childToken);
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_appcontainer_sid", tokenHr);
+  }
+  const auto* appContainerInfo =
+    reinterpret_cast<const TOKEN_APPCONTAINER_INFORMATION*>(sidBuffer.data());
+  const BOOL sidMatches = appContainerInfo->TokenAppContainer &&
+    EqualSid(appContainerInfo->TokenAppContainer, identity.sid);
+  CloseHandle(childToken);
+  if (!sidMatches) {
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_appcontainer_sid_mismatch", E_ACCESSDENIED);
+  }
+  BOOL isInJob = FALSE;
+  if (!IsProcessInJob(child.process.hProcess, processJob.Get(), &isInJob) || !isInJob) {
+    const HRESULT jobHr = HRESULT_FROM_WIN32(GetLastError());
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_not_in_job", FAILED(jobHr) ? jobHr : E_ACCESSDENIED);
+  }
 
   const DWORD waitResult = WaitForSingleObject(child.process.hProcess, 15000);
   DWORD exitCode = 0xFFFFFFFF;
