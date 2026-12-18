@@ -152,7 +152,7 @@ class TestShareFetch(unittest.TestCase):
         headers["Content-Type"] = "text/html"
         error = HTTPError(URL, 503, "Service Unavailable", headers, None)
         opener = SimpleNamespace(open=lambda request, timeout: (_ for _ in ()).throw(error))
-        with patch("export_shares.build_opener", return_value=opener), \\
+        with patch("export_shares.build_opener", return_value=opener), \
              patch("export_shares.time.sleep") as sleeper:
             with self.assertRaises(ShareHTTPError) as caught:
                 _fetch_public_share_html(URL, None, 30)
@@ -165,7 +165,7 @@ class TestShareFetch(unittest.TestCase):
         error = HTTPError(URL, 503, "Service Unavailable", headers, None)
         good = MockResponse(embedded_fixture())
         opener = SimpleNamespace(open=unittest.mock.Mock(side_effect=[error, good]))
-        with patch("export_shares.build_opener", return_value=opener), \\
+        with patch("export_shares.build_opener", return_value=opener), \
              patch("export_shares.time.sleep"):
             self.assertEqual(_fetch_public_share_html(URL, None, 30), embedded_fixture())
         self.assertEqual(opener.open.call_count, 2)
@@ -174,8 +174,8 @@ class TestShareFetch(unittest.TestCase):
         error = ShareHTTPError(503, "Server=cloudflare")
         page = b"<html><body><h1>503</h1>Unable to load details</body></html>"
         output = subprocess.CompletedProcess([], 0, page, b"")
-        with patch("export_shares._fetch_public_share_html", side_effect=error), \\
-             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \\
+        with patch("export_shares._fetch_public_share_html", side_effect=error), \
+             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
              patch("export_shares.subprocess.run", return_value=output) as runner:
             with self.assertRaisesRegex(RuntimeError, "服务端暂时不可用.*HTTP 503"):
                 fetch_rendered(URL, None, None, 30, 1000)
