@@ -16,12 +16,15 @@ export interface ProviderCapabilities {
   cancellation: boolean;
   usageReporting: boolean;
   contextWindow?: number;
+  reasoningEfforts?: Array<"low" | "medium" | "high" | "xhigh" | "max">;
+  defaultReasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max";
 }
 
 export interface ProviderRequest {
   model: string;
   input: ProviderInputItem[];
   tools: ProviderToolDefinition[];
+  reasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max";
   signal?: AbortSignal;
 }
 
