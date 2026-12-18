@@ -10,7 +10,7 @@
 - The child receives a minimal environment containing only SystemRoot/WINDIR; it does not inherit the parent environment or ChatGPT/API credentials.
 - No workspace ACL is granted to the AppContainer SID, so the child cannot yet access authorized user workspace files.
 - The launch primitive is not yet wired to MCP Host or exposed as a production execution interface.
-- No IPC protocol, stdout/stderr streaming, timeout controller or cancellation API exists.
+- No broker IPC protocol, stdout/stderr streaming, general task timeout controller or cancellation API exists. The self-test itself has a bounded 15-second wait.
 - No filesystem or network isolation claim is made.
 
 Production MCP process launch must remain disabled. The next increment must add minimal ACL grants with rollback, broker IPC, stdout/stderr streaming, timeout/cancellation, and runtime boundary tests. The current launch primitive must remain disconnected from production MCP until those tests pass. Never add an unrestricted fallback.
