@@ -482,3 +482,16 @@ Next investigation:
 5. Record runner OS build and user context. If GitHub-hosted runner policy prevents this test, add a reproducible self-hosted Windows test path; do not weaken the identity assertion.
 
 Do not mark M2.0 accepted, and do not claim the child is sandboxed until TokenIsAppContainer=1, the child AppContainer SID matches the intended profile, and the Job membership assertion all pass.
+
+
+## 2026-12-18 — AppContainer token diagnostics (latest)
+
+Further investigation against hosted Windows CI:
+- The native probe executable replaced `cmd.exe` as the child process. This removes shell/runtime behavior from the AppContainer launch test and checks that the sensitive test environment variable is absent inside the child.
+- A normal `TokenUser` query on the child process token succeeds.
+- `GetTokenInformation(TokenIsAppContainer)` fails on the hosted runner with `ERROR_NOACCESS (998)`, rather than returning a boolean. This is now treated as an API-query failure, not misreported as a non-AppContainer token.
+- The test was changed to inspect `TokenAppContainerSid` directly, require a non-null SID, and compare it to the exact profile SID used in `SECURITY_CAPABILITIES`. This is a stronger payload-level check than relying on process creation success.
+- Commit `ec28912` contains the direct SID-payload verification. Its Windows CI is queued; no result is claimed yet.
+- Commit `82d9f81` introduced the native self-probe; its CI still failed at the separate `TokenIsAppContainer` query before the latest change.
+
+Current gate remains **FAIL / NOT ACCEPTED** until the direct SID query, Job membership, environment non-inheritance and child completion assertions all pass together. The Broker remains unavailable to production MCP spawning.
