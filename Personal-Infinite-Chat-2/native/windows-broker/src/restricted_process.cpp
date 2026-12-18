@@ -112,9 +112,9 @@ HRESULT LaunchRestrictedProcess(
   std::vector<wchar_t> minimalEnvironment;
   for (const auto& entry : environmentEntries) {
     minimalEnvironment.insert(minimalEnvironment.end(), entry.begin(), entry.end());
-    minimalEnvironment.push_back(L'\\0');
+    minimalEnvironment.push_back(L'\0');
   }
-  minimalEnvironment.push_back(L'\\0');
+  minimalEnvironment.push_back(L'\0');
 
   HRESULT resultHr = S_OK;
   if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
