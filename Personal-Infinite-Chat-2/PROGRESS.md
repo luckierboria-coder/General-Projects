@@ -364,3 +364,66 @@ M2 is not complete and PIC2 cannot yet operate on the user's computer. The Broke
 - Corrected the CMake target to compile/link `src/restricted_process.cpp`.
 - Also corrected wide-character null terminators in the explicit child environment block (`L'\\0'`) after reviewing the committed source.
 - New Windows CI runs for commit `ae804f1ce1c62ef345e1cfcf3a59f7a3cfb3ba97` are in progress. No successful result is claimed until both native build and CTest finish successfully.
+
+
+## 2026-12-18 — GPT-6.2 Sol / Instant-like Provider adaptation
+
+**Status: Provider implementation and deterministic tests committed; Windows CI and live SIWC validation pending.**
+
+Official documentation re-check:
+- SIWC explicitly documents account-specific model discovery through `GET /v1/models`; the UI should display only `visibility: "list"`, show `display_name`, and submit `slug`. Refresh the catalog when switching accounts.
+- SIWC inference uses `POST /v1/responses`, `store:false`, `stream:true`, and the selected account's OAuth token. Do not use ChatGPT backend endpoints.
+- SIWC preview supports function/custom tools via `additional_tools`; it does not support hosted MCP, native computer use, Code Interpreter, file search or tool_search. PIC2 continues to execute local MCP itself.
+- GPT-6.2 Sol is explicitly shown in the official SIWC inference example. Its official model page confirms Responses function/tool support, a 1.05M context window, and reasoning efforts low/medium/high/xhigh/max. `none` is rejected.
+- "Instant" is a ChatGPT UI mode, not a documented Responses model ID or exact API reasoning setting. PIC2 uses `gpt-6.2-sol` with `reasoning.effort=low` as an Instant-like lower-effort profile, without claiming identical ChatGPT UI scheduling or adaptive routing.
+
+Code changes:
+- Extended Provider capability/request contracts with supported reasoning efforts and per-turn `reasoningEffort`.
+- SIWC Provider now fetches the selected account's live model catalog using its OAuth token, filters to visible models, and uses official `slug` / `display_name` fields.
+- Added verified GPT-6.2 Sol capability metadata: structured tool calling, context window 1,050,000, reasoning efforts low/medium/high/xhigh/max, default low.
+- Added request-level reasoning override and passed it through Agent Runtime.
+- Added deterministic tests for visible model filtering, malformed catalog rejection, SIWC additional_tools shape, Sol low default, explicit override, and unknown-model non-inference.
+- Updated ARCHITECTURE and PROVIDER-FEASIBILITY.
+
+Not yet complete:
+- No live ChatGPT account has been authorized or queried; actual availability of GPT-6.2 Sol must be confirmed from that account's catalog.
+- No UI model picker/account-switch refresh integration yet; this is scheduled for M5.
+- Provider-specific CI after these commits has not yet been observed. The existing M2 branch still has an independent Windows Broker CTest failure; do not attribute that to the Provider changes.
+- No claim that ChatGPT UI Instant is exactly replicated.
+
+Official references reviewed:
+- https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference
+- https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
+- https://developers.openai.com/api/docs/models/gpt-6.2-sol
+- https://developers.openai.com/api/docs/guides/reasoning
+
+## 2026-12-18 — GPT-6.2 Sol / Instant-like Provider adaptation
+
+**Status: Provider implementation and deterministic tests committed; Windows CI and live SIWC validation pending.**
+
+Official docs reconfirm:
+- SIWC documents account-specific discovery with `GET /v1/models`; display only `visibility: "list"`, show `display_name`, submit `slug`, and refresh when switching accounts.
+- SIWC inference uses `POST /v1/responses`, `store:false`, `stream:true`, and the selected account's OAuth token. Do not use ChatGPT backend endpoints.
+- SIWC preview supports function/custom tools through `additional_tools`, but not hosted MCP, native computer use, Code Interpreter, file search or tool_search. PIC2 continues to execute local MCP itself.
+- The official SIWC inference example uses GPT-6.2 Sol. Its model page confirms Responses tool support, a 1.05M context window, and reasoning efforts low/medium/high/xhigh/max; `none` is rejected.
+- "Instant" is a ChatGPT UI mode, not a documented Responses model ID or exact API reasoning setting. PIC2 uses `gpt-6.2-sol` with `reasoning.effort=low` as an Instant-like lower-effort profile, without claiming identical ChatGPT UI scheduling or adaptive routing.
+
+Code changes:
+- Extended Provider capability/request contracts with reasoning effort support and per-turn `reasoningEffort`.
+- SIWC Provider now fetches the selected account's live model catalog using its OAuth token, filters visible models, and uses official `slug` / `display_name`.
+- Added verified GPT-6.2 Sol metadata: structured tool calling, 1,050,000 context window, low/medium/high/xhigh/max reasoning, default low.
+- Added request-level reasoning override and passed it through Agent Runtime.
+- Added deterministic tests for visible-model filtering, malformed catalog rejection, SIWC `additional_tools` shape, Sol low default, explicit override, and unknown-model non-inference.
+- Updated ARCHITECTURE and PROVIDER-FEASIBILITY.
+
+Still pending:
+- No live ChatGPT account has been authorized or queried; availability must be confirmed from that account's catalog.
+- No UI model picker/account-switch refresh integration yet; planned for M5.
+- Provider-specific CI after these commits has not yet been observed. The existing M2 branch has an independent Windows Broker CTest failure; do not attribute it to Provider changes.
+- Exact ChatGPT UI Instant behavior is not claimed.
+
+Official references reviewed:
+- https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference
+- https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations
+- https://developers.openai.com/api/docs/models/gpt-6.2-sol
+- https://developers.openai.com/api/docs/guides/reasoning
