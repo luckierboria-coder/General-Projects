@@ -56,12 +56,18 @@ int wmain(int argc, wchar_t** argv) {
   }
   DWORD isAppContainer = 0;
   if (!GetTokenInformation(childToken, TokenIsAppContainer, &isAppContainer,
-      sizeof(isAppContainer), nullptr) || isAppContainer != 1) {
+      sizeof(isAppContainer), nullptr)) {
     const HRESULT tokenHr = HRESULT_FROM_WIN32(GetLastError());
     CloseHandle(childToken);
     processJob.Terminate(1);
     LocalFree(sidText);
-    return Fail(L"child_not_appcontainer", FAILED(tokenHr) ? tokenHr : E_ACCESSDENIED);
+    return Fail(L"query_child_appcontainer", tokenHr);
+  }
+  if (isAppContainer != 1) {
+    CloseHandle(childToken);
+    processJob.Terminate(1);
+    LocalFree(sidText);
+    return Fail(L"child_token_is_not_appcontainer", E_ACCESSDENIED);
   }
   DWORD sidBytes = 0;
   GetTokenInformation(childToken, TokenAppContainerSid, nullptr, 0, &sidBytes);
