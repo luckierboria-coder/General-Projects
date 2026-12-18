@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <sddl.h>
 #include <objbase.h>
+#include <userenv.h>
 
 RestrictedProcess::~RestrictedProcess() { Close(); }
 void RestrictedProcess::Close() {
