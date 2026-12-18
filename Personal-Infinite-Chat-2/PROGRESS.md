@@ -294,3 +294,38 @@
 3. Launch a suspended AppContainer process using STARTUPINFOEX + SECURITY_CAPABILITIES and assign it to the Job before ResumeThread.
 4. Add runtime tests proving denied access outside the workspace, allowed access inside it, default network restriction and full process-tree termination on Job close.
 5. Keep production MCP STDIO launch disabled until all these tests pass.
+
+
+## 2026-12-18 — M2.1 suspended AppContainer launch primitive
+
+- Added `LaunchRestrictedProcess`: builds a STARTUPINFOEX attribute list with SECURITY_CAPABILITIES, creates the child with CREATE_SUSPENDED, assigns it to the configured Job Object, and only then resumes the primary thread.
+- Added Job Object assignment and explicit job termination APIs.
+- Child environment is now an explicit minimal Unicode environment containing only SystemRoot/WINDIR; it does not inherit the parent environment (and therefore does not inherit provider tokens/API credentials).
+- Added Windows 10 SDK target definition for AppContainer process attributes.
+- This is a low-level primitive only. No workspace ACL is granted, so it cannot yet read/write authorized workspace data. It is not connected to MCP Host and must not be used as a general command runner yet.
+- Runtime CI has not completed in the available GitHub Actions status snapshots: the workflow remains at CMake configure with later steps pending. No successful native compile or CTest result is claimed.
+
+### Next engineering work
+
+1. Diagnose why the current hosted runner remains in CMake configure; inspect completed job logs once GitHub exposes them. Avoid further repeated CI triggers until this is resolved.
+2. Add a dedicated workspace ACL grant routine using AppContainer SID, restricted to a single canonical authorized root, with ACL snapshot/rollback and reparse-point checks.
+3. Add broker IPC with framed messages, strict schema validation, bounded stdout/stderr, timeout and cancellation.
+4. Add runtime tests for allowed workspace access, denied outside paths, no credential inheritance, Job process-tree termination, and no network capability.
+5. Only after those tests pass, wire the broker to MCP STDIO process launch.
+
+## 2026-12-18 — M2.1 suspended AppContainer launch primitive
+
+- Added `LaunchRestrictedProcess`: builds a STARTUPINFOEX attribute list with SECURITY_CAPABILITIES, creates the child suspended, assigns it to the configured Job Object, and resumes the primary thread only after successful assignment.
+- Added Job Object assignment and explicit termination APIs.
+- The child receives an explicit minimal Unicode environment containing only SystemRoot/WINDIR; the parent environment is not inherited, preventing provider tokens/API credentials from leaking into MCP child processes.
+- Added the Windows 10 SDK target definition required by AppContainer process attributes.
+- This remains a low-level primitive only. No workspace ACL is granted, so it cannot access authorized workspace data. It is not connected to MCP Host and must not yet be used as a general command runner.
+- Available GitHub Actions snapshots still show the hosted runner at CMake configure with subsequent steps pending. No successful native compile or CTest result is claimed.
+
+### Next engineering work
+
+1. Diagnose the hosted runner's CMake configure delay; inspect completed job logs when GitHub exposes them. Avoid repeatedly triggering CI until resolved.
+2. Implement a workspace ACL grant restricted to one canonical authorized root, including ACL snapshot/rollback and reparse-point checks.
+3. Add broker IPC with framed messages, strict schema validation, bounded stdout/stderr, timeout and cancellation.
+4. Add runtime tests for allowed workspace access, denied outside paths, no credential inheritance, Job process-tree termination and absent network capabilities.
+5. Wire the broker to MCP STDIO only after these tests pass.
