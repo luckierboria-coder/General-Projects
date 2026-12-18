@@ -14,8 +14,10 @@ static int Fail(const wchar_t* stage, HRESULT hr) {
 int wmain(int argc, wchar_t** argv) {
   if (argc == 2 && std::wstring(argv[1]) == L"--probe-child") {
     wchar_t secret[2]{};
-    return GetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", secret, 2) == 0 &&
-      GetLastError() == ERROR_ENVVAR_NOT_FOUND ? 0 : 42;
+    const bool secretMissing = GetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", secret, 2) == 0 &&
+      GetLastError() == ERROR_ENVVAR_NOT_FOUND;
+    Sleep(3000);
+    return secretMissing ? 0 : 42;
   }
   if (argc != 2 || std::wstring(argv[1]) != L"--self-test") {
     std::wcerr << L"PIC2 Windows Process Broker prototype. Use --self-test.\n"; return 2;
