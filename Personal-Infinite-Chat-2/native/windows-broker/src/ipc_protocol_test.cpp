@@ -34,7 +34,7 @@ int main() {
   const std::string invalidUtf8("\xC3\x28", 2);
   assert(!EncodeFrame(invalidUtf8, frame, error) && error == "invalid_utf8");
 
-  const std::string unicode = u8"{\"text\":\"你好\"}";
+  const std::string unicode = "{\"text\":\"你好\"}";
   assert(EncodeFrame(unicode, frame, error));
   assert(DecodeFrame(frame, decoded, error) && decoded == unicode);
 
