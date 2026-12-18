@@ -40,27 +40,52 @@ HRESULT LaunchRestrictedProcess(
     DeleteProcThreadAttributeList(attributes);
     return HRESULT_FROM_WIN32(GetLastError());
   }
-  // Preserve the per-drive current-directory pseudo-variable in the custom
-  // environment block. Without it CreateProcessW can fail with Win32 error 203.
+  // Build an allowlisted Unicode environment. Inheriting the full parent
+  // environment could leak credentials; an overly small hand-built block can
+  // omit Windows runtime variables needed during process creation.
   if (workingDirectory.size() < 3 || workingDirectory[1] != L':') {
     DeleteProcThreadAttributeList(attributes);
     return E_INVALIDARG;
   }
   std::vector<std::wstring> environmentEntries{
     L"=" + workingDirectory.substr(0, 2) + L"=" + workingDirectory,
+    L"ComSpec=" + std::wstring(systemRoot, rootLength) + L"\\System32\\cmd.exe",
+    L"OS=Windows_NT",
+    L"SystemDrive=" + workingDirectory.substr(0, 2),
+    L"SystemRoot=" + std::wstring(systemRoot, rootLength),
     L"WINDIR=" + std::wstring(systemRoot, rootLength),
-    L"SystemRoot=" + std::wstring(systemRoot, rootLength)
+    L"PATH=" + std::wstring(systemRoot, rootLength) + L"\\System32"
   };
+  // Preserve only a narrow set of non-secret OS runtime variables.
+  LPWCH parentEnvironment = GetEnvironmentStringsW();
+  if (parentEnvironment) {
+    for (const wchar_t* entry = parentEnvironment; *entry;) {
+      std::wstring value(entry);
+      entry += value.size() + 1;
+      if (value.empty() || value[0] == L'=') continue;
+      const auto separator = value.find(L'=');
+      if (separator == std::wstring::npos) continue;
+      const std::wstring name = value.substr(0, separator);
+      if (_wcsicmp(name.c_str(), L"PROCESSOR_ARCHITECTURE") == 0 ||
+          _wcsicmp(name.c_str(), L"NUMBER_OF_PROCESSORS") == 0) {
+        environmentEntries.push_back(value);
+      }
+    }
+    FreeEnvironmentStringsW(parentEnvironment);
+  }
   std::sort(environmentEntries.begin(), environmentEntries.end(),
     [](const std::wstring& left, const std::wstring& right) {
+      const bool leftDrive = !left.empty() && left[0] == L'=';
+      const bool rightDrive = !right.empty() && right[0] == L'=';
+      if (leftDrive != rightDrive) return leftDrive;
       return _wcsicmp(left.c_str(), right.c_str()) < 0;
     });
   std::vector<wchar_t> minimalEnvironment;
   for (const auto& entry : environmentEntries) {
     minimalEnvironment.insert(minimalEnvironment.end(), entry.begin(), entry.end());
-    minimalEnvironment.push_back(L'\0');
+    minimalEnvironment.push_back(L'\\0');
   }
-  minimalEnvironment.push_back(L'\0');
+  minimalEnvironment.push_back(L'\\0');
 
   HRESULT resultHr = S_OK;
   if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
