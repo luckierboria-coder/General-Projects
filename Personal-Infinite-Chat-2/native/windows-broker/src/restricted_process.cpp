@@ -34,8 +34,8 @@ HRESULT LaunchRestrictedProcess(
   security.Capabilities = nullptr;
 
   wchar_t systemRoot[32768]{};
-  const DWORD rootLength = GetEnvironmentVariableW(L"SystemRoot", systemRoot, static_cast<DWORD>(std::size(systemRoot)));
-  if (rootLength == 0 || rootLength >= std::size(systemRoot)) {
+  const DWORD rootLength = GetEnvironmentVariableW(L"SystemRoot", systemRoot, static_cast<DWORD>(sizeof(systemRoot) / sizeof(systemRoot[0])));
+  if (rootLength == 0 || rootLength >= (sizeof(systemRoot) / sizeof(systemRoot[0]))) {
     DeleteProcThreadAttributeList(attributes);
     return HRESULT_FROM_WIN32(GetLastError());
   }
