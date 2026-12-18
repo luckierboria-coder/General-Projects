@@ -23,6 +23,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Configure native Windows Broker
+        run: cmake -S Personal-Infinite-Chat-2/native/windows-broker -B Personal-Infinite-Chat-2/native/windows-broker/build -A x64
+
+      - name: Build native Windows Broker
+        run: cmake --build Personal-Infinite-Chat-2/native/windows-broker/build --config Release
+
+      - name: Test native Windows Broker primitives
+        run: ctest --test-dir Personal-Infinite-Chat-2/native/windows-broker/build -C Release --output-on-failure
+
       - name: Setup Node.js 24
         uses: actions/setup-node@v5
         with:
