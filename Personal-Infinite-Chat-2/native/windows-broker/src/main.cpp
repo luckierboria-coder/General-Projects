@@ -41,7 +41,7 @@ int wmain(int argc, wchar_t** argv) {
   SetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", L"must-not-inherit");
   RestrictedProcess child;
   hr = LaunchRestrictedProcess(identity, processJob, cmd,
-    L"cmd.exe /d /c if defined PIC2_BROKER_TEST_SECRET (exit /b 42) else (exit /b 0)",
+    L"cmd.exe /d /c if defined PIC2_BROKER_TEST_SECRET (exit /b 42) else (timeout /t 3 /nobreak >nul & exit /b 0)",
     system32, child);
   SetEnvironmentVariableW(L"PIC2_BROKER_TEST_SECRET", nullptr);
   if (FAILED(hr)) { LocalFree(sidText); return Fail(L"restricted_launch", hr); }
