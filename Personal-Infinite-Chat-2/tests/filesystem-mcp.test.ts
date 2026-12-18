@@ -34,6 +34,7 @@ describe("filesystem MCP STDIO integration", () => {
     expect(status.tools).toBeGreaterThanOrEqual(5);
     const read = await host.callTool("filesystem", "read_file", { path: "note.txt" });
     expect(JSON.stringify(read.content)).toContain("PIC2 workspace probe");
-    await expect(host.callTool("filesystem", "read_file", { path: "../outside.txt" })).rejects.toThrow();
+    const outside = await host.callTool("filesystem", "read_file", { path: "../outside.txt" });
+    expect(outside.isError).toBe(true);
   });
 });
