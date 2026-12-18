@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(pic2_windows_broker VERSION 0.1.0 LANGUAGES CXX)
-add_executable(pic2-broker src/main.cpp src/app_container.cpp src/job_guard.cpp)
+add_executable(pic2-broker src/main.cpp src/app_container.cpp src/job_guard.cpp src/restricted_process.cpp)
 target_compile_features(pic2-broker PRIVATE cxx_std_20)
 target_compile_definitions(pic2-broker PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
 target_compile_options(pic2-broker PRIVATE /W4 /WX /permissive- /guard:cf)
