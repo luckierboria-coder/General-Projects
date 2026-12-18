@@ -530,3 +530,25 @@ The filesystem server is a tool implementation, not yet production-connected. Pa
 3. Verify permission approval for `write_file`; do not auto-allow based on annotations.
 4. Complete AppContainer workspace ACL, network, process-tree and cancellation tests.
 5. Only then enable production Broker-backed MCP spawning.
+
+
+## 2026-12-18 — Filesystem MCP STDIO integration and CI serialization
+
+### New implementation
+- Added a real `@pic2/filesystem-mcp-server` workspace package.
+- MCP tools: `list_directory`, `read_file`, `search_files`, `search_content`, and approval-gated `write_file`.
+- Workspace root is mandatory via `PIC2_WORKSPACE_ROOT`; no implicit unrestricted root is selected.
+- Existing paths are canonicalized with `realpath`; traversal and ordinary symlink escapes are rejected.
+- Bounded output: 256 KiB read, 1 MiB per searched file and 1 MiB write; recursion and result counts capped; .git/node_modules and symlink traversal excluded from recursive search.
+- Delete and shell execution are intentionally not included in this server.
+- Added path-guard unit tests and a real MCP STDIO integration test that starts the server, discovers its tools, reads a workspace file and checks an outside-workspace read is returned as an MCP error.
+- Added the new package to TypeScript project references and package build scripts.
+
+### CI issue found and corrected
+- The old workflow ran a parallel Node validation job while the Windows job generated and committed package-lock.json. The parallel job could check out before the lockfile commit and fail `npm ci` with “Missing: @pic2/filesystem-mcp-server from lock file”.
+- Removed the redundant parallel job. The single Windows job now performs lockfile generation, optional branch commit, `npm ci`, typecheck, tests and Electron build in order.
+- Added same-branch workflow concurrency so newer commits cancel superseded CI runs.
+- Latest completed evidence before the filesystem integration changes: Windows native Broker configure/build/CTest passed; Node typecheck and existing unit/integration tests passed on `c3063a9`.
+- The run for `8bcd89a` passed native configure/build/CTest and generated/committed the updated lockfile; dependency installation was still running when this entry was written. The new filesystem tests have not yet passed CI.
+
+**Current status:** Filesystem MCP implementation is committed but not accepted until the single-job Windows CI passes. Production MCP process spawning remains disabled pending full OS security acceptance.
