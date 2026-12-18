@@ -274,7 +274,7 @@ def _http_error_summary(exc):
     for name in allowed:
         value = headers.get(name) if hasattr(headers, "get") else None
         if value:
-            value = re.sub(r"[\\r\\n\\t]", " ", str(value))[:180]
+            value = re.sub(r"[\r\n\t]", " ", str(value))[:180]
             metadata.append(f"{name}={value}")
     try:
         body = exc.read(1024)
@@ -316,7 +316,7 @@ def _fetch_public_share_html(url, proxy, timeout):
                 html_bytes = read_bounded_response(response, MAX_SNAPSHOT_BYTES)
             break
         except HTTPError as exc:
-            if exc.code in (429, 500, 502, 503, 504):
+            if exc.code == 408 or exc.code == 429 or 500 <= exc.code <= 599:
                 if attempt + 1 < NETWORK_READ_ATTEMPTS:
                     time.sleep(_retry_delay(getattr(exc, "headers", {}), attempt))
                     continue
