@@ -431,3 +431,10 @@ Recommended next priorities:
 Delivery after changes: describe files/reasons; run python -m unittest discover -s tests -v; verify Actions success for packaging changes; separately report offline success/cloud build success/online validation success and update this document.
 
 v2.1.1: new-format markers without complete conversation trigger structural diagnostics and extended browser attempt. Local share HTML/Chrome view-source import still verifies identity, message count and integrity. Do not guess unknown protocols or silently relax checks. Actual failure sample pending.
+
+
+## 11. 2026-12-18 HTTP 5xx 故障分类开发
+
+开发分支 `fix/share-http-503-diagnostics` 在 `export_shares.py` 中新增 `ShareHTTPError`：公开分享页的 408、429 及 5xx 在最多三次有限重试后作为独立 HTTP 故障抛出，不再被吞掉并伪装成普通 HTML 解析失败。重试耗尽后仅执行一次 Headless 浏览器交叉检查；常见 503 错误页会被识别。错误摘要只保留白名单响应头和错误体长度/短哈希，不记录 Cookie、完整错误体或聊天正文。
+
+回归测试新增：持续 503 有界重试、503 后恢复成功、503 后单次浏览器交叉检查。CI 尚未运行前不得将该分支称为已验证发布版。HTTP 503 仍意味着服务端没有提供可归档的会话数据；此补丁只改善分类、减少无效重试并保留诊断证据。
