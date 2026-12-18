@@ -6,9 +6,11 @@ import subprocess
 import sys
 import unittest
 from unittest.mock import patch
+from email.message import Message
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from export_shares import _fetch_public_share_html, embedded_share_data, fetch_rendered
+from export_shares import ShareHTTPError, _fetch_public_share_html, embedded_share_data, fetch_rendered
 
 URL = "https://chatgpt.com/share/01234567-89ab-cdef-0123-456789abcdef"
 SHARE_ID = URL.rsplit("/", 1)[-1]
@@ -143,6 +145,42 @@ class TestShareFetch(unittest.TestCase):
              patch("export_shares.subprocess.run", return_value=empty):
             with self.assertRaisesRegex(RuntimeError, "HTML 0 字节"):
                 fetch_rendered(URL, None, None, 30, 1000)
+
+
+    def test_persistent_http_503_is_reported_after_bounded_retries(self):
+        headers = Message()
+        headers["Content-Type"] = "text/html"
+        error = HTTPError(URL, 503, "Service Unavailable", headers, None)
+        opener = SimpleNamespace(open=lambda request, timeout: (_ for _ in ()).throw(error))
+        with patch("export_shares.build_opener", return_value=opener), \
+             patch("export_shares.time.sleep") as sleeper:
+            with self.assertRaises(ShareHTTPError) as caught:
+                _fetch_public_share_html(URL, None, 30)
+        self.assertEqual(caught.exception.status, 503)
+        self.assertEqual(sleeper.call_count, 2)
+
+    def test_transient_http_503_then_valid_response_recovers(self):
+        headers = Message()
+        headers["Content-Type"] = "text/html"
+        error = HTTPError(URL, 503, "Service Unavailable", headers, None)
+        good = MockResponse(embedded_fixture())
+        opener = SimpleNamespace(open=unittest.mock.Mock(side_effect=[error, good]))
+        with patch("export_shares.build_opener", return_value=opener), \
+             patch("export_shares.time.sleep"):
+            self.assertEqual(_fetch_public_share_html(URL, None, 30), embedded_fixture())
+        self.assertEqual(opener.open.call_count, 2)
+
+    def test_persistent_http_503_gets_one_browser_cross_check_and_clear_error(self):
+        error = ShareHTTPError(503, "Server=cloudflare")
+        page = b"<html><body><h1>503</h1>Unable to load details</body></html>"
+        output = subprocess.CompletedProcess([], 0, page, b"")
+        with patch("export_shares._fetch_public_share_html", side_effect=error), \
+             patch("export_shares.find_browser", return_value="fake-chrome.exe"), \
+             patch("export_shares.subprocess.run", return_value=output) as runner:
+            with self.assertRaisesRegex(RuntimeError, "服务端暂时不可用.*HTTP 503"):
+                fetch_rendered(URL, None, None, 30, 1000)
+        self.assertEqual(runner.call_count, 1)
+
 
 
 if __name__ == "__main__":

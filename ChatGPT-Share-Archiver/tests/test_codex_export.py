@@ -1,5 +1,7 @@
 """Offline regression tests; no OpenAI network access or browser required."""
 import json
+from email.message import Message
+from urllib.error import HTTPError
 import sys
 import threading
 from types import SimpleNamespace
@@ -112,6 +114,44 @@ class TestCodex(unittest.TestCase):
                 return FakeResponse()
         with patch('export_shares.build_opener', return_value=FakeOpener()):
             self.assertEqual(fetch_codex_snapshot(COD_URL), data)
+
+
+    def test_codex_http_503_retries_then_recovers(self):
+        data = fixture()
+        body = json.dumps(data).encode()
+        class FakeResponse:
+            headers = {"Content-Type": "application/json", "Content-Length": str(len(body))}
+            url = "https://chatgpt.com/backend-api/wham/shared_threads/" + COD_URL.rsplit("/", 1)[-1]
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def read(self, n): return body
+        headers = Message()
+        headers["Retry-After"] = "0"
+        error = HTTPError(COD_URL, 503, "Service Unavailable", headers, None)
+        class FakeOpener:
+            def __init__(self): self.calls = 0
+            def open(self, request, timeout):
+                self.calls += 1
+                if self.calls == 1: raise error
+                return FakeResponse()
+        opener = FakeOpener()
+        with patch("export_shares.build_opener", return_value=opener), \
+             patch("export_shares.time.sleep") as sleeper:
+            self.assertEqual(fetch_codex_snapshot(COD_URL), data)
+        self.assertEqual(opener.calls, 2)
+        sleeper.assert_called_once_with(0.0)
+
+    def test_codex_persistent_http_503_has_safe_diagnostic(self):
+        headers = Message()
+        headers["Server"] = "cloudflare"
+        error = HTTPError(COD_URL, 503, "Service Unavailable", headers, None)
+        class FakeOpener:
+            def open(self, request, timeout): raise error
+        with patch("export_shares.build_opener", return_value=FakeOpener()), \
+             patch("export_shares.time.sleep"):
+            with self.assertRaisesRegex(RuntimeError, "Codex 快照接口持续 HTTP 503.*Server=cloudflare"):
+                fetch_codex_snapshot(COD_URL)
+
 
 
 if __name__ == '__main__':
