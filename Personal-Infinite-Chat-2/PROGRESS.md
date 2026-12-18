@@ -329,3 +329,28 @@
 3. Add broker IPC with framed messages, strict schema validation, bounded stdout/stderr, timeout and cancellation.
 4. Add runtime tests for allowed workspace access, denied outside paths, no credential inheritance, Job process-tree termination and absent network capabilities.
 5. Wire the broker to MCP STDIO only after these tests pass.
+
+
+## 2026-12-18 — M2.2 Broker self-test expanded
+
+- Extended native `--self-test` to launch `cmd.exe` under the AppContainer identity, create the child suspended, assign it to a Job Object, then resume it.
+- The parent sets a synthetic `PIC2_BROKER_TEST_SECRET` variable before launch; the child exits non-zero if it sees that variable. The broker passes an explicit minimal environment, so this checks that parent environment variables are not inherited.
+- The test waits at most 15 seconds and validates the child exit code.
+- This test has been added to CTest through the existing `broker-self-test` target. It is not yet confirmed passing; the latest GitHub Actions run for commit `d59a2f424fd8967603217b7b18d2e479f14f0d99` is queued.
+- Still missing: workspace ACL grants, path/reparse-point enforcement inside the Broker, IPC, streaming, task cancellation/timeout, process-tree kill verification, and production MCP wiring.
+
+### Important status
+
+Do not describe M2 as complete or claim local computer operation is available. The Broker is still an in-development native component. Its only current end-to-end self-test is a simple AppContainer child launch and environment inheritance check, pending Windows CI evidence.
+
+## 2026-12-18 — M2.2 Broker self-test expanded
+
+- Extended native `--self-test` to launch `cmd.exe` under the AppContainer identity, create the child suspended, assign it to a Job Object, and only then resume it.
+- The parent sets a synthetic `PIC2_BROKER_TEST_SECRET` variable before launch; the child fails if that variable is present. The Broker supplies an explicit minimal environment, verifying that parent environment variables are not inherited.
+- The test has a 15-second wait bound and validates the child exit code.
+- This test is wired into CTest through the existing `broker-self-test` target. It is not yet confirmed passing; GitHub Actions for commit `d59a2f424fd8967603217b7b18d2e479f14f0d99` is queued.
+- Still missing: workspace ACL grants, in-Broker path/reparse-point enforcement, IPC, output streaming, task cancellation/timeout, process-tree termination verification, and production MCP wiring.
+
+### Important status
+
+M2 is not complete and PIC2 cannot yet operate on the user's computer. The Broker remains in development. Its only current end-to-end self-test is a basic AppContainer child launch and environment-inheritance check, pending Windows CI evidence.
