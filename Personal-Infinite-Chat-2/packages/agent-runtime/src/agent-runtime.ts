@@ -59,6 +59,16 @@ function serializeResult(result: McpCallResult): string {
   return JSON.stringify({ untrusted: true, result });
 }
 
+async function awaitWithAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) throw signal.reason ?? new Error("Agent turn cancelled");
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason ?? new Error("Agent turn cancelled"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
+
 function assertSafeSchema(schema: Record<string, unknown>): void {
   const serialized = JSON.stringify(schema);
   if (serialized.length > 65_536) throw new Error("MCP tool schema exceeds the 64 KiB limit");
@@ -218,7 +228,7 @@ export class AgentRuntime {
                 serverId: binding.serverId,
                 toolName: binding.toolName
               });
-              approved = await (request.approvalHandler?.(permissionContext) ?? Promise.resolve(false));
+              approved = await awaitWithAbort(request.approvalHandler?.(permissionContext) ?? Promise.resolve(false), request.signal);
             }
 
             request.onEvent?.({
