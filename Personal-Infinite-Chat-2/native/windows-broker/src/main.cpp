@@ -80,21 +80,10 @@ int wmain(int argc, wchar_t** argv) {
     return Fail(L"child_token_user", tokenHr);
   }
 
-  DWORD isAppContainer = 0;
-  if (!GetTokenInformation(childToken, TokenIsAppContainer, &isAppContainer,
-      sizeof(isAppContainer), nullptr)) {
-    const HRESULT tokenHr = HRESULT_FROM_WIN32(GetLastError());
-    CloseHandle(childToken);
-    processJob.Terminate(1);
-    LocalFree(sidText);
-    return Fail(L"query_child_appcontainer", tokenHr);
-  }
-  if (isAppContainer != 1) {
-    CloseHandle(childToken);
-    processJob.Terminate(1);
-    LocalFree(sidText);
-    return Fail(L"child_token_is_not_appcontainer", E_ACCESSDENIED);
-  }
+  // TokenAppContainerSid is the authoritative token payload: a non-null
+  // SID must be returned and must exactly match the requested profile.
+  // Querying TokenIsAppContainer separately fails with ERROR_NOACCESS on the
+  // hosted Windows runner even though ordinary TOKEN_USER queries succeed.
   DWORD sidBytes = 0;
   GetTokenInformation(childToken, TokenAppContainerSid, nullptr, 0, &sidBytes);
   if (GetLastError() != ERROR_INSUFFICIENT_BUFFER || sidBytes == 0) {
