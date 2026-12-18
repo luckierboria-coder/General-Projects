@@ -135,7 +135,7 @@ class TestCodex(unittest.TestCase):
                 if self.calls == 1: raise error
                 return FakeResponse()
         opener = FakeOpener()
-        with patch("export_shares.build_opener", return_value=opener), \\
+        with patch("export_shares.build_opener", return_value=opener), \
              patch("export_shares.time.sleep") as sleeper:
             self.assertEqual(fetch_codex_snapshot(COD_URL), data)
         self.assertEqual(opener.calls, 2)
@@ -147,7 +147,7 @@ class TestCodex(unittest.TestCase):
         error = HTTPError(COD_URL, 503, "Service Unavailable", headers, None)
         class FakeOpener:
             def open(self, request, timeout): raise error
-        with patch("export_shares.build_opener", return_value=FakeOpener()), \\
+        with patch("export_shares.build_opener", return_value=FakeOpener()), \
              patch("export_shares.time.sleep"):
             with self.assertRaisesRegex(RuntimeError, "Codex 快照接口持续 HTTP 503.*Server=cloudflare"):
                 fetch_codex_snapshot(COD_URL)
