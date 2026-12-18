@@ -7,6 +7,7 @@
     { "path": "packages/provider-adapters" },
     { "path": "packages/agent-runtime" },
     { "path": "packages/database" },
-    { "path": "mcp-servers/test-server" }
+    { "path": "mcp-servers/test-server" },
+    { "path": "mcp-servers/filesystem" }
   ]
 }
