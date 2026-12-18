@@ -13,7 +13,12 @@ class SingleCallProvider implements ProviderAdapter {
   capabilitiesFor(_modelId: string): ProviderCapabilities {
     return { streaming: true, structuredToolCalling: true, toolSchemaMode: "mock", cancellation: true, usageReporting: false };
   }
-  async *stream(_request: ProviderRequest): AsyncIterable<ProviderEvent> {
+  async *stream(request: ProviderRequest): AsyncIterable<ProviderEvent> {
+    if (request.input.some(item => item.type === "function_call_output")) {
+      yield { type: "text_delta", delta: "Rejected safely." };
+      yield { type: "response_completed" };
+      return;
+    }
     yield { type: "tool_call", callId: "safety-call", name: this.name, argumentsJson: this.argumentsJson };
     yield { type: "response_completed" };
   }
