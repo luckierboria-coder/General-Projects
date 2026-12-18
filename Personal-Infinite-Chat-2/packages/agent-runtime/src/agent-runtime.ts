@@ -7,6 +7,7 @@ import type { ApprovalHandler, PermissionPolicy } from "@pic2/permissions";
 export interface AgentRunRequest {
   conversationId: string;
   model: string;
+  reasoningEffort?: "low" | "medium" | "high" | "xhigh" | "max";
   userMessage: string;
   history?: ProviderInputItem[];
   provider: ProviderAdapter;
@@ -129,6 +130,7 @@ export class AgentRuntime {
         model: request.model,
         input,
         tools,
+        ...(request.reasoningEffort ? { reasoningEffort: request.reasoningEffort } : {}),
         signal: request.signal
       })) {
         if (event.type === "text_delta") {
