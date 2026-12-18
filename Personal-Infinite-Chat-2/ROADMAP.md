@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M0 | 审计 PIC1、SIWC、MCP SDK、Windows 安全并冻结架构 | 形成审计、Provider 可行性、安全和架构文档 | **完成** |
 | M1 | 桌面基础、SQLite、Provider Adapter、MCP Host、Agent Runtime、权限骨架 | Mock Provider 通过结构化 function_call 调用测试 MCP Server，获得结果并完成最终回复 | **完成 — Windows CI 49490363431 / 后续分支 CI 49490968207** |
-| M2.0 | Windows 原生 Process Broker：AppContainer + Job Objects | MSVC 编译及 Windows 运行测试；授权目录 ACL、网络默认关闭、进程树终止、超时/取消通过 | **进行中：实施计划已冻结，代码未开始** |
+| M2.0 | Windows 原生 Process Broker：AppContainer + Job Objects | MSVC 编译及 Windows 运行测试；授权目录 ACL、网络默认关闭、进程树终止、超时/取消通过 | **进行中：AppContainer/Job Object 基础原型已提交；Windows 编译与自检 CI 排队中；尚无进程隔离验收** |
 | M2.1 | 文件系统 MCP Server | 真实句柄路径验证；读写、Diff、删除审批；路径穿越/reparse point/敏感文件测试 | 计划 |
 | M2.2 | Process/Developer MCP Servers：EXE、Node、Python、Git、.NET、CMake、独立 PowerShell | Windows 工具链 smoke tests、输出限制、环境隔离、取消与超时 | 计划 |
 | M2.3 | MCP Host 生产接入与动态管理 UI | 生产 STDIO 只经 Broker；Server 生命周期、工具发现、日志、权限和故障恢复 | 计划 |
