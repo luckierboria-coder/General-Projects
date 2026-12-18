@@ -268,7 +268,13 @@ export class SIWCResponsesProvider extends ResponsesProviderBase {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
     });
     if (!response.ok) throw new Error(`SIWC model catalog request failed: HTTP ${response.status}`);
-    return parseSiwcModelCatalog(await response.json());
+    return parseSiwcModelCatalog(await response.json()).map(model => ({
+      ...model,
+      capabilities: this.capabilitiesFor(model.id),
+      ...(this.capabilitiesFor(model.id).contextWindow !== undefined
+        ? { contextWindow: this.capabilitiesFor(model.id).contextWindow }
+        : {})
+    }));
   }
 
   protected async createClient(): Promise<OpenAI> {
