@@ -34,6 +34,13 @@ python scripts/export_shares.py https://chatgpt.com/share/01234567-89ab-cdef-012
 - 新增静态选项、控件值、表单、表格分组等支持；不执行脚本或推断未知动态状态。未知组件继续使用 Markdown/附属资料回退。
 - 图片上限单张 2 MiB、去重资源总量 12 MiB，JSON 导入上限 128 MiB。验证 Base64、长度、MIME 文件签名与 SHA-256，不宣称像素级解码或原图精度校验。
 
+## v2.2.0 官方数据导出导入（开发中）
+
+- 新增 `scripts/official_export.py`：直接读取 ChatGPT 官方数据导出 ZIP 中的 `conversations.json`，不解压到磁盘；限制 ZIP 总解压大小、JSON 大小、文件数、会话数和单会话消息数。
+- 保留 user/assistant 消息树顺序、分支节点、时间戳、消息 ID 和可读文本；非文本/多模态消息用明确占位符提示，原始会话数据在 JSON 源数据中保留。
+- 新增命令行转换器：`python scripts/import_official_export.py <ChatGPT-export.zip> --output chat_archives`，为每条会话输出离线 HTML 与 JSON。
+- 该功能尚未支持通过 GUI 选择 ZIP，也尚未实现已登录浏览器 CDP 采集；导入后需要检查消息数量与分支顺序。官方导出中未包含的内容无法恢复。
+
 ## v2.1.2 HTTP 故障分类（开发分支）
 
 - 将公开分享页持续 HTTP 408/429/5xx 与 HTML/JSON 解析失败分开报告。对 408、429 及 5xx 执行最多三次有限重试，尊重短 Retry-After；重试耗尽后进行一次 Headless 浏览器交叉检查，不再重复启动多个浏览器模式。
