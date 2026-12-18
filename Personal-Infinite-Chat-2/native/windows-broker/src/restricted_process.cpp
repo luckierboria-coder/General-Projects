@@ -1,6 +1,7 @@
 #include "restricted_process.h"
 #include <vector>
 #include <string>
+#include <algorithm>
 
 RestrictedProcess::~RestrictedProcess() { Close(); }
 void RestrictedProcess::Close() {
@@ -39,13 +40,26 @@ HRESULT LaunchRestrictedProcess(
     DeleteProcThreadAttributeList(attributes);
     return HRESULT_FROM_WIN32(GetLastError());
   }
-  std::wstring rootEntry = L"SystemRoot=" + std::wstring(systemRoot, rootLength);
-  std::wstring windirEntry = L"WINDIR=" + std::wstring(systemRoot, rootLength);
+  // Preserve the per-drive current-directory pseudo-variable in the custom
+  // environment block. Without it CreateProcessW can fail with Win32 error 203.
+  if (workingDirectory.size() < 3 || workingDirectory[1] != L':') {
+    DeleteProcThreadAttributeList(attributes);
+    return E_INVALIDARG;
+  }
+  std::vector<std::wstring> environmentEntries{
+    L"=" + workingDirectory.substr(0, 2) + L"=" + workingDirectory,
+    L"WINDIR=" + std::wstring(systemRoot, rootLength),
+    L"SystemRoot=" + std::wstring(systemRoot, rootLength)
+  };
+  std::sort(environmentEntries.begin(), environmentEntries.end(),
+    [](const std::wstring& left, const std::wstring& right) {
+      return _wcsicmp(left.c_str(), right.c_str()) < 0;
+    });
   std::vector<wchar_t> minimalEnvironment;
-  minimalEnvironment.insert(minimalEnvironment.end(), rootEntry.begin(), rootEntry.end());
-  minimalEnvironment.push_back(L'\0');
-  minimalEnvironment.insert(minimalEnvironment.end(), windirEntry.begin(), windirEntry.end());
-  minimalEnvironment.push_back(L'\0');
+  for (const auto& entry : environmentEntries) {
+    minimalEnvironment.insert(minimalEnvironment.end(), entry.begin(), entry.end());
+    minimalEnvironment.push_back(L'\0');
+  }
   minimalEnvironment.push_back(L'\0');
 
   HRESULT resultHr = S_OK;
