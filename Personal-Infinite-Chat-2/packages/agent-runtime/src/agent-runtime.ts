@@ -113,6 +113,9 @@ export class AgentRuntime {
     const bindings = new Map<string, ToolBinding>();
     const tools = catalog.map(descriptor => {
       const name = providerToolName(descriptor.serverId, descriptor.name);
+      if (bindings.has(name)) {
+        throw new Error(`MCP provider tool-name collision: ${name}. Refusing ambiguous tool routing.`);
+      }
       const providerTool: ProviderToolDefinition = {
         name,
         ...(descriptor.description ? { description: descriptor.description } : {}),
