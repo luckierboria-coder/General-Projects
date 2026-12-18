@@ -12,3 +12,13 @@ HRESULT JobGuard::Create() {
   }
   handle_ = job; return S_OK;
 }
+HRESULT JobGuard::Assign(HANDLE process) {
+  if (!handle_ || !process) return E_HANDLE;
+  if (!AssignProcessToJobObject(handle_, process)) return HRESULT_FROM_WIN32(GetLastError());
+  return S_OK;
+}
+HRESULT JobGuard::Terminate(UINT exitCode) {
+  if (!handle_) return E_HANDLE;
+  if (!TerminateJobObject(handle_, exitCode)) return HRESULT_FROM_WIN32(GetLastError());
+  return S_OK;
+}
