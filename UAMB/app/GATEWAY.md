@@ -1,4 +1,4 @@
-# UAMB 0.11.0 · local gateway preview
+# UAMB 0.12.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -30,9 +30,26 @@ No desktop installer or arbitrary commands. Do not allow untrusted concurrent ed
 
 Enable Require matching MCP Roots or append `--client-roots`. Default mode keeps local and token grants without requesting Roots. Strict mode requests roots/list on discovery and invocation. Use the exact canonical local directory as a file URI, including case. A parent, child or alias does not match. Mount a narrower folder explicitly.
 
-客户端需声明 roots 能力并响应请求。支持变更通知时发送 `notifications/roots/list_changed`，网关会通知客户端刷新工具清单。无能力、空列表、请求失败、超过 128 项或超时（5 秒）均不提供本地工具。严格模式仅支持内置工具，不能与第三方注册表混用。目录声明不会创建挂载或覆盖令牌授权。
+客户端需声明 roots 能力并响应请求。支持变更通知时发送 `notifications/roots/list_changed`，网关会通知客户端刷新工具清单。无能力、空列表、请求失败、超过 128 项或超时（5 秒）均不提供本地工具。严格模式只接受逐项绑定目录的第三方工具注册表。目录声明不会创建挂载或覆盖令牌授权。
 
-Clients must advertise Roots and respond. Send notifications/roots/list_changed after updates to trigger tool rediscovery. Missing support, empty or failed replies, over 128 entries or a five-second timeout expose no local tools. Strict mode supports built-ins only and rejects nonempty third-party registries. Roots never add mounts or override token grants.
+Clients must advertise Roots and respond. Send notifications/roots/list_changed after updates to trigger tool rediscovery. Missing support, empty or failed replies, over 128 entries or a five-second timeout expose no local tools. Strict mode requires explicit per-peer root bindings for registered tools. Roots never add mounts or override token grants.
+
+## 第三方 Roots 转发 / Per-peer forwarding
+
+仅限经审核的 Node stdio 工具。命令行同时使用 `--client-roots --registry /absolute/registry.json`。每个注册项必须新增如下字段并重新核准注册表哈希。
+
+For reviewed Node stdio tools, combine both flags above. Add this field to each entry and renew registry approval.
+
+```json
+{ "root": { "mount": "local", "path": "/absolute/project" } }
+```
+
+path 必须与挂载的规范绝对路径完全相同。服务包应放在所有挂载目录外，目录不得交叠。每项限一个挂载，仅支持 tools。HTTP/SSE 需同时授权目录和工具，如 `UAMB_SCOPES=local,@files.read_text_file`。只有客户端声明该目录时才会启动服务。下游请求 roots/list 时只收到本机重新生成的单个 file URI。服务对其包目录和绑定的整个目录有读取权限，包括敏感文件。仅使用受信任的独立测试目录。普通模式不接受 root 字段。
+
+Use an exact canonical absolute path and disjoint package and mount directories. One root per tools-only entry. HTTP/SSE scopes must include both the mount and tool. The client must declare this directory before the worker starts. Only a locally generated file URI is shared with the peer. The worker receives read access to its package and the entire pinned folder. Keep secrets out. Normal mode rejects root bindings.
+
+每次发现或调用独立启动并关闭进程，增加延迟，不保留服务状态。撤销通知会关闭本会话正在运行的绑定进程，不能撤回已发出的数据。Node 权限机制不提供针对恶意代码的完整隔离。
+Each discovery or call starts a fresh process. This adds latency and loses worker state. Withdrawal notifications close active bound workers in that session. Previously disclosed data cannot be recalled. Node permissions are not a sandbox for hostile code.
 
 ## 语法检查与审计 / Syntax checks and audit
 

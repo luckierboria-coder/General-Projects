@@ -55,3 +55,8 @@ Reuse file_info and add parse-only JS checks, redacted tool events and per-sessi
 
 新增可选 Roots 协商、目录撤销及工具列表刷新。兼容模式维持原行为。
 Optional Roots negotiation, withdrawal and tool list refresh. Compatibility mode preserves existing behavior.
+
+# 0.12.0 preview · UAMB-012
+
+第三方工具按请求获取单个已批准的 Roots 目录，支持通知撤销和令牌隔离。默认模式不授予额外项目访问权限。
+Approved external tools receive one pinned Root per request. Change notifications withdraw access in the session. Default mode does not grant additional project access.

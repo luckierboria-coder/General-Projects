@@ -12,11 +12,12 @@ function localPath(uri) {
   return value.endsWith(path.sep) ? value.slice(0, -1) : value;
 }
 
-export function clientRoots(server, mounts) {
+export function clientRoots(server, mounts, invalidate) {
   let revision = 0;
   server.setNotificationHandler(RootsListChangedNotificationSchema, async () => {
     if (!server.getClientCapabilities()?.roots) return;
     revision++;
+    invalidate();
     await server.sendToolListChanged();
   });
 

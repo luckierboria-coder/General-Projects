@@ -16,3 +16,4 @@
 | Electron D02 | Windows + Linux CI · 可选目录列表与正文搜索 / opt-in listing and text search via SDK |
 | D03 · Electron + MCP | Windows / Linux · 文件详情、JS 语法检查和活动记录 / metadata, JS checks and activity verified |
 | MCP Roots · 0.11 | stdio、HTTP、SSE 内置工具授权和撤销 / scoped built-ins, no third-party forwarding |
+| MCP Roots · 0.12 | 双服务隔离与在途撤销，Linux 官方 Filesystem 2.5.0 / peer isolation, in-flight withdrawal and official Linux filesystem check |

@@ -18,7 +18,32 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     minimum = LoggingLevelSchema.options.indexOf(params.level);
     return {};
   });
-  const authorize = mounts ? clientRoots(server, mounts) : undefined;
+  const active = new Set();
+  const stopWorkers = () => Promise.allSettled([...active].map(worker => worker.close()));
+  const authorize = mounts ? clientRoots(server, mounts, stopWorkers) : undefined;
+
+  // A Roots-bound worker never survives its originating request. In particular
+  // no previous process can supply cached data after a silent client withdrawal.
+  async function withWorker(plugin, permit, signal, work) {
+    const { root } = plugin.item;
+    if (!root) return work(plugin, (await plugin.ready()).client);
+    if (!permit(root.mount) || active.size >= 4) throw Error('Root unavailable');
+    const worker = new Plugin(plugin.item, info, async () => {}, permit);
+    active.add(worker);
+    const cancel = () => { worker.close().catch(() => {}); };
+    signal.addEventListener('abort', cancel, { once: true });
+    let result;
+    try {
+      const { client } = await worker.ready();
+      if (!permit(root.mount)) throw Error('Root withdrawn');
+      result = await work(worker, client);
+    } finally {
+      signal.removeEventListener('abort', cancel);
+      try { await worker.close(); } finally { active.delete(worker); }
+    }
+    if (!permit(root.mount)) throw Error('Root withdrawn');
+    return result;
+  }
   const progress = progressScope();
   const plugins = [];
   const routes = new Map();
@@ -28,7 +53,9 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     const tools = item.tools.filter(name => allowed.includes('@' + item.name + '.' + name));
     const catalog = item.catalog.filter(entry => allowed.includes(catalogGrant(item.name, entry)));
     if (!tools.length && !catalog.length) continue;
-    const plugin = new Plugin({ ...item, tools, catalog }, info, () => server.sendToolListChanged());
+    if (item.root && !allowed.includes(item.root.mount)) continue;
+    const config = { ...item, tools, catalog };
+    const plugin = item.root ? { item: config } : new Plugin(config, info, () => server.sendToolListChanged());
     plugins.push(plugin);
     for (const name of tools) {
       routes.set('ext_' + item.name + '__' + name, { plugin, name });
@@ -38,10 +65,10 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     const permit = authorize && await authorize(extra);
     const tools = builtin.filter(tool => !permit || permit(routes.get(tool.name).namespace));
     for (const plugin of plugins) {
-      if (!plugin.item.tools.length) continue;
+      if (!plugin.item.tools.length || (plugin.item.root && !permit(plugin.item.root.mount))) continue;
       try {
-        const { client } = await plugin.ready();
-        const available = await plugin.directory.list(client);
+        const available = await withWorker(plugin, permit, extra.signal,
+          (worker, client) => worker.directory.list(client));
         for (const [name, inputSchema] of available) {
           tools.push({
             name: 'ext_' + plugin.item.name + '__' + name,
@@ -53,7 +80,10 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
         console.error('Unavailable MCP server: ' + plugin.item.name);
       }
     }
-    return { tools };
+    return { tools: !permit ? tools : tools.filter(tool => {
+      const route = routes.get(tool.name);
+      return permit(route.namespace ?? route.plugin.item.root.mount);
+    }) };
   });
   if (hasTools) server.setRequestHandler(CallToolRequestSchema, progress(async ({ params }, extra) => {
     const route = routes.get(params.name);
@@ -70,8 +100,12 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
           if (permit && !permit(route.namespace)) result = unavailable();
         }
       } else {
-        const { client } = await route.plugin.ready();
-        result = await route.plugin.directory.call(client, route.name, args, extra.signal, extra.onprogress);
+        const permit = authorize && await authorize(extra);
+        result = await withWorker(route.plugin, permit, extra.signal, (worker, client) =>
+          worker.directory.call(client, route.name, args, extra.signal,
+            permit && extra.onprogress ? event => {
+              if (permit(worker.item.root.mount)) extra.onprogress(event);
+            } : extra.onprogress));
       }
     } catch { result = unavailable(); }
     // Derive categories only from registered routes, never from untrusted request text.
@@ -87,11 +121,12 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     }
     return result;
   }));
-  server.onclose = () => Promise.allSettled(plugins.map(plugin => plugin.close()));
+  const persistent = plugins.filter(plugin => !plugin.item.root);
+  server.onclose = () => Promise.allSettled([stopWorkers(), ...persistent.map(plugin => plugin.close())]);
   return {
     server,
     async connect(transport) {
-      await attachCatalog(server, plugins, progress);
+      await attachCatalog(server, persistent, progress);
       return server.connect(transport);
     },
     close: () => server.close(),

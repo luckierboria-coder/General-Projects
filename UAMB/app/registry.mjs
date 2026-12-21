@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import { ToolDirectory } from './tool-directory.mjs';
+import { pathToFileURL } from 'node:url';
+import { ListRootsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { OrderedStdioClientTransport } from './progress.mjs';
 
@@ -14,6 +16,10 @@ const spec = z.array(z.strictObject({
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   args: z.array(z.string().max(1024).refine(s => !s.includes('\0'))).max(16).default([]),
   tools: z.array(z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/)).max(32).default([]),
+  root: z.strictObject({
+    mount: z.string().regex(/^[a-z][a-z0-9_]{0,23}$/),
+    path: z.string().min(1).max(4096)
+  }).optional(),
   catalog: catalogSpec
 })).min(1).max(4);
 
@@ -39,6 +45,29 @@ export async function loadRegistry(file, approval) {
   return entries;
 }
 
+export function validateRootBindings(registry, mounts) {
+  for (const { root, entry, catalog } of registry) {
+    if (!mounts && !root) continue;
+    if (!mounts || !root || catalog.length || mounts.get(root.mount) !== root.path ||
+        /[*,]/.test(root.path)) throw Error('Expected one pinned tool-only mount in client Roots mode');
+    // Package read access must not include any other mounted project.
+    const dir = path.dirname(entry);
+    for (const base of mounts.values()) {
+      if (overlap(dir, base) || (base !== root.path && overlap(root.path, base))) {
+        throw Error('Use separate non-overlapping package and project directories');
+      }
+    }
+  }
+}
+
+function overlap(a, b) {
+  function inside(parent, target) {
+    const rel = path.relative(parent, target);
+    return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep);
+  }
+  return inside(a, b) || inside(b, a);
+}
+
 async function verify(item) {
   if (await fs.realpath(item.entry) !== item.entry ||
       digest(await fs.readFile(item.entry)) !== item.sha256) throw Error('Unapproved server entry');
@@ -49,18 +78,28 @@ export class Plugin {
   #pending;
   #client;
   #closed = false;
+  #closing;
 
-  constructor(item, info, notify) {
+  constructor(item, info, notify, permit) {
+    this.permit = permit;
     this.directory = new ToolDirectory(item.tools, notify);
     this.item = item;
     this.info = info;
   }
 
   async #start() {
-    const { entry, args } = this.item;
+    const { entry, args, root } = this.item;
     await verify(this.item);
     if (this.#closed) throw Error('Session closed');
-    const client = new Client(this.info);
+    if (root && (await fs.realpath(root.path) !== root.path || !this.permit?.(root.mount) || this.#closed)) {
+      throw Error('Root unavailable');
+    }
+    const client = new Client(this.info, root ? { capabilities: { roots: {} } } : undefined);
+    if (root) {
+      client.setRequestHandler(ListRootsRequestSchema, () => ({
+        roots: !this.#closed && this.permit(root.mount) ? [{ uri: pathToFileURL(root.path).href }] : []
+      }));
+    }
     this.#client = client;
     const dir = path.dirname(entry);
     client.onclose = () => {
@@ -74,7 +113,8 @@ export class Plugin {
       const options = { timeout: 8000 };
       await client.connect(new OrderedStdioClientTransport({
         command: process.execPath, cwd: dir, stderr: 'ignore',
-        args: ['--permission', '--allow-fs-read=' + dir, '--', entry, ...args]
+        args: ['--permission', '--allow-fs-read=' + dir,
+          ...(root ? ['--allow-fs-read=' + root.path] : []), '--', entry, ...args]
       }), options);
       await this.directory.attach(client);
       const state = { client, catalog: await discover(client, this.item) };
@@ -96,8 +136,9 @@ export class Plugin {
   }
 
   async close() {
+    if (this.#closed) return this.#closing;
     this.#closed = true;
     this.onShutdown?.();
-    await this.#client?.close();
+    return this.#closing = this.#client?.close();
   }
 }
