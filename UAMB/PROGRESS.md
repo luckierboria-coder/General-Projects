@@ -79,3 +79,8 @@ Per-peer single-message sampling implemented. M1 remains partial. See the stage 
 
 真实 Codex CLI 通过无密钥 stdio 验收，M1 仍部分完成。未变更运行代码。
 Real Codex CLI passed keyless stdio checks. M1 remains partial. Runtime unchanged.
+
+## UAMB-016 · agent/codex/uamb-016
+
+Electron 概览新增已授权 stdio 服务的按需检测。M1 仍部分完成，详见[复审](docs/devlogs/2026-12-21-UAMB-016.md)。
+Electron Overview now checks approved stdio servers on demand. M1 remains partial.

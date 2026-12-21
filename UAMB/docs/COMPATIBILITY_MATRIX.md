@@ -20,3 +20,4 @@
 | MCP Roots · 0.12 | 双服务隔离与在途撤销，Linux 官方 Filesystem 2.5.0 / peer isolation, in-flight withdrawal and official Linux filesystem check |
 | MCP Elicitation · 0.13 | 已审核布尔和枚举表单，SDK 夹具 / approved boolean and enum forms, SDK fixtures |
 | Sampling · 0.14 | 单次文本，SDK 模拟回复，未调用付费模型 / one text request, scripted SDK replies, no paid model |
+| Electron · UAMB-016 | 手动检查本地 Node stdio 服务，Linux 官方 Filesystem 2.5.0 实测 / on-demand stdio checks, real Filesystem 2.5.0 on Linux |

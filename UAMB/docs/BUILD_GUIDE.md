@@ -76,3 +76,28 @@ After building in app, use a separate temporary installation path. The test crea
 npm install --prefix /tmp/uamb-client --ignore-scripts --no-audit --no-fund @openai/codex@0.179.0
 node scripts/check-codex.mjs /tmp/uamb-client/node_modules/@openai/codex/bin/codex.js
 ```
+
+<a id="peer-health"></a>
+
+## UAMB-016 · 检查已授权服务 / Check approved servers
+
+1. 按[注册表说明](../app/GATEWAY.md)审核服务代码、依赖、入口、参数及授权。仅使用可信的本地 Node 服务，最多四个。启动服务本身可以产生副作用。Review code, dependencies, entry points, arguments and grants first. Starting a trusted Node peer can have side effects.
+2. 启动 Electron 前，设置 UAMB_REGISTRY_PATH 为注册表文件绝对路径，UAMB_REGISTRY_SHA256 为人工审核后固定的 SHA-256。不要在启动脚本中自动更新哈希。Set the absolute registry path and previously approved digest before launching Electron. Never refresh the digest automatically.
+3. 在概览展开“已授权 MCP 服务”，点击“检查服务”。完成后显示检查时间及各项结果。修复故障后再次点击。Open Approved MCP servers in Overview and select Check servers. Repeat after repair.
+
+PowerShell 示例 / Example from app
+
+```powershell
+$env:UAMB_REGISTRY_PATH = 'C:\UAMB\registry.json'
+$env:UAMB_REGISTRY_SHA256 = '<approved 64-character digest>'
+npm start
+```
+
+Linux
+
+```sh
+UAMB_REGISTRY_PATH=/absolute/registry.json UAMB_REGISTRY_SHA256='<approved 64-character digest>' npm start
+```
+
+检查独立于目录共享。每次检查先验证注册表与入口，临时启动服务，执行 MCP 初始化、发现和 ping，关闭服务后重新核验。任何入口校验失败会使整份结果失效。要求客户端 Roots 的服务跳过。单服务限时 12 秒，辅助进程限时 20 秒。检查不会调用业务工具、自动重启服务或为共享网关授予新权限。变更批准哈希后需退出应用再启动。
+Each snapshot verifies the registry and entries before launch and after shutdown. It checks initialization, discovery and ping. Invalid approval invalidates the entire snapshot. Roots-bound peers are skipped. The probe budget is 12 seconds per peer and 20 seconds for the helper. No business tool calls, automatic recovery or extra gateway grants. Quit and relaunch to change the pinned digest.
