@@ -11,3 +11,21 @@ npm run build:gateway
 
 输出 dist/gateway，保留整个目录。使用 [客户端配置](../app/GATEWAY.md)。将 GATEWAY_ENTRY 设为 dist/gateway/gateway.mjs 后再次运行 npm run test:gateway 验证产物。
 Keep the entire dist/gateway directory. Repeat the gateway test with GATEWAY_ENTRY set to dist/gateway/gateway.mjs. Desktop packaging requires additional vendor assets.
+
+## D01 · 从桌面启动 / Launch from Electron
+
+在 app 目录完成上述安装后补装 Electron，运行源码。无需隧道运行包。
+After the dependency installation above, install Electron and run from source. Local mode requires no tunnel binary.
+
+```sh
+node node_modules/electron/install.js
+npm start
+```
+
+1. 在 Overview 找到 UAMB 本地网关。按需勾选诊断，点击“选择目录并启动”，仅选择无敏感内容的目录。In Overview, optionally enable diagnostics and select a trusted folder without secrets.
+2. 在可信 MCP 客户端选择 Streamable HTTP，填入显示的完整 /mcp 地址，点击“复制令牌”，粘贴到 Bearer token 栏。若手工配置请求头，使用 `Authorization: Bearer <token>`。Use the displayed URL and copied Bearer token with a trusted client.
+3. 调用 local_read_file，传入目录内相对路径。诊断仅支持 local_terminal 的 pwd 和 node_version。Call local_read_file with a relative path. Diagnostics support pwd and node_version only.
+4. 点击“停止共享”或退出应用。收起窗口不会停止共享。重新启动后更新地址和令牌。Stop sharing or quit the app. Minimizing keeps access active. Refresh the endpoint and token after restart.
+
+此路径独立于原 Local MCP 隧道控件。不要将网关 ZIP 当成桌面安装包。
+The original Local MCP tunnel has separate controls. The gateway ZIP does not include Electron.

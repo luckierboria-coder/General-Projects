@@ -1083,6 +1083,37 @@ function createTray() {
   refreshTrayMenu();
 }
 
+const gateway = require('./desktop-gateway').desktopGateway({
+  runtime: resolveNodeRuntime,
+  entry: path.join(__dirname, '..', 'gateway.mjs'),
+  clipboard,
+  changed: state => {
+    if (win && !win.isDestroyed()) win.webContents.send('gateway:changed', state);
+  }
+});
+let choosingGatewayFolder = false;
+ipcMain.handle('gateway:control', async (event, action, terminal) => {
+  if (quitting || !win || event.senderFrame !== win.webContents.mainFrame ||
+      event.senderFrame.url.split('#')[0] !== require('node:url').pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href) {
+    throw Error('Unavailable');
+  }
+  if (action === 'start') {
+    if (choosingGatewayFolder || gateway.state().status !== 'stopped') throw Error('Gateway busy');
+    choosingGatewayFolder = true;
+    try {
+      const result = await dialog.showOpenDialog(win, {
+        title: '选择只读共享目录 / Select read-only folder', properties: ['openDirectory']
+      });
+      if (!quitting && !result.canceled && result.filePaths.length === 1) {
+        await gateway.start(result.filePaths[0], terminal === true);
+      }
+    } finally { choosingGatewayFolder = false; }
+  } else if (action === 'stop') await gateway.stop();
+  else if (action === 'copy') gateway.copy();
+  else if (action !== 'state') throw Error('Unknown gateway action');
+  return gateway.state();
+});
+
 ipcMain.handle('state:get', getPublicState);
 ipcMain.handle('peer:list', () => peerNetwork?.list() || { running: false, peers: [] });
 ipcMain.handle('peer:invite', () => peerNetwork.invite());
@@ -1283,6 +1314,7 @@ app.on('before-quit', event => {
   if (updateCheckTimer) clearInterval(updateCheckTimer);
   (async () => {
     try {
+      await gateway.stop();
       if (process.platform !== 'linux') await stopTunnel('local');
       await stopTunnel('browser');
       await stopTunnel('meta');

@@ -8,3 +8,6 @@ Templates accept one trailing ID. Updates require exact URI matches. There is no
 
 进度不持久化，缓冲、过载或断线可能丢失中间更新。取消需下游配合。长任务与持久队列尚待实现。
 Progress is transient. Buffering, overload or disconnects may omit updates. Cancellation requires peer cooperation. Durable tasks are pending.
+
+D01 · 本地一次并发 SSE 回归漏收最后的进度 2/2。三次单独复测及全量复测通过。保留原断言，待跟踪 SDK 同批分派。以最终响应判断完成。
+One concurrent SSE run missed progress 2/2. Three targeted repeats and a full rerun passed with unchanged assertions. Track SDK dispatch timing. Treat the final response as authoritative.

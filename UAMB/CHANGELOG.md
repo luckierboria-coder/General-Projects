@@ -35,3 +35,8 @@ Refresh approved tools and validators together. Reject withdrawn tools and stale
 
 转发调用进度和取消，隔离并发请求，过滤迟到更新。
 Relay progress and cancellation, isolate concurrent requests and suppress late events.
+
+# D01 · Desktop preview
+
+概览页支持无密钥启动、只读目录授权、可选诊断、复制临时令牌、停止共享。保留上游隧道。
+Overview now supports keyless launch, one read-only folder, optional diagnostics, copying an ephemeral token and stopping access. Upstream tunnels remain available.

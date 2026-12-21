@@ -91,10 +91,17 @@ try {
   if (port !== undefined) {
     const listener = await listen(port, keys, owner => createServer(scopes[owner]));
     console.error('UAMB http://127.0.0.1:' + listener.port);
-    for (const event of ['SIGTERM', 'SIGINT']) process.once(event, async () => {
+    async function shutdown() {
       await listener.close();
       await close();
-    });
+      if (process.connected) process.disconnect();
+    }
+    for (const event of ['SIGTERM', 'SIGINT']) process.once(event, shutdown);
+    if (process.send) {
+      process.once('disconnect', shutdown);
+      if (process.connected) process.send(listener.port, error => { if (error) shutdown(); });
+      else await shutdown();
+    }
   } else {
     const server = createServer();
     const stopPlugins = server.server.onclose;

@@ -34,3 +34,25 @@ jobs:
         with:
           name: uamb-gateway-${{ matrix.os }}
           path: UAMB/app/dist/gateway
+  desktop:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: UAMB/app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node_modules/.bin/electron --no-sandbox desktop-smoke.cjs
+      - if: runner.os == 'Windows'
+        run: node node_modules/electron/cli.js desktop-smoke.cjs
