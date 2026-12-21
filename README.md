@@ -8,6 +8,7 @@
 
 | 项目 | 用途 | 文档与构建 |
 | --- | --- | --- |
+| [UAMB](UAMB/) | Universal Agent MCP Bridge | [初始化文档 / Initial documentation](UAMB/README.md) · [进度 / Progress](UAMB/PROGRESS.md) |
 | [Personal Infinite Chat](https://github.com/luckierboria-coder/General-Projects/tree/feature/pic-chat-engine/Personal-Infinite-Chat/) | 本地优先聊天客户端；多账号隔离、多聊天、上下文与记忆；M3 Windows 安装包 CI 已通过，Local Agent 基础实现待 PR #1 集成 | [Agent 指南](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/AGENTS.md) · [路线](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/ROADMAP.md) · [进度](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/PROGRESS.md) |
 | [ChatGPT Share Archiver](ChatGPT-Share-Archiver/) | HTML/JSON 离线归档，兼容旧 XML；项目 README 标注 v2.1.1 | [Agent 指南](ChatGPT-Share-Archiver/AGENTS.md) · [README](ChatGPT-Share-Archiver/README.md) · [Windows CI](.github/workflows/build-chatgpt-share-archiver.yml) |
 | [m3u8-finder](m3u8-finder/) | 经授权的 HLS 资源发现与下载 GUI | [Agent 指南](m3u8-finder/AGENTS.md) · [README](m3u8-finder/README.md)；未配置独立 CI |
@@ -43,6 +44,7 @@ Public source repository and navigation entry for personal general software and 
 
 | Project | Purpose | Documentation and build |
 | --- | --- | --- |
+| [UAMB](UAMB/) | Universal Agent MCP Bridge | [初始化文档 / Initial documentation](UAMB/README.md) · [进度 / Progress](UAMB/PROGRESS.md) |
 | [Personal Infinite Chat](https://github.com/luckierboria-coder/General-Projects/tree/feature/pic-chat-engine/Personal-Infinite-Chat/) | Local-first chat, isolated accounts, concurrent conversations, context and memory; M3 Windows installer CI passed; Local Agent foundation awaits PR #1 integration | [AGENTS.md](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/AGENTS.md) · [Roadmap](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/ROADMAP.md) · [Progress](https://github.com/luckierboria-coder/General-Projects/blob/feature/pic-chat-engine/Personal-Infinite-Chat/PROGRESS.md) |
 | [ChatGPT Share Archiver](ChatGPT-Share-Archiver/) | Offline HTML/JSON archives with legacy XML support; project README identifies v2.1.1 | [Agent guide](ChatGPT-Share-Archiver/AGENTS.md) · [README](ChatGPT-Share-Archiver/README.md) · [Windows CI](.github/workflows/build-chatgpt-share-archiver.yml) |
 | [m3u8-finder](m3u8-finder/) | Authorized HLS discovery/download GUI | [Agent guide](m3u8-finder/AGENTS.md) · [README](m3u8-finder/README.md); no dedicated CI |
