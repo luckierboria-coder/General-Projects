@@ -113,3 +113,11 @@ Linux checks passed 43/43. Source and built gateway each passed 45/45. Verified 
 - 工具发现仅有 local_read_file、local_terminal。读取随机标记，pwd 与临时目录真实路径一致。Only two tools discovered. Read a fresh marker and matched the canonical working directory.
 - 读取真实存在的目录外文件、组合命令均返回 isError。严格 Roots 服务工具集合为空。Traversal to an existing sibling file and a compound command both returned errors. Strict Roots advertised no tools.
 - [握手观察及未验收项 / Handshake observations and open gates](M1_ACCEPTANCE.md)
+
+## UAMB-016 · [桌面复测 / Desktop retest](https://github.com/luckierboria-coder/General-Projects/actions/runs/50814075591)
+
+Linux Node 24 · 既有检查 43/43，构建成功，源码 46/46。官方 Filesystem 2.5.0 服务仅授权 read_text_file，使用已审核注册表运行 node src/peer-health.mjs 返回 ready。多服务夹具覆盖入口变化、缺少批准、服务离线、缺少工具及 Roots 跳过。
+Linux checks passed 43/43, build succeeded and source passed 46/46. The helper reported ready for the approved Filesystem 2.5.0 peer with read_text_file. Fixtures covered entry mutation, absent approval, outage, missing tool and Roots skip.
+
+[首轮](https://github.com/luckierboria-coder/General-Projects/actions/runs/50813857235) Windows 桌面夹具误报离线。将故障标记改为相对已授权包目录定位，未更改权限。Windows、Linux 的 Electron 测试均通过，验证正常、离线、手动复查恢复、注册表变更后清空旧结果。使用测试服务和模拟目录选择器，未验证系统安装包。
+The first Windows desktop fixture reported unavailable. Resolving the outage marker relative to the approved package fixed the test without broader permissions. Windows and Linux Electron passed ready, outage, manual recovery and clearing stale results after manifest change. Fixture service and picker stub, no installer test.

@@ -339,3 +339,9 @@ select:focus,input:focus{outline:2px solid #bfd1ff;outline-offset:1px}
 .uamb-local code { display:block; user-select:text; overflow-wrap:anywhere; padding:5px 0; }
 #gatewayStatus { font-size:13px; color:#526580; }
 #gatewayStatus[data-state=running] { color:#087453; }
+
+.peer-health { margin-top: 12px; }
+.peer-health summary { cursor: pointer; font-weight: 600; }
+.peer-health p, #gatewayPeers { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+#gatewayPeers:not(:empty) { margin-top: 8px; }
+#gatewayPeers [data-health] { padding: 4px 0; font-weight: 600; }

@@ -44,3 +44,8 @@ Check 014, branch and CI. Next review the M1 gates and verify configuration, cap
 
 检查 [015 复审](docs/devlogs/2026-12-21-UAMB-015.md)、分支及 CI。下一阶段建议先复核注册表与上游 Electron 健康检查，再实现已授权服务状态展示。不得仅为刷新状态启动未经批准的进程，严格 Roots 不自动降级。
 Check the stage review, branch and CI. Review registry and upstream Electron health checks before exposing approved peer status. Do not launch unapproved processes or downgrade strict Roots.
+
+## UAMB-016 · M1
+
+先核对 [016 复审](docs/devlogs/2026-12-21-UAMB-016.md) 和分支 CI。下一阶段建议让用户在桌面查看注册表授权摘要及失效原因，核验取消、变更和重新批准。保留手动检测，不自动信任新哈希，不向本机共享会话隐式添加服务。
+Check the review and CI first. Next consider desktop approval summaries and invalidation reasons with cancellation, mutation and reapproval checks. Keep checks manual. Never auto-approve hashes or implicitly expose peers.

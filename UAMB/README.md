@@ -1,6 +1,7 @@
 # UAMB · Universal Agent MCP Bridge
 
 [M1 验收与 Codex CLI 配置 / Acceptance and Codex CLI setup](docs/M1_ACCEPTANCE.md)
+[桌面 MCP 服务健康检查 / Desktop peer health](docs/BUILD_GUIDE.md#peer-health)
 
 0.14 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面概览页已接入本地网关，见[启动步骤](docs/BUILD_GUIDE.md)。
 The local preview exposes read-only files and optional diagnostics over stdio or authenticated loopback Streamable HTTP and SSE with Node.js 24. No model key required. The desktop overview now launches the gateway.
