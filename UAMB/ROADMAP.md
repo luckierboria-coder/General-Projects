@@ -15,3 +15,5 @@
 - M12 发行 / Audit permissions and performance, verify clean installs, upgrades and release checksums on Windows and Linux.
 
 [完整范围 / Full scope](docs/USER_REQUIREMENTS.md)
+
+[UAMB-R01 · 0.8.0 阶段审核及后续复审模板 / Stage review and checklist](docs/ROADMAP_REVIEW.md) · M0/M1 部分完成 / partial.

@@ -12,4 +12,4 @@
 | UAMB-008 | Codex | 007 | 动态工具验证通过 / scoped tool refresh verified |
 | UAMB-009 | Codex | 008 | 进度及取消已验证 / request progress and cancellation verified |
 | UAMB-010 | Open | 009 | MCP 日志级别和审计脱敏 / MCP logging levels and redaction |
-| UAMB-R01 | Codex | 009 | 路线审查 / roadmap review in progress |
+| UAMB-R01 | Codex | 009 | 已审查，M1 部分完成 / reviewed, M1 partial |
