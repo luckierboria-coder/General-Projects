@@ -40,7 +40,7 @@ app.once('browser-window-created', (_event, win) => {
       const read = await client.callTool({ name: 'local_read_file', arguments: { path: 'sample.txt' } });
       assert.equal(read.content[0].text, 'desktop');
       const pwd = await client.callTool({ name: 'local_terminal', arguments: { command: 'pwd' } });
-      assert.equal(fs.realpathSync(pwd.content[0].text), fs.realpathSync(root));
+      assert.equal(fs.realpathSync.native(pwd.content[0].text), fs.realpathSync.native(root));
       await client.close();
       await run('gatewayStop.click()');
       await wait("gatewayStatus.dataset.state === 'stopped'");
