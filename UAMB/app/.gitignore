@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.tmp-tunnel-client/
+vendor/tunnel-client/tunnel-client
+vendor/tunnel-client/tunnel-client.exe
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+bundled/meta-manager-proxy-server.js.tmp
+/vendor/
+/__pycache__/
+/activate-v*.py
+
+# Isolated UI smoke-test images
+/tests/screenshots/
+
+# Checksum-verified release installer extracted for offline build verification.
+/test-artifacts/
+
+# Local operator activation and daily-profile acceptance scripts.
+/tests/activate-companion*.py
+/tests/browser-companion-live-acceptance.mjs

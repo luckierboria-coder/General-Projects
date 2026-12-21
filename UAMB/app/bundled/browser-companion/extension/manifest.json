@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Advertpreneur Browser Companion",
+  "version": "0.3.1",
+  "description": "Local AI tab grouping, watching and owner takeover for Advertpreneur MCP Bridge.",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqrGG1Tnvr08NuceZy1p4iS+txgiIO3oGDM1YQSxURaVeoyJNyNWM6dwF95Q/yyavMfN4K7P+qt7T/rK1/HHNog/60aBn4Nr4ZyAtYAFX0pPiz9hDM+th7I0N72muBYQI/YCtd31I53HhbcQEu+y+eHVZ9+k5Q6UPNmQyvWxHuAmkb0Alp19dOZQvH+ik0v7fdmF9lUwTOAvZYYfh4gJiynB193EQwfBXRoDetJPQ01jbzE086Uv0DhmyYJs8aQxbKGJmQrNM4LXV38J0eZKe3cKY+zt7yJBbFjPJKhDG1RLTqcNqBaKWDhFOD8Dxq8f+xxhmlbCK45s/ZzN85WQftwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "tabGroups",
+    "storage",
+    "debugger",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Advertpreneur Browser Companion",
+    "default_popup": "popup.html"
+  }
+}
