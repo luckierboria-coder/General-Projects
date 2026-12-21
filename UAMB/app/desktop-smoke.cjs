@@ -26,7 +26,7 @@ app.once('browser-window-created', (_event, win) => {
     }
     try {
       await wait('!gatewayStart.disabled');
-      await run('gatewayTerminal.click(); gatewayStart.click()');
+      await run('gatewayBrowse.click(); gatewayTerminal.click(); gatewayStart.click()');
       await wait("gatewayStatus.dataset.state === 'running'");
       const url = await run('gatewayUrl.textContent');
       await run('gatewayCopy.click()');
@@ -37,6 +37,10 @@ app.once('browser-window-created', (_event, win) => {
       await client.connect(new StreamableHTTPClientTransport(new URL(url), {
         requestInit: { headers: { Authorization: 'Bearer ' + token } }
       }));
+      const listing = await client.callTool({ name: 'local_list_files', arguments: {} });
+      assert.equal(JSON.parse(listing.content[0].text).results[0].path, 'sample.txt');
+      const search = await client.callTool({ name: 'local_search_files', arguments: { query: 'desktop' } });
+      assert.equal(JSON.parse(search.content[0].text).results[0].match, 'content');
       const read = await client.callTool({ name: 'local_read_file', arguments: { path: 'sample.txt' } });
       assert.equal(read.content[0].text, 'desktop');
       const pwd = await client.callTool({ name: 'local_terminal', arguments: { command: 'pwd' } });
@@ -45,7 +49,7 @@ app.once('browser-window-created', (_event, win) => {
       await run('gatewayStop.click()');
       await wait("gatewayStatus.dataset.state === 'stopped'");
       await assert.rejects(fetch(url));
-      console.log('Electron start, copy, SDK read, pwd and stop passed');
+      console.log('Electron start, copy, SDK list, search, read, pwd and stop passed');
       app.quit();
     } catch (error) {
       console.error(error.message);

@@ -1,4 +1,4 @@
-# UAMB 0.8.0 · local gateway preview
+# UAMB 0.9.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -23,6 +23,19 @@ Windows example / Windows 示例: ["C:/UAMB/gateway.mjs", "C:/Projects/demo", "-
 
 不含桌面安装程序或任意命令执行。不要允许不可信进程并发修改授权目录或其父目录。
 No desktop installer or arbitrary commands. Do not allow untrusted concurrent edits of the authorized directory or its ancestors.
+
+## 目录和搜索 / File discovery
+
+默认关闭。桌面启动前勾选“允许列目录及搜索正文”，或在命令行添加 `--browse`。stdio 与未显式分配范围的单令牌获得所有挂载的浏览权限。显式 HTTP/SSE 授权需同时包含目录及浏览项，例如 `UAMB_SCOPES=local,@browse:local;docs` 只允许第一个令牌浏览 local，第二个只能按路径读取 docs。请勿共享含机密的目录。
+
+Off by default. Check List and search contents before desktop startup or pass `--browse`. Stdio and a single token without explicit scopes receive discovery for all mounts. Explicit HTTP/SSE grants require both the mount and its discovery scope. In the example above only the first token can browse local. The second can only read docs by path.
+
+- `local_list_files` · `{"path":".","limit":20}` · 当前目录名称、相对路径、类型、大小、修改时间 / immediate entries and metadata
+- `local_search_files` · `{"path":"src","query":"config","limit":20,"offset":0}` · 递归匹配文件名或正文，忽略大小写 / recursive case-insensitive name or content matches
+
+返回 JSON 文本。将 next_offset 用作下页 offset，null 表示本轮无下一页。每页 1–100 条，默认 50。每次翻页重新扫描，目录变化可能造成重复或遗漏。上游至多列出 1,500 项或搜索 3,000 个文件并返回前 200 个匹配。possibly_truncated 提示触及上限，建议缩小 path。正文搜索跳过超过 1,000,000 字节或含零字节的文件。递归时跳过符号链接及常见构建目录，权限错误也可能导致遗漏。
+
+The JSON text includes results and next_offset. Reuse that offset until null. Each page rescans, so changing trees can produce gaps or duplicates. Page size 1–100, default 50. Narrow the path if possibly_truncated signals the upstream caps of 1,500 entries or 3,000 scanned files and 200 matches. Text search skips files over 1,000,000 bytes or containing NUL. Recursive traversal skips symlinks and common build directories. Inaccessible files may be omitted.
 
 ## 多目录 / Multiple projects
 

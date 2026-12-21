@@ -30,3 +30,8 @@ Progress tokens are scoped to active requests in a session. Only progress, total
 
 每次启动使用独立的回环端口和随机令牌。令牌不进入渲染层状态，点击复制后会进入系统剪贴板。停止时仅清除仍与本次令牌相同的当前文本，无法删除历史记录或其他应用保存的副本。共享期间仅向可信客户端提供令牌。原隧道授权与本地共享互相独立。
 Each launch gets an ephemeral loopback endpoint and fresh token. Copying bypasses renderer state but exposes the token to clipboard readers. Stopping clears matching current text only. History and other copies may remain. Legacy tunnel grants are separate.
+
+## D02 · 目录发现 / Discovery
+
+搜索返回文件名及可能敏感的正文片段，扫描范围可超过 read_file 的 512000 字节限制。构建目录过滤仅是遍历优化，不能作为权限隔离。列表可能显示链接本身的元数据，指向授权目录外的目标不可用于读取或搜索。仅共享可信目录。参阅[授权示例](../app/GATEWAY.md)。
+Search can reveal names and snippets from files larger than the read_file limit. Skipped build folders are a traversal optimization, not access controls. Listings may include link metadata. Out-of-root link targets are denied. Only share trusted folders.

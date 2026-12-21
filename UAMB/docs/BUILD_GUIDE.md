@@ -29,3 +29,8 @@ npm start
 
 此路径独立于原 Local MCP 隧道控件。不要将网关 ZIP 当成桌面安装包。
 The original Local MCP tunnel has separate controls. The gateway ZIP does not include Electron.
+
+## D02 · 目录与搜索 / File discovery
+
+启动前按需勾选“允许列目录及搜索正文”，调用 local_list_files 和 local_search_files。变更权限需先停止再启动并更新客户端凭证。详见[网关示例](../app/GATEWAY.md)。
+Enable List and search contents before startup. Stop and restart to change permissions, then refresh credentials. See the gateway guide for SDK tool names and arguments.

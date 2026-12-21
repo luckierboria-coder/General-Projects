@@ -9,3 +9,8 @@ Review agent/codex/uamb-009, PR and CI. UAMB-010 should test session-scoped logg
 
 先核对 [D01 审核](docs/devlogs/2026-12-21-UAMB-D01.md) 和分支 CI。建议下一步复用上游目录列表与搜索，验证目录边界、符号链接、分页和拒绝访问。保留 UAMB-010 脱敏及 SSE 复查。不要直接开启原写入与 Shell。
 Review D01 and CI. Next proposed step is scoped upstream listing/search with containment, symlink, pagination and denial tests. Retain UAMB-010 and SSE follow-up. Keep legacy write and shell disabled for local mode.
+
+## UAMB-D02 · M1
+
+先审查 [D02 日志](docs/devlogs/2026-12-21-UAMB-D02.md) 与分支 CI。建议下一步核对上游 file_info、开发命令授权及操作审计，保留 UAMB-010，不默认开放任意 Shell 或写入。
+Check D02 evidence and branch CI. Next review upstream file_info, bounded development commands and auditing. Retain UAMB-010. Keep arbitrary shell and writes disabled by default.

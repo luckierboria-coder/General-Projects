@@ -36,8 +36,8 @@ test('live authenticated HTTP and legacy SSE sessions', { timeout: 25000 }, asyn
     await fs.writeFile(path.join(dir, name, 'test.txt'), name);
   }
   const a = secret(), b = secret();
-  const child = spawn(process.execPath, [process.env.GATEWAY_ENTRY || 'gateway.mjs', path.join(dir, 'local'), '--mount', 'docs', path.join(dir, 'docs'), '--http', '0'],
-    { env: { ...process.env, UAMB_TOKENS: a + ',' + b, UAMB_SCOPES: 'local;docs' } });
+  const child = spawn(process.execPath, [process.env.GATEWAY_ENTRY || 'gateway.mjs', path.join(dir, 'local'), '--browse', '--mount', 'docs', path.join(dir, 'docs'), '--http', '0'],
+    { env: { ...process.env, UAMB_TOKENS: a + ',' + b, UAMB_SCOPES: 'local,@browse:local;docs' } });
   const clients = [];
   t.after(async () => {
     await Promise.allSettled(clients.map(c => c.close()));
@@ -67,7 +67,13 @@ test('live authenticated HTTP and legacy SSE sessions', { timeout: 25000 }, asyn
     await client.connect(transport);
     const root = key === a ? 'local' : 'docs';
     const tool = root + '_read_file';
-    assert.deepEqual((await client.listTools()).tools.map(item => item.name), [tool]);
+    assert.deepEqual((await client.listTools()).tools.map(item => item.name).sort(),
+      key === a ? ['local_list_files', 'local_read_file', 'local_search_files'] : [tool]);
+    const list = await client.callTool({ name: root + '_list_files', arguments: {} });
+    if (key === a) assert.equal(JSON.parse(list.content[0].text).results[0].path, 'test.txt');
+    else assert.equal(list.isError, true);
+    const other = key === a ? 'docs' : 'local';
+    assert.equal((await client.callTool({ name: other + '_search_files', arguments: { query: 'test' } })).isError, true);
     const read = name => client.callTool({ name, arguments: { path: 'test.txt' } });
     assert.equal((await read(tool)).content[0].text, root);
     assert.equal((await read(key === a ? 'docs_read_file' : 'local_read_file')).isError, true);

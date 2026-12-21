@@ -42,12 +42,17 @@ export class ReadBackend {
     throw Error('Backend lacks read_file');
   }
 
-  async read(name, signal, onprogress) {
+  read(name, signal, onprogress) {
+    return this.call('read_file', { path: name }, signal, onprogress);
+  }
+
+  async call(name, args, signal, onprogress) {
+    if (!['read_file', 'list_files', 'search_files'].includes(name)) throw Error('Not a read tool');
     signal.throwIfAborted();
     const client = await this.connect();
     signal.throwIfAborted();
     return client.callTool({
-      name: 'read_file', arguments: { root: 'project', path: name }
+      name, arguments: { ...args, root: 'project' }
     }, undefined, { signal, onprogress, timeout: 10000 });
   }
 
