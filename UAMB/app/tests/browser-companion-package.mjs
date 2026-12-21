@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {createServer} from 'node:net';
+import {puppeteer} from '../node_modules/chrome-devtools-mcp/build/src/third_party/index.js';
+const packageVersion=JSON.parse(readFileSync('package.json','utf8')).version;
+const root=mkdtempSync(join(tmpdir(),'ap-package-test-')),config=join(root,'config'),data=join(config,'chatgpt-mcp-bridge');
+mkdirSync(data,{recursive:true,mode:0o700});
+writeFileSync(join(data,'settings.json'),JSON.stringify({automaticUpdateChecks:false,startLocalOnLaunch:false,startBrowserOnLaunch:false,startMetaOnLaunch:false,startAtLogin:false,browserCompanion:true}),{mode:0o600});
+const fakeTunnel=join(root,'fixture-tunnel');
+writeFileSync(fakeTunnel,"#!/usr/bin/env node\nrequire('node:fs').appendFileSync(process.env.HOME+'/fixture-pids',String(process.pid)+'\\n');setInterval(()=>{},1000);\n",{mode:0o700});
+const sock=createServer();await new Promise(r=>sock.listen(0,'127.0.0.1',r));const port=sock.address().port;await new Promise(r=>sock.close(r));
+let app,browser;let logs='';
+const wait=async(fn,name,ms=15000)=>{const end=Date.now()+ms;while(Date.now()<end){try{const v=await fn();if(v)return v;}catch{}await new Promise(r=>setTimeout(r,120));}throw Error('Timeout '+name+'\n'+logs.slice(-2500));};
+try{
+ const exe=resolve('dist/linux-unpacked/mcp-bridge');
+ app=spawn(exe,['--remote-debugging-port='+port,'--remote-debugging-address=127.0.0.1'],{env:{...process.env,HOME:root,XDG_CONFIG_HOME:config,XDG_CACHE_HOME:join(root,'cache'),XDG_DATA_HOME:join(root,'data')},stdio:['ignore','pipe','pipe']});
+ app.stderr.on('data',d=>logs+=d.toString());app.stdout.on('data',d=>logs+=d.toString());
+ const version=await wait(async()=>{const res=await fetch('http://127.0.0.1:'+port+'/json/version');return res.ok&&await res.json();},'packaged Electron DevTools');
+ browser=await puppeteer.connect({browserWSEndpoint:version.webSocketDebuggerUrl,defaultViewport:null});
+ const page=await wait(async()=>(await browser.pages()).find(p=>p.url().includes('renderer/index.html')),'packaged renderer');
+ await wait(()=>page.evaluate(v=>!!window.bridge&&document.querySelector('#topVersion')?.textContent.includes(v),packageVersion),'real IPC version');
+ const state=await page.evaluate(()=>window.bridge.getState());
+ assert.equal(state.appVersion,packageVersion);
+ assert.equal(state.hasApiKey,false);
+ assert.equal(state.localRunning,false);assert.equal(state.browserRunning,false);assert.equal(state.metaRunning,false);
+ console.log('PASS packaged Electron starts in isolated profile with all production tunnels off');
+ await page.evaluate(()=>document.querySelector('#tab-browser').click());
+ await wait(()=>page.evaluate(()=>document.querySelector('#companionBadge').textContent==='Offline'),'offline panel');
+ assert.equal(await page.evaluate(()=>document.querySelector('#companionTakeover').disabled),true);
+ console.log('PASS packaged renderer calls real preload and IPC; inactive companion fails safely');
+ const settings=JSON.parse(readFileSync(join(data,'settings.json'),'utf8'));assert.equal(settings.browserCompanion,true);
+ assert.ok(await page.evaluate(()=>typeof window.bridge.companionControl==='function'));
+ console.log('PASS packaged preview settings and companion IPC exposed');
+ const keyFile=join(data,'runtime-key.bin');
+ const opaque=Buffer.from('fixture-encrypted-key-unreadable');
+ writeFileSync(keyFile,opaque,{mode:0o600});
+ await page.evaluate(()=>window.bridge.saveSettings({apiKey:'',rememberApiKey:true,startAtLogin:false,automaticUpdateChecks:false}));
+ assert.deepEqual(readFileSync(keyFile),opaque);
+ console.log('PASS unrelated settings preserve temporarily unreadable encrypted key');
+ assert.ok(await page.evaluate(()=>typeof window.bridge.companionSetup==='function'));
+ const copied=await page.evaluate(()=>window.bridge.companionCopyPath());
+ assert.equal(copied.extension,join(data,'chrome-extension'));
+ assert.equal(await page.evaluate(()=>window.bridge.companionExtensionPath()),copied.extension);
+ assert.ok(JSON.parse(readFileSync(join(copied.extension,'manifest.json'),'utf8')).manifest_version===3);
+ assert.ok(JSON.parse(readFileSync(join(config,'google-chrome','NativeMessagingHosts','com.advertpreneur.browser_companion.json'),'utf8')).allowed_origins.includes('chrome-extension://'+copied.extensionId+'/'));
+ console.log('PASS real packaged copy path prepares extension and registers native host in isolated user folder');
+
+ await page.evaluate(async (fixture)=>window.bridge.saveSettings({apiKey:'fixture-only-not-a-real-key',rememberApiKey:false,customTunnelClient:fixture,browserTunnelId:'tunnel_'+'a'.repeat(32),startAtLogin:false,automaticUpdateChecks:false}),fakeTunnel);
+ await page.evaluate(()=>window.bridge.startBrowser());
+ const ids=()=>{try{return readFileSync(join(root,'fixture-pids'),'utf8').trim().split('\n').filter(Boolean).map(Number);}catch{return []}};
+ await wait(()=>ids().length===1,'fixture tunnel launch');
+ process.kill(ids()[0],'SIGTERM');
+ await wait(()=>ids().length===2,'automatic tunnel recovery',22000);
+ assert.equal(await page.evaluate(async()=>(await window.bridge.getState()).browserRunning),true);
+ console.log('PASS packaged process recovers a failed fixture tunnel');
+ await page.evaluate(()=>window.bridge.stopBrowser());
+ await new Promise(r=>setTimeout(r,6000));
+ assert.equal(ids().length,2);
+ assert.equal(await page.evaluate(async()=>(await window.bridge.getState()).browserRunning),false);
+ console.log('PASS deliberate stop is respected by recovery watchdog');
+ console.log('RESULT 7 packaged application checks passed');
+}finally{
+ await browser?.disconnect().catch(()=>{});
+ if(app&&app.exitCode===null){app.kill('SIGTERM');await Promise.race([new Promise(r=>app.once('exit',r)),new Promise(r=>setTimeout(r,2500))]);if(app.exitCode===null)app.kill('SIGKILL');}
+ try{for(const p of readFileSync(join(root,'fixture-pids'),'utf8').trim().split('\n').map(Number))if(p>1){try{process.kill(p,'SIGTERM')}catch{}}}catch{}
+ rmSync(root,{recursive:true,force:true});
+}

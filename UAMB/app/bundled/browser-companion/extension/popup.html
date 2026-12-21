@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Browser Companion</title><link rel="stylesheet" href="popup.css"></head>
+<body><header><span class="mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 32 32" fill="none"><path d="M4 3V25L10 19L16 29L20 26L14 16H25Z" fill="currentColor" stroke="white" stroke-width="1.4"/></svg></span><div><h1>Browser Companion</h1><p>Advertpreneur MCP</p></div></header>
+<main><div class="connection"><span id="dot" aria-hidden="true"></span><strong id="connection">Connecting…</strong><span id="count"></span></div>
+<section aria-labelledby="activeTitle"><div class="eyebrow" id="activeTitle">CURRENT TAB</div><h2 id="activeLabel">Checking browser</h2><p id="activeDetail">Waiting for the local bridge.</p><button id="takeover" class="primary" disabled>Take over this tab</button></section>
+<div class="section-head"><h2>Agent tabs</h2><button id="global" class="quiet" disabled>Pause all</button></div><div id="tabs" class="tabs"></div>
+<div class="preferences"><label><span>Group new AI tabs<small>Keep your own tabs untouched.</small></span><input type="checkbox" id="groupTabs" checked></label><label><span>Pause on tab switch<small>Off lets you watch AI activity.</small></span><input type="checkbox" id="pauseOnOpen"></label></div>
+<p id="notice" role="status" aria-live="polite"></p></main><footer>Local connection only · No browsing history stored</footer><script src="popup.js" type="module"></script></body></html>

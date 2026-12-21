@@ -1,0 +1,23 @@
+// Explicit registration only. No Chrome launch, policy change, or extension installation.
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';import {createHash} from 'node:crypto';
+const root=path.dirname(fileURLToPath(import.meta.url));
+const args=process.argv.slice(2);
+const get=key=>{const i=args.indexOf(key);return i<0?undefined:args[i+1];};
+const config=get('--config-home')||process.env.XDG_CONFIG_HOME||path.join(process.env.HOME,'.config');
+const control=get('--control-dir')||path.join(config,'chatgpt-mcp-bridge','browser-companion');
+const runtime=get('--node')||process.execPath;
+const userData=get('--user-data-dir')||process.env.CHROME_USER_DATA_DIR||path.join(config,'google-chrome');
+if(![config,control,runtime,root,userData].every(x=>path.isAbsolute(x)))throw Error('Absolute paths required');
+const key=Buffer.from(JSON.parse(fs.readFileSync(path.join(root,'extension','manifest.json'),'utf8')).key,'base64');
+const id=createHash('sha256').update(key).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));
+const folder=path.join(userData,'NativeMessagingHosts');
+const wrapperDir=path.join(config,'chatgpt-mcp-bridge','native-hosts');
+fs.mkdirSync(folder,{recursive:true,mode:0o700});fs.mkdirSync(wrapperDir,{recursive:true,mode:0o700});
+const wrapper=path.join(wrapperDir,'advertpreneur-browser-companion');
+const quote=s=>"'"+s.replaceAll("'","'\"'\"'")+"'";
+fs.writeFileSync(wrapper,'#!/bin/sh\nexport AP_COMPANION_CONTROL_DIR='+quote(control)+'\nexec '+quote(runtime)+' '+quote(path.join(root,'native-host.mjs'))+' "$@"\n',{mode:0o700});
+fs.chmodSync(wrapper,0o700);
+const host={name:'com.advertpreneur.browser_companion',description:'Local Advertpreneur browser controls',path:wrapper,type:'stdio',allowed_origins:['chrome-extension://'+id+'/']};
+const hostFile=path.join(folder,host.name+'.json');
+fs.writeFileSync(hostFile,JSON.stringify(host,null,2)+'\n',{mode:0o600});
+console.log(JSON.stringify({hostFile,wrapper,extension:path.join(root,'extension'),extensionId:id}));

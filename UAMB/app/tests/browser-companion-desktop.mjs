@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {readFileSync,mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {puppeteer} from '../node_modules/chrome-devtools-mcp/build/src/third_party/index.js';
+const bootstrap=readFileSync('tests/ui_layout_cdp.py','utf8').match(/BOOTSTRAP=r"""([\s\S]*?)"""/)[1];
+let browser;
+const checks=[];const check=(name,condition)=>{assert.ok(condition,name);checks.push(name);console.log('PASS',name);};
+const wait=async(fn,desc)=>{const end=Date.now()+4500;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,80));}throw Error('Timeout: '+desc);};
+try{
+ browser=await puppeteer.launch({headless:true,executablePath:(process.env.CHROME_PATH||process.env.HOME+'/.local/bin/google-chrome'),args:['--no-first-run','--disable-background-networking','--disable-sync']});
+ const page=(await browser.pages())[0],errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.evaluateOnNewDocument(bootstrap);
+ await page.goto(pathToFileURL(resolve('src/renderer/index.html')).href);
+ await wait(()=>page.evaluate(()=>!!document.querySelector('#tab-browser')),'renderer loaded');
+ const click=selector=>page.evaluate(s=>document.querySelector(s).click(),selector);
+ await click('#tab-browser');
+ await wait(()=>page.evaluate(()=>document.querySelector('#companionStatus').textContent==='1 managed tab · Ready'),'initial state');
+ check('browser controls visible in Browser panel',await page.evaluate(()=>!document.querySelector('#panel-browser').hidden&&document.querySelector('#companionTabs').options.length===2));
+ await wait(()=>page.evaluate(()=>document.querySelector('#companionExtensionPath').value.endsWith('/chrome-extension')),'extension path');
+ check('extension path is shown as a read-only field',await page.evaluate(()=>document.querySelector('#companionExtensionPath').readOnly));
+ await click('#companionCopyPath');await wait(()=>page.evaluate(()=>document.querySelector('#companionSetupResult').textContent.includes('Folder path copied')),'copy path');
+ check('copy path confirms preparation',await page.evaluate(()=>!document.querySelector('#companionCopyPath').disabled));
+ await click('#companionOpenExtensions');await wait(()=>page.evaluate(()=>document.querySelector('#companionSetupResult').textContent.includes('Chrome Extensions opened')),'open extensions');
+ await click('#companionSetup');await wait(()=>page.evaluate(()=>document.querySelector('#companionSetupResult').textContent.includes('Extension ready and folder path copied')),'guided setup');
+ check('guided setup confirms path and Chrome opening',await page.evaluate(()=>document.querySelector('#companionSetupResult').textContent.includes('Chrome Extensions opened')));
+ check('private tab requires approval',await page.evaluate(()=>!document.querySelector('#companionApprove').disabled&&document.querySelector('#companionTakeover').disabled));
+ await page.evaluate(()=>{const s=document.querySelector('#companionTabs');s.value='2';s.dispatchEvent(new Event('change'));});
+ await click('#companionTakeover');
+ await wait(()=>page.evaluate(()=>!document.querySelector('#companionRelease').disabled),'takeover');
+ check('renderer takeover and return controls reflect local state',await page.evaluate(()=>document.querySelector('#companionTakeover').disabled&&!document.querySelector('#topSave').hidden===false&&document.querySelector('#companionTabDetail').textContent.includes('You have control')));
+ await click('#companionRelease');await wait(()=>page.evaluate(()=>!document.querySelector('#companionTakeover').disabled),'release');
+ check('renderer return to AI works',await page.evaluate(()=>document.querySelector('#companionRelease').disabled));
+ await click('#companionPause');await wait(()=>page.evaluate(()=>document.querySelector('#companionBadge').textContent==='Paused'),'pause');
+ check('renderer global pause control state',await page.evaluate(()=>!document.querySelector('#companionResume').disabled&&document.querySelector('#companionPause').disabled));
+ await click('#companionResume');await wait(()=>page.evaluate(()=>document.querySelector('#companionBadge').textContent==='Connected'),'resume');
+ check('renderer global resume works',await page.evaluate(()=>document.querySelector('#companionResume').disabled));
+ await page.evaluate(()=>{const s=document.querySelector('#companionTabs');s.value='1';s.dispatchEvent(new Event('change'));});
+ await click('#companionApprove');await wait(()=>page.evaluate(()=>!document.querySelector('#companionRevoke').disabled),'approve');
+ await click('#companionRevoke');await wait(()=>page.evaluate(()=>!document.querySelector('#companionApprove').disabled),'revoke');
+ check('renderer approval and revocation controls',await page.evaluate(()=>document.querySelector('#companionTakeover').disabled));
+ mkdirSync('../tests/screenshots',{recursive:true});
+ for(const [width,height] of [[1440,900],[1152,768],[900,700],[700,800],[390,844]]){
+  await page.setViewport({width,height});await new Promise(r=>setTimeout(r,200));
+  check('no horizontal overflow at '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&document.querySelector('.content').scrollWidth<=document.querySelector('.content').clientWidth+2));
+  await page.screenshot({path:'../tests/screenshots/browser-companion-'+width+'.png'});
+ }
+ check('no renderer JavaScript errors',errors.length===0);
+ console.log('RESULT',JSON.stringify({passed:checks.length,checks}));
+}finally{await browser?.close().catch(()=>{});}

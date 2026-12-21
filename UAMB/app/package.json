@@ -1,0 +1,145 @@
+{
+  "name": "chatgpt-mcp-bridge",
+  "version": "0.3.3",
+  "description": "Cross-platform secure MCP tunnel manager for Local Files, Chrome and Meta Manager.",
+  "main": "src/main.js",
+  "author": {
+    "name": "Advertpreneur",
+    "email": "haseeb.dlp@gmail.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/haseebgb92/ChatGPT-MCp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/haseebgb92/ChatGPT-MCp/issues"
+  },
+  "homepage": "https://github.com/haseebgb92/ChatGPT-MCp#readme",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check src/main.js && node --check src/cloudflare-tunnel.js && node --check src/fleet.js && node --check src/renderer/fleet.js && node --check src/local-http-controller.js && node --check src/peer-network.js && node --check src/renderer/peers.js && node --check src/renderer/navigation.js && node --check src/preload.js && node --check src/updater.js && node --check src/renderer/renderer.js && node --check bundled/local-mcp/server.js && node --check bundled/local-mcp/config.js && node --check bundled/local-mcp/security.js && node --check bundled/meta-manager-proxy/server.js && node --check src/diagnostics.js && node --test tests/diagnostics.test.js tests/peer-network.test.js tests/glama-mcp-schema.test.mjs tests/local-http-controller.test.js tests/fleet.test.js tests/cloudflare-tunnel.test.js && node --check fleet-worker.mjs && node --test tests/updater.test.js && node --test tests/service-recovery.test.js tests/tunnel-health.test.js tests/page-lanes.test.mjs tests/windows-native-registration.test.mjs && node --test tests/extension-popup-queue.test.mjs && node --test tests/companion-setup.test.js",
+    "dist:linux": "node scripts/check-runtime-assets.js linux && electron-builder --linux AppImage deb --publish never && node scripts/check-packaged-runtime.js linux",
+    "dist:win": "node scripts/check-runtime-assets.js win && electron-builder --win nsis --publish never && node scripts/check-packaged-runtime.js win",
+    "dist:linux:deb": "node scripts/check-runtime-assets.js linux && electron-builder --linux deb --publish never && node scripts/check-packaged-runtime.js linux",
+    "patch:companion": "node bundled/browser-companion/patch.mjs",
+    "prestart": "npm run patch:companion",
+    "precheck": "npm run patch:companion",
+    "predist:linux": "npm run patch:companion",
+    "predist:win": "npm run patch:companion",
+    "predist:linux:deb": "npm run patch:companion",
+    "test:companion:linux": "npm run patch:companion && node tests/browser-companion-legacy.mjs && xvfb-run -a node tests/browser-companion-chrome.mjs && xvfb-run -a node tests/browser-companion-extension.mjs && xvfb-run -a node tests/browser-companion-combined.mjs && node tests/browser-companion-desktop.mjs",
+    "uamb": "node gateway.mjs",
+    "test:gateway": "node --test tests/gateway.test.mjs",
+    "build:gateway": "node scripts/build-gateway.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.18.2",
+    "chrome-devtools-mcp": "1.10.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "electron": "41.5.1",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "com.advertpreneur.chatgptmcpbridge",
+    "productName": "MCP Bridge",
+    "asar": false,
+    "files": [
+      "src/**/*",
+      "bundled/**/*",
+      "assets/**/*",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "icon": "assets/icon.png",
+      "executableName": "mcp-bridge",
+      "maintainer": "Advertpreneur <haseeb.dlp@gmail.com>",
+      "synopsis": "Tray bridge for ChatGPT Secure MCP Tunnel",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "MCP Bridge",
+          "Comment": "Secure Local Files and Web MCP bridge",
+          "Icon": "mcp-bridge",
+          "StartupWMClass": "mcp-bridge",
+          "Terminal": "false",
+          "Type": "Application",
+          "Categories": "Utility;Development;"
+        }
+      },
+      "extraResources": [
+        {
+          "from": "vendor/tunnel-client",
+          "to": "tunnel-client",
+          "filter": [
+            "tunnel-client"
+          ]
+        },
+        {
+          "from": "vendor/node-runtime",
+          "to": "node-runtime",
+          "filter": [
+            "node"
+          ]
+        },
+        {
+          "from": "vendor/cloudflared",
+          "to": "cloudflared",
+          "filter": [
+            "cloudflared"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico",
+      "extraResources": [
+        {
+          "from": "vendor/tunnel-client",
+          "to": "tunnel-client",
+          "filter": [
+            "tunnel-client.exe"
+          ]
+        },
+        {
+          "from": "vendor/node-runtime",
+          "to": "node-runtime",
+          "filter": [
+            "node.exe"
+          ]
+        },
+        {
+          "from": "vendor/cloudflared",
+          "to": "cloudflared",
+          "filter": [
+            "cloudflared.exe"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "artifactName": "MCP-Bridge-${version}-${os}-${arch}.${ext}",
+    "electronFuses": {
+      "runAsNode": true
+    }
+  },
+  "desktopName": "mcp-bridge.desktop"
+}

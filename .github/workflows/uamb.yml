@@ -1,0 +1,36 @@
+name: UAMB
+on:
+  push:
+    paths: ['UAMB/**', '.github/workflows/uamb.yml']
+  pull_request:
+    paths: ['UAMB/**', '.github/workflows/uamb.yml']
+permissions:
+  contents: read
+jobs:
+  gateway:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: UAMB/app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run test:gateway
+      - run: npm run build:gateway
+      - run: npm run test:gateway
+        env:
+          GATEWAY_ENTRY: dist/gateway/gateway.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uamb-gateway-${{ matrix.os }}
+          path: UAMB/app/dist/gateway
