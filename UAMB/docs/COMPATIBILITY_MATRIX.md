@@ -17,3 +17,4 @@
 | D03 · Electron + MCP | Windows / Linux · 文件详情、JS 语法检查和活动记录 / metadata, JS checks and activity verified |
 | MCP Roots · 0.11 | stdio、HTTP、SSE 内置工具授权和撤销 / scoped built-ins, no third-party forwarding |
 | MCP Roots · 0.12 | 双服务隔离与在途撤销，Linux 官方 Filesystem 2.5.0 / peer isolation, in-flight withdrawal and official Linux filesystem check |
+| MCP Elicitation · 0.13 | 已审核布尔和枚举表单，SDK 夹具 / approved boolean and enum forms, SDK fixtures |

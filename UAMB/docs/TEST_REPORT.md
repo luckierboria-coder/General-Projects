@@ -88,3 +88,11 @@ Linux local checks passed 43/43, source and extracted gateway 33/33 each. A sepa
 
 Linux Node 24 · npm run check 43/43，npm run test:gateway 35/35，npm run build:gateway 完成。SHA-256 校验通过，GATEWAY_ENTRY 指向解压包 35/35。官方 @modelcontextprotocol/server-filesystem 2.5.0 只传 --read-only，源码及解压包均能通过 Roots 读取临时项目并在撤销后拒绝。双服务夹具使用 HTTP 和 SSE，验证错配拒绝、跨目录读取失败、只转发单一 URI、元数据过滤、在途撤销和会话隔离。
 Linux checks passed 43/43. Source and extracted gateway tests passed 35/35. The official filesystem server received no project path in its arguments and read the temporary project through Roots. Withdrawal blocked subsequent access in both runs. HTTP/SSE fixtures checked bindings, sibling denial, one-URI forwarding, metadata removal, in-flight withdrawal and session isolation.
+
+## UAMB-013 · 30ed6ee · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50793073444)
+
+Linux Node 24 · npm run check 43/43。npm run test:gateway 40/40。npm run build:gateway 后 ZIP SHA-256 通过，GATEWAY_ENTRY 指向解压产物复测 40/40。独立超时测试约 45.1 秒取消反向请求，下一次调用保留 false。最初的首次取消用例超时，已修复并保留回归，见开发说明。
+Linux passed 43 upstream checks and 40 gateway tests on source and extracted archive. A separate timeout case cancelled after 45.1 seconds and preserved false on the next call. The initial cancellation timeout is covered by a regression test and documented in development notes.
+
+表单使用 SDK 客户端和测试服务模拟回答，覆盖 stdio、HTTP、SSE。桌面仅回归既有流程。未验证真实平台的表单展示。
+SDK clients and a fixture peer exercised scripted responses over stdio, HTTP and SSE. Desktop checks cover existing flows only. Provider UI rendering remains unverified.

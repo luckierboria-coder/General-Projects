@@ -62,3 +62,8 @@ Built-in tools now support optional Roots negotiation. M1 remains partial.
 
 严格模式支持工具型服务的单目录转发，M1 部分完成。见[复审记录](docs/devlogs/2026-12-21-UAMB-012.md)。
 Strict mode supports a single bound Root per tools-only service. M1 remains partial.
+
+## UAMB-013 · agent/codex/uamb-013
+
+M1 仍部分完成。已实现工具级受限表单转发，见[阶段审查](docs/devlogs/2026-12-21-UAMB-013.md)。
+M1 remains partial. Approved tool forms are supported. See the stage review.
