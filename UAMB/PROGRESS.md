@@ -25,3 +25,8 @@ Session catalogs and pinned reads verified. Next UAMB-007. M1 remains partial.
 
 已验证两种本机 HTTP 传输的会话隔离和订阅恢复。M1 未完成，下一项 UAMB-008。
 Verified event isolation over both local HTTP transports and worker recovery. M1 remains partial. Next UAMB-008.
+
+## UAMB-008 · agent/codex/uamb-008
+
+验证两服务同名工具隔离、动态撤销和参数变化。M1 仍未完成，下一项为 UAMB-009。
+Verified isolated peers, dynamic withdrawal and schema changes. M1 remains partial. Next UAMB-009.

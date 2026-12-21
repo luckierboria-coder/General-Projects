@@ -1,4 +1,4 @@
-# UAMB 0.6.0 · local gateway preview
+# UAMB 0.7.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -136,3 +136,13 @@ For server demo, grant @demo:resource:watch. If resources.subscribe is advertise
 
 下游支持 listChanged 时，网关刷新已授权的资源、模板和提示词。移除条目会取消相关订阅。恢复条目后须重新订阅。网关会话仍存活时，订阅中的下游断线会触发重连尝试，重新核验脚本和目录。恢复后发出更新提醒，未记录离线历史。新客户端会话需重新订阅。
 If the peer advertises listChanged, the gateway refreshes authorized resources, templates and prompts. Removal cancels matching subscriptions. Subscribe again after reappearance. Within a live gateway session, a subscribed worker disconnect triggers a reconnect attempt with entry and catalog verification. Restored subscriptions receive a refresh hint. There is no offline history. New client sessions must subscribe again.
+
+## 工具列表变化 / Tool list changes
+
+外部工具仍需在注册表和会话中授权。首次访问获准服务后，网关监听支持 tools.listChanged 的下游服务。客户端收到 notifications/tools/list_changed 后应重新请求 tools/list，按最新 inputSchema 构造参数。只改变未授权工具不会触发通知。
+
+After first access, the gateway listens to peers advertising tools.listChanged. On notifications/tools/list_changed, request tools/list and use the current inputSchema. Only changes visible under the existing manifest and session grants trigger notifications.
+
+每个服务最多扫描八页，总时限八秒。扫描失败时暂时禁用该服务的工具，重新请求 tools/list 可重试。重复名称、无效参数规则和已撤销工具不可调用。撤销无法回滚已执行的操作。修改本地授权仍需重启，未发通知的服务可能需要重新连接。
+
+Discovery is limited to eight pages and eight seconds per peer. If discovery fails, calls are denied until a fresh scan succeeds. Request tools/list to retry. Duplicate, invalid or removed tools are unavailable. Previously executed operations cannot be undone. Restart for local grant changes and reconnect for silent peers.

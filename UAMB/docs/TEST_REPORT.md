@@ -46,3 +46,9 @@ Linux Node 24 · npm run check 43/43 · npm run build:gateway · npm run test:ga
 
 同一令牌创建 Streamable HTTP 和 SSE 会话。夹具验证精确 URI、取消、目录撤销和恢复、订阅恢复及隔离。stdio 测试验证入口替换后拒绝重连。官方文件服务仅验证单文件读取。未实测第三方生产服务通知或长期负载。
 Two sessions share one bearer token. Fixture tests cover exact URI filtering, unsubscribe, removal, reappearance, restart and isolation. The stdio test rejects a changed entry. Official filesystem coverage is limited to file access. No production notification or soak tests.
+
+## 0.7 · f959eca
+
+Linux Node 24 · npm run check 43/43 · npm run build:gateway · npm run test:gateway 20/20 twice.
+解压后通过 GATEWAY_ENTRY 测试进程入口，模块测试仍使用源码。两台测试服务验证分页、重复通知、同名工具隔离、撤销、无效格式及恢复。独立测试覆盖发现失败、断线后的迟到结果和调用期间撤销。官方文件系统服务仅回归读取，未实测其工具通知。
+Process tests ran against source and extracted entry points. Unit tests used source modules. Two fixtures verified pagination, duplicate events, peer isolation, withdrawal and schema recovery. Unit cases covered failed discovery, stale scans and in-flight calls. Official filesystem 2.5.0 was used for read regression only.

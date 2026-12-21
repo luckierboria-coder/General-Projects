@@ -25,3 +25,8 @@ Added per-peer, per-credential routing for resources, templates, pinned files an
 
 按会话订阅资源，合并目录变更通知，并在下游重启后核验订阅。
 Per-session resource subscriptions, coalesced catalog refresh and verified restoration after worker restart.
+
+# 0.7.0 preview
+
+工具变更触发授权列表与参数校验同步刷新，拒绝已撤销工具及过期结果。
+Refresh approved tools and validators together. Reject withdrawn tools and stale results.

@@ -19,3 +19,6 @@ Catalog discovery runs before the client handshake. Resources and templates use 
 
 0.6 · catalog-events.mjs 为每个会话维护订阅和连接映射。支持 listChanged 的已授权服务即使目录暂空也可声明对应能力。刷新后只比较当前会话可见的目录。下游重连会重新发现目录，不重放业务调用。
 Each session owns its subscriptions and peer map. A granted peer with listChanged may expose an initially empty catalog. Only visible catalog changes trigger notifications. Reconnect repeats discovery without replaying business calls.
+
+0.7 · ToolDirectory 为每个会话的每个外部进程维护独立的工具列表。发现中收到重复通知时丢弃中间结果。调用前后都核对同一工具及其校验规则，避免返回过期结果。
+Each session worker has its own ToolDirectory. Notifications during discovery invalidate intermediate scans. The gateway checks tool identity and validation rules before dispatch and again before returning results.

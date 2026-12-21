@@ -1,6 +1,6 @@
 # UAMB · Universal Agent MCP Bridge
 
-0.6 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面程序仍是上游版本。
+0.7 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面程序仍是上游版本。
 The local preview exposes read-only files and optional diagnostics over stdio or authenticated loopback Streamable HTTP and SSE with Node.js 24. No model key required. The desktop UI remains upstream.
 
 [客户端配置 / Client configuration](app/GATEWAY.md) · [构建 / Build](docs/BUILD_GUIDE.md) · [测试 / Tests](docs/TEST_REPORT.md) · [安全 / Security](docs/SECURITY.md) · [MIT](app/LICENSE) · [进度 / Progress](PROGRESS.md) · [交接 / Handoff](HANDOFF.md)
@@ -13,3 +13,6 @@ Optional local Node.js stdio servers require prior approval. See [registration a
 
 0.6 · 支持显式资源订阅、按会话分发的目录通知及下游重连。参阅[配置说明](app/GATEWAY.md)。
 0.6 adds opt-in subscriptions, session-scoped catalog notifications and worker recovery.
+
+0.7 · 接收下游工具变更后，网关同步刷新会话可见的工具列表及其参数校验规则。
+0.7 refreshes visible tools and their argument validators together on downstream tool changes.
