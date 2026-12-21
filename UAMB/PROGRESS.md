@@ -30,3 +30,8 @@ Verified event isolation over both local HTTP transports and worker recovery. M1
 
 验证两服务同名工具隔离、动态撤销和参数变化。M1 仍未完成，下一项为 UAMB-009。
 Verified isolated peers, dynamic withdrawal and schema changes. M1 remains partial. Next UAMB-009.
+
+## UAMB-009 · agent/codex/uamb-009
+
+新增进度令牌映射、消息排序和取消测试。M1 仍未完成，下一项为 UAMB-010。
+Progress token mapping, frame ordering and cancellation tested. M1 remains partial. Next UAMB-010.

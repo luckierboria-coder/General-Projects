@@ -10,4 +10,5 @@
 | UAMB-006 | Codex | 005 | 限定目录路由已验证 / scoped catalogs verified |
 | UAMB-007 | Codex | 006 | 资源事件已验证 / scoped resource events verified |
 | UAMB-008 | Codex | 007 | 动态工具验证通过 / scoped tool refresh verified |
-| UAMB-009 | Open | 008 | 调用进度与取消转发 / progress and cancellation forwarding |
+| UAMB-009 | Codex | 008 | 进度及取消已验证 / request progress and cancellation verified |
+| UAMB-010 | Open | 009 | MCP 日志级别和审计脱敏 / MCP logging levels and redaction |

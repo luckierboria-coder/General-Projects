@@ -5,3 +5,6 @@ Inlining Zod broke initialization. Ship it separately and always test the extrac
 
 0.7 · 版本替换命令中未转义的点误匹配文件权限字面量。已恢复 0o600。只更新精确版本字段，运行 node --check gateway.mjs 并检查 git diff。
 An unescaped version pattern matched a permission literal. Restored 0o600. Target the exact version field, run node --check gateway.mjs and inspect the diff.
+
+0.8 · SDK 1.32 异步处理通知，却同步清除已完成请求的进度回调。下游 stdio 同批消息需要依次分派。向客户端发送完成响应前，已产生进度的请求留出 10 ms 供接收端处理。缓冲传输仍可能合并消息。升级 SDK 后复测。
+SDK 1.32 schedules notifications asynchronously but removes progress handlers on response receipt. Dispatch downstream stdio frames sequentially. After progress, allow a 10 ms receiver turn before replying. Buffered transports can still combine frames. Retest on SDK upgrades.

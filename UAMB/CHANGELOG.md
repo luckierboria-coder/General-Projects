@@ -30,3 +30,8 @@ Per-session resource subscriptions, coalesced catalog refresh and verified resto
 
 工具变更触发授权列表与参数校验同步刷新，拒绝已撤销工具及过期结果。
 Refresh approved tools and validators together. Reject withdrawn tools and stale results.
+
+# 0.8.0 preview
+
+转发调用进度和取消，隔离并发请求，过滤迟到更新。
+Relay progress and cancellation, isolate concurrent requests and suppress late events.

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { ToolDirectory } from './tool-directory.mjs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { OrderedStdioClientTransport } from './progress.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const spec = z.array(z.strictObject({
@@ -72,7 +72,7 @@ export class Plugin {
     };
     try {
       const options = { timeout: 8000 };
-      await client.connect(new StdioClientTransport({
+      await client.connect(new OrderedStdioClientTransport({
         command: process.execPath, cwd: dir, stderr: 'ignore',
         args: ['--permission', '--allow-fs-read=' + dir, '--', entry, ...args]
       }), options);

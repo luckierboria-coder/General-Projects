@@ -1,3 +1,4 @@
+import { progressScope } from './progress.mjs';
 import { attachCatalog, catalogGrant } from './catalog.mjs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -10,6 +11,7 @@ export function toolServer(info, registry, allowed) {
   const hasTools = allowed.some(grant => !grant.includes(':'));
   const dynamic = registry.some(item => item.tools.some(name => allowed.includes('@' + item.name + '.' + name)));
   const server = new Server(info, { capabilities: hasTools ? { tools: dynamic ? { listChanged: true } : {} } : {} });
+  const progress = progressScope();
   const plugins = [];
   const routes = new Map();
   const builtin = [];
@@ -44,21 +46,21 @@ export function toolServer(info, registry, allowed) {
     }
     return { tools };
   });
-  if (hasTools) server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
+  if (hasTools) server.setRequestHandler(CallToolRequestSchema, progress(async ({ params }, extra) => {
     const route = routes.get(params.name);
     if (!route) return unavailable();
     const args = params.arguments ?? {};
     try {
       if (route.handler) return await route.handler(route.schema.parse(args), extra);
       const { client } = await route.plugin.ready();
-      return await route.plugin.directory.call(client, route.name, args, extra.signal);
+      return await route.plugin.directory.call(client, route.name, args, extra.signal, extra.onprogress);
     } catch { return unavailable(); }
-  });
+  }));
   server.onclose = () => Promise.allSettled(plugins.map(plugin => plugin.close()));
   return {
     server,
     async connect(transport) {
-      await attachCatalog(server, plugins);
+      await attachCatalog(server, plugins, progress);
       return server.connect(transport);
     },
     close: () => server.close(),

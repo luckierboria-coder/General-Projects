@@ -1,4 +1,4 @@
-# UAMB 0.7.0 · local gateway preview
+# UAMB 0.8.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -146,3 +146,22 @@ After first access, the gateway listens to peers advertising tools.listChanged. 
 每个服务最多扫描八页，总时限八秒。扫描失败时暂时禁用该服务的工具，重新请求 tools/list 可重试。重复名称、无效参数规则和已撤销工具不可调用。撤销无法回滚已执行的操作。修改本地授权仍需重启，未发通知的服务可能需要重新连接。
 
 Discovery is limited to eight pages and eight seconds per peer. If discovery fails, calls are denied until a fresh scan succeeds. Request tools/list to retry. Duplicate, invalid or removed tools are unavailable. Previously executed operations cannot be undone. Restart for local grant changes and reconnect for silent peers.
+
+## 进度与取消 / Progress and cancellation
+
+工具调用、资源读取及获取提示词时，使用 SDK 的 onprogress 和 AbortSignal，或在 params._meta.progressToken 中提供当前会话内唯一的字符串或数字。没有进度令牌时网关不请求进度。只转发下游实际报告的递增进度，不能用进度判断最终结果。
+For tools/call, resources/read and prompts/get, use SDK onprogress and AbortSignal, or supply a unique string or number in params._meta.progressToken. Without a token no progress is requested. Only increasing values reported by the peer are forwarded. Use the final response to determine success.
+
+```js
+const controller = new AbortController();
+const pending = client.callTool(
+  { name: 'ext_demo__run', arguments: { label: 'example' } },
+  undefined,
+  { signal: controller.signal, onprogress: event => console.log(event.progress) }
+);
+// 取消时调用 / To cancel, call controller.abort()
+await pending;
+```
+
+示例假定已连接并授权兼容工具。取消通过 notifications/cancelled 转发。下游可能忽略取消，已经执行的操作无法回滚。事件仅在请求期间有效。接收方过慢时中间更新会合并，消息最多 4096 个 UTF-16 代码单元。进度不会延长调用时限。
+The example assumes an authorized compatible tool. Cancellation is cooperative through notifications/cancelled. A peer can ignore it and side effects cannot be rolled back. Events are transient. Slow receivers may lose intermediate updates. Messages are capped at 4096 UTF-16 code units. Updates do not extend request timeouts.

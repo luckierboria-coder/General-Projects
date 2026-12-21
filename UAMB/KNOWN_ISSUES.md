@@ -5,3 +5,6 @@ GitHub denied fork and repository creation. Desktop installers require missing v
 
 模板只支持尾部单参数。订阅仅转发精确匹配的 URI。没有历史事件回放，跨客户端会话需要重新订阅。注册表修改需重启。不发送变化通知的服务需要重新连接才能更新。
 Templates accept one trailing ID. Updates require exact URI matches. There is no history replay or persistence across client sessions. Restart after registry changes. Reconnect to refresh peers without tool notifications.
+
+进度不持久化，缓冲、过载或断线可能丢失中间更新。取消需下游配合。长任务与持久队列尚待实现。
+Progress is transient. Buffering, overload or disconnects may omit updates. Cancellation requires peer cooperation. Durable tasks are pending.

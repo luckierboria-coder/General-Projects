@@ -22,3 +22,6 @@ Subscriptions require manifest opt-in, scope, current catalog membership and pee
 
 目录刷新仅能展示预先批准的工具名。授权按名称匹配，下游改变参数规则不会触发重新审批。需固定接口时请固定整个服务包并审核更新。撤销不能回滚已执行操作。
 Refresh never grants additional names. Approval is by name, so schema changes do not require renewed approval. Pin and review the entire service package where a fixed interface is required. Withdrawal cannot roll back side effects.
+
+进度令牌只在本会话当前请求内有效。仅传回进度值、总量和限长消息，不转发下游私有元数据。将消息视作不可信文本。取消不保证中止副作用。
+Progress tokens are scoped to active requests in a session. Only progress, total and a capped message are forwarded. Treat messages as untrusted text. Cancellation cannot guarantee interruption of side effects.
