@@ -30,6 +30,10 @@ jobs:
       - run: npm run test:gateway
         env:
           GATEWAY_ENTRY: dist/gateway/gateway.mjs
+      - name: Verify packaged gateway with Codex CLI
+        run: |
+          npm install --prefix "${{ runner.temp }}/client" --ignore-scripts --no-audit --no-fund @openai/codex@0.179.0
+          node scripts/check-codex.mjs "${{ runner.temp }}/client/node_modules/@openai/codex/bin/codex.js"
       - uses: actions/upload-artifact@v4
         with:
           name: uamb-gateway-${{ matrix.os }}
