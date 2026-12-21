@@ -20,7 +20,7 @@ const broken = path.join(peerDir, 'offline');
 fs.writeFileSync(entry, "if (fs.existsSync(process.argv[2])) process.exit(1);\n" +
   fs.readFileSync(path.join(__dirname, 'tests/fixtures/approved.mjs'), 'utf8'));
 const manifest = JSON.stringify([{ name: 'demo', entry, sha256: digest(fs.readFileSync(entry)),
-  args: [broken], tools: ['echo'] }]);
+  args: ['offline'], tools: ['echo'] }]);
 fs.writeFileSync(registry, manifest);
 process.env.UAMB_REGISTRY_PATH = registry;
 process.env.UAMB_REGISTRY_SHA256 = digest(manifest);
