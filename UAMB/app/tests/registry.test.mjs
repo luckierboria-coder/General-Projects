@@ -11,9 +11,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-async function fixture(t) {
+async function fixture() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'uamb-plugin-'));
-  t.after(() => fs.rm(dir, { recursive: true, force: true }));
   await fs.mkdir(path.join(dir, 'package'));
   const entry = path.join(dir, 'package', 'test.mjs');
   await fs.copyFile('tests/fixtures/approved.mjs', entry);
@@ -25,7 +24,8 @@ async function fixture(t) {
 }
 
 test('registry rejects absent approval, changed config and changed entry', async t => {
-  const { file, item, approval } = await fixture(t);
+  const { dir, file, item, approval } = await fixture();
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
   await assert.rejects(loadRegistry(file), /required/);
   const [verified] = await loadRegistry(file, approval);
   await fs.appendFile(file, ' ');
@@ -35,7 +35,7 @@ test('registry rejects absent approval, changed config and changed entry', async
 });
 
 test('external tools are scoped, isolated by session and limited to package reads', { timeout: 25000 }, async t => {
-  const { file, approval, dir } = await fixture(t);
+  const { file, approval, dir } = await fixture();
   const keys = [randomBytes(32).toString('hex'), randomBytes(32).toString('hex')];
   const root = path.join(dir, 'project');
   await fs.mkdir(root);
@@ -51,6 +51,8 @@ test('external tools are scoped, isolated by session and limited to package read
       child.kill();
       await exit;
     }
+    // Windows keeps the package directory locked while a worker uses it as cwd.
+    await fs.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   const [line] = await once(child.stderr, 'data');
   const url = new URL(line.toString().trim().split(' ')[1] + '/mcp');
