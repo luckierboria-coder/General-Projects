@@ -40,3 +40,9 @@ Two peers shared catalog names. Covered pagination, validation, URI mapping, emb
 Use the 0.4 fixture with no tools and one file grant named report pointing at sample/file.txt. Create a sibling other.txt, review and pin the new manifest digest, then run
 
     node scripts/check-file-resource.mjs /absolute/registry.json file:///absolute/package/sample/other.txt
+
+## 0.6 · 6c2a7a3
+Linux Node 24 · npm run check 43/43 · npm run build:gateway · npm run test:gateway 16/16. Extracted gateway exercised via GATEWAY_ENTRY. Direct module tests still use source.
+
+同一令牌创建 Streamable HTTP 和 SSE 会话。夹具验证精确 URI、取消、目录撤销和恢复、订阅恢复及隔离。stdio 测试验证入口替换后拒绝重连。官方文件服务仅验证单文件读取。未实测第三方生产服务通知或长期负载。
+Two sessions share one bearer token. Fixture tests cover exact URI filtering, unsubscribe, removal, reappearance, restart and isolation. The stdio test rejects a changed entry. Official filesystem coverage is limited to file access. No production notification or soak tests.

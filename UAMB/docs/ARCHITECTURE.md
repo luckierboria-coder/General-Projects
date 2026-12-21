@@ -16,3 +16,6 @@ The tool router owns per-session plugins. Discovery or invocation opens an appro
 
 0.5 · catalog.mjs 在上游握手前发现获准的下游目录。静态资源与模板使用 uamb URI，提示词用服务名前缀。没有已验证条目时不声明资源或提示词能力。
 Catalog discovery runs before the client handshake. Resources and templates use gateway URIs. Prompts carry a peer prefix. Resource and prompt capabilities require verified entries.
+
+0.6 · catalog-events.mjs 为每个会话维护订阅和连接映射。支持 listChanged 的已授权服务即使目录暂空也可声明对应能力。刷新后只比较当前会话可见的目录。下游重连会重新发现目录，不重放业务调用。
+Each session owns its subscriptions and peer map. A granted peer with listChanged may expose an initially empty catalog. Only visible catalog changes trigger notifications. Reconnect repeats discovery without replaying business calls.

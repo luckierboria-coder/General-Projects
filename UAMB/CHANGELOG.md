@@ -20,3 +20,8 @@ Approved Node stdio servers with pinned manifests, entry hashes, allowlisted too
 
 新增按服务和凭据隔离的资源、模板、单文件与提示词代理。
 Added per-peer, per-credential routing for resources, templates, pinned files and prompts.
+
+# 0.6.0 preview
+
+按会话订阅资源，合并目录变更通知，并在下游重启后核验订阅。
+Per-session resource subscriptions, coalesced catalog refresh and verified restoration after worker restart.

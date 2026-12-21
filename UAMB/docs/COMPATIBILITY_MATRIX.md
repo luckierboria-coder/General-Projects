@@ -9,3 +9,4 @@
 | Other providers and Browser Bridge | 未验证 / unverified |
 | @modelcontextprotocol/server-filesystem 2.5.0 | Linux Node 24 stdio read_text_file and pinned resource verified / 文本工具及单文件资源已验证 |
 | Resources, templates, prompts | 同名双服务夹具通过 / tested with two fixture peers |
+| Resource notifications | Streamable HTTP + SSE fixture sessions / 测试服务双会话验证 |

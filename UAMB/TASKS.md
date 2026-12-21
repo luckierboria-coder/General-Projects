@@ -8,4 +8,5 @@
 | UAMB-004 | Codex | 003 | 本机 HTTP 与 SSE 已验证 / loopback transports verified |
 | UAMB-005 | Codex | 003 | Node stdio 已验证 / approved Node stdio verified |
 | UAMB-006 | Codex | 005 | 限定目录路由已验证 / scoped catalogs verified |
-| UAMB-007 | Codex | 006 | 目录变化通知与资源订阅 / list changes and resource subscriptions |
+| UAMB-007 | Codex | 006 | 资源事件已验证 / scoped resource events verified |
+| UAMB-008 | Open | 007 | 工具列表变化与参数校验刷新 / tool list changes and validator refresh |
