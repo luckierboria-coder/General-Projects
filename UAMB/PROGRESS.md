@@ -35,3 +35,5 @@ Verified isolated peers, dynamic withdrawal and schema changes. M1 remains parti
 
 新增进度令牌映射、消息排序和取消测试。M1 仍未完成，下一项为 UAMB-010。
 Progress token mapping, frame ordering and cancellation tested. M1 remains partial. Next UAMB-010.
+
+[UAMB-R01 · 0.8.0 阶段审核及后续复审模板 / Stage review and checklist](docs/ROADMAP_REVIEW.md) · M0/M1 部分完成 / partial.
