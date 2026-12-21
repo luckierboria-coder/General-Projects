@@ -1,4 +1,4 @@
-# UAMB 0.3.0 · local gateway preview
+# UAMB 0.4.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -55,3 +55,33 @@ node gateway.mjs /absolute/project --mount docs /absolute/docs --http 8787
 For comma-separated tokens, set UAMB_SCOPES in matching order. With local;docs the first token reads only local and the second only docs. Separate grants within a group by commas. @terminal also requires --terminal and runs diagnostics in local. A single token defaults to all CLI grants. Use non-overlapping roots because parent access includes descendants. Restart to rotate credentials.
 
 限制 / Limits: 16 tokens, 8 sessions per token, 32 total, 256 KiB JSON, 15 minutes between requests. Reinitialize expired sessions. No OAuth or external network access.
+
+## 授权本机服务 / Approved local servers
+
+仅适用于已审核的 Node.js 24 stdio 服务。将入口、全部依赖及运行所需只读数据放入独立可信目录。不要将凭据、注册表或其他项目放入该目录。
+Only use reviewed Node.js 24 stdio packages. Keep the entry, dependencies and required read-only data together in a dedicated trusted directory. Keep credentials, the registry and unrelated files elsewhere.
+
+1. 用以下命令获取入口文件 SHA-256。Hash the reviewed entry file with this command.
+
+   node -e "console.log(require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(process.argv[1])).digest('hex'))" /absolute/package/index.js
+
+2. 在授权目录之外创建 registry.json，替换示例路径、哈希及工具名。Create registry.json outside all grants. Replace example paths, digest and tools.
+
+```json
+[{
+  "name": "files",
+  "entry": "/absolute/package/index.js",
+  "sha256": "<64 lowercase hex characters>",
+  "args": ["--read-only", "/absolute/package/sample"],
+  "tools": ["read_text_file"]
+}]
+```
+
+3. 审核注册表后，用同一命令计算 registry.json 的哈希并固定为网关环境变量 UAMB_REGISTRY_SHA256。不要在每次启动时自动计算。Review the manifest and pin its hash in the gateway environment as UAMB_REGISTRY_SHA256. Do not recompute automatically on startup.
+4. 启动 / Launch: node gateway.mjs /absolute/project --registry /absolute/registry.json
+
+stdio 可见全部已批准工具。HTTP 启用注册表时必须设置 UAMB_SCOPES，例如 local,@files.read_text_file。工具名为 ext_files__read_text_file。每个会话在首次发现或调用时启动独立进程，关闭会话时停止。修改配置后重新审核并重启。
+Stdio exposes all approved tools. HTTP requires explicit UAMB_SCOPES with a registry, e.g. local,@files.read_text_file. The exposed name is ext_files__read_text_file. Each session starts its own worker on discovery or invocation and stops it on close. Review changes and restart to update.
+
+最多 4 个服务，各 32 项工具。仅校验入口和配置哈希，依赖需另行审核。Node 权限模型不是操作系统沙箱，不能阻止全部网络访问。不要运行不可信代码。
+Limit 4 servers and 32 tools each. Only entry and manifest hashes are pinned. Review dependencies separately. Node permissions do not provide OS sandboxing or full network isolation. Never launch untrusted code.
