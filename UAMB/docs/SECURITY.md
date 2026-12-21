@@ -13,3 +13,6 @@ HTTP binds to 127.0.0.1. Host, Origin and bearer credentials are checked on each
 
 外部服务仅允许固定 Node 入口。独立复核注册表及 SHA-256，禁止自动更新审批哈希。目录须由可信用户控制，避免校验后替换及链接逃逸。未覆盖依赖完整性、网络限制和进程级恶意代码隔离。服务返回的内容仍须视作不可信数据。
 Review the registry and entry independently. Never refresh approval hashes automatically. Use protected directories to avoid post-check changes or link escape. Dependencies are not pinned by the entry digest. Node permissions do not sandbox hostile code or guarantee network isolation. Treat tool output as untrusted data.
+
+目录按会话与服务隔离。外部 URI 仅用于内部映射；模板参数拒绝路径分隔符、百分号和点。不要给同一凭据同时授予可绕过单文件限制的工具或目录。提示词文本和资源内容均为不可信数据。
+Catalog grants are scoped by session and peer. IDs reject separators, percent signs and dots. Avoid broader directory or tool grants that overlap a pinned file. Treat prompts and resource content as untrusted.
