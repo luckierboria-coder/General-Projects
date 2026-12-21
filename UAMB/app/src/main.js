@@ -1094,11 +1094,29 @@ const gateway = require('./desktop-gateway').desktopGateway({
     if (win && !win.isDestroyed()) win.webContents.send('gateway:changed', state);
   }
 });
+let pendingHealth;
+async function checkPeers() {
+  const env = {};
+  for (const key of ['SystemRoot', 'PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'TMPDIR',
+    'UAMB_REGISTRY_PATH', 'UAMB_REGISTRY_SHA256']) {
+    if (process.env[key]) env[key] = process.env[key];
+  }
+  try {
+    const { stdout } = await execFileAsync(resolveNodeRuntime(), [path.join(__dirname, 'peer-health.mjs')],
+      { env, encoding: 'utf8', windowsHide: true, timeout: 20000, maxBuffer: 4096 });
+    return JSON.parse(stdout);
+  } catch {
+    return { status: 'failed' };
+  }
+}
 let choosingGatewayFolder = false;
 ipcMain.handle('gateway:control', async (event, action, terminal, browse, checkJS, roots) => {
   if (quitting || !win || event.senderFrame !== win.webContents.mainFrame ||
       event.senderFrame.url.split('#')[0] !== require('node:url').pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href) {
     throw Error('Unavailable');
+  }
+  if (action === 'health') {
+    return pendingHealth ??= checkPeers().finally(() => { pendingHealth = undefined; });
   }
   if (action === 'start') {
     if (choosingGatewayFolder || gateway.state().status !== 'stopped') throw Error('Gateway busy');

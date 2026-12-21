@@ -97,3 +97,33 @@ test('external tools are scoped, isolated by session and limited to package read
   assert.equal(running(), false);
   await clients[2][0].ping();
 });
+
+test('desktop check isolates failures, skips Roots and rechecks approval on refresh', async t => {
+  const { dir, file, item } = await fixture();
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const dead = path.join(dir, 'package', 'dead.mjs');
+  await fs.writeFile(dead, 'process.exit(1)');
+  const data = JSON.stringify([
+    item, { ...item, name: 'absent', tools: ['absent'] },
+    { ...item, name: 'down', entry: dead, sha256: hash(await fs.readFile(dead)) },
+    { ...item, name: 'strict', root: { mount: 'demo', path: dir } }
+  ]);
+  await fs.writeFile(file, data);
+  const check = async approval => {
+    const child = spawn(process.execPath, ['src/peer-health.mjs'], {
+      env: { ...process.env, UAMB_REGISTRY_PATH: file, UAMB_REGISTRY_SHA256: approval }
+    });
+    let output = '';
+    child.stdout.on('data', chunk => { output += chunk; });
+    const [code] = await once(child, 'close');
+    assert.equal(code, 0);
+    return JSON.parse(output);
+  };
+  assert.deepEqual(await check(''), { status: 'unset' });
+  assert.deepEqual(await check(hash(data)), { status: 'checked', peers: [
+    { name: 'demo', status: 'ready' }, { name: 'absent', status: 'missing' },
+    { name: 'down', status: 'offline' }, { name: 'strict', status: 'roots' }
+  ] });
+  await fs.appendFile(item.entry, '\n');
+  assert.deepEqual(await check(hash(data)), { status: 'invalid' });
+});

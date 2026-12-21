@@ -12,6 +12,18 @@ const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/cli
 if (!process.env.CI) throw Error('Requires an isolated CI desktop');
 const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'uamb-ui-'));
 app.setPath('appData', tmp);
+const digest = value => require('node:crypto').createHash('sha256').update(value).digest('hex');
+const peerDir = fs.mkdtempSync(path.join(tmp, 'peer-'));
+const entry = path.join(peerDir, 'service.mjs');
+const registry = path.join(tmp, 'registry.json');
+const broken = path.join(peerDir, 'offline');
+fs.writeFileSync(entry, "if (fs.existsSync(process.argv[2])) process.exit(1);\n" +
+  fs.readFileSync(path.join(__dirname, 'tests/fixtures/approved.mjs'), 'utf8'));
+const manifest = JSON.stringify([{ name: 'demo', entry, sha256: digest(fs.readFileSync(entry)),
+  args: [broken], tools: ['echo'] }]);
+fs.writeFileSync(registry, manifest);
+process.env.UAMB_REGISTRY_PATH = registry;
+process.env.UAMB_REGISTRY_SHA256 = digest(manifest);
 const root = fs.mkdtempSync(path.join(tmp, 'project-'));
 fs.writeFileSync(path.join(root, 'sample.txt'), 'desktop');
 fs.writeFileSync(path.join(root, 'test.mjs'), 'export const n = 1;');
@@ -29,6 +41,21 @@ app.once('browser-window-created', (_event, win) => {
     }
     try {
       await wait('!gatewayStart.disabled');
+      await run('gatewayHealth.closest("details").open = true');
+      async function checkHealth(expected) {
+        await run('gatewayHealth.click()');
+        await wait('!gatewayHealth.disabled');
+        assert.match(await run('gatewayPeers.textContent'), expected);
+      }
+      await checkHealth(/demo · 可用/);
+      fs.writeFileSync(broken, '');
+      await checkHealth(/demo · 连接失败/);
+      fs.unlinkSync(broken);
+      await checkHealth(/demo · 可用/);
+      fs.appendFileSync(registry, ' ');
+      await checkHealth(/校验失败/);
+      assert.equal(await run('gatewayPeers.childElementCount'), 0);
+      await run('gatewayHealth.closest("details").open = false');
       await run('gatewayRoots.click(); gatewayCheckJS.click(); gatewayBrowse.click(); gatewayTerminal.click(); gatewayStart.click()');
       await wait("gatewayStatus.dataset.state === 'running'");
       const url = await run('gatewayUrl.textContent');
