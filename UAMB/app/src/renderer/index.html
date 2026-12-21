@@ -58,7 +58,29 @@
 <p>A clear view of every active MCP tunnel, permission and connected resource.</p>
 </div>
 <button class="ghost-btn" id="restartAll">Restart running services</button>
-</section><section class="stats-grid">
+</section>
+<section class="card uamb-local" aria-labelledby="gatewayTitle">
+<div class="gateway-row">
+<h2 id="gatewayTitle">UAMB 本地网关 · Local gateway</h2>
+<strong id="gatewayStatus" role="status"></strong>
+</div>
+<p>仅本机访问所选目录，只读，无需 OpenAI 密钥。关闭窗口会保留服务，退出应用时停止。<br/>
+Local read-only access without an OpenAI key. Quit the app to stop sharing.</p>
+<div id="gatewayDetails" hidden>
+<code id="gatewayRoot"></code>
+<code id="gatewayUrl"></code>
+<p>客户端使用 Streamable HTTP，填入上方网址及 Bearer 令牌。仅向可信客户端提供令牌。<br/>
+Use this URL and Bearer token in a trusted Streamable HTTP client.</p>
+</div>
+<div class="gateway-row">
+<label><input id="gatewayTerminal" type="checkbox"/> 允许诊断 / Diagnostics (pwd, node_version)</label>
+<button id="gatewayStart" class="primary-btn" disabled>选择目录并启动 / Start</button>
+<button id="gatewayCopy" class="ghost-btn" hidden>复制令牌 / Copy token</button>
+<button id="gatewayStop" class="ghost-btn" hidden>停止共享 / Stop</button>
+</div>
+<p id="gatewayNotice" role="alert" hidden></p>
+</section>
+<section class="stats-grid">
 <article class="stat-card">
 <div class="stat-icon blue"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg></div>
 <div>
@@ -422,6 +444,7 @@
 <button class="text-btn link" data-url="https://platform.openai.com/settings/organization/api-keys">Runtime API Keys</button>
 </footer></section></main>
 </div>
+<script src="desktop-gateway.js"></script>
 <script src="renderer.js"></script>
 <script src="peers.js"></script>
 <script src="fleet.js"></script>
