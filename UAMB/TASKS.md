@@ -20,3 +20,4 @@
 | UAMB-012 | Codex | 011 | 工具服务 Roots 已验证 / tool peer Roots verified |
 | UAMB-013 | Codex | 012 | 表单交互已验证 / restricted form elicitation verified |
 | UAMB-014 | Codex | 013 | 文本 Sampling 已验证 / scoped text sampling verified |
+| UAMB-015 | Codex | 014 | M1 综合验收与客户端验证 / M1 acceptance WIP |
