@@ -17,3 +17,4 @@
 | UAMB-D02 | Codex | D01 | 目录与搜索已验证 / scoped discovery verified |
 | UAMB-D03 | Codex | D02 | 文件详情、语法检查与调用审计已验证 / metadata, syntax checks and tool auditing verified |
 | UAMB-011 | Codex | D03 | 内置工具 Roots 已验证 / built-in Roots verified |
+| UAMB-012 | Codex | 011 | 按服务转发 Roots / peer Roots forwarding WIP |
