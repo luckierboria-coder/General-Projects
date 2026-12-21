@@ -39,3 +39,8 @@ Enable List and search contents before startup. Stop and restart to change permi
 
 启动前可勾选浏览权限来调用 local_file_info。单独勾选 JS 语法检查可调用 local_check_js。桌面 Activity 中查找 [gateway] 记录。构建及启动命令与 D01 相同。参数见[配置](../app/GATEWAY.md)。
 Enable browsing for local_file_info and separately enable syntax checks for local_check_js. Look for [gateway] in Activity. Build and launch as for D01. See the linked configuration.
+
+## UAMB-011 · Roots
+
+按 D01 启动，按需勾选“要求客户端声明相同目录”。让支持 Roots 的客户端把同一个规范目录加入工作区。若工具为空，检查客户端能力、file URI、大小写和令牌权限。旧客户端保留默认设置。见[示例](../app/GATEWAY.md)。
+Launch as in D01. Optionally require matching Roots and configure the same canonical workspace in the client. If no tools appear, verify capabilities, file URI, case and token grants. Leave unchecked for legacy clients.

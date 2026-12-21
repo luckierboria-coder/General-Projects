@@ -1,4 +1,4 @@
-# UAMB 0.10.0 · local gateway preview
+# UAMB 0.11.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -23,6 +23,16 @@ Windows example / Windows 示例: ["C:/UAMB/gateway.mjs", "C:/Projects/demo", "-
 
 不含桌面安装程序或任意命令执行。不要允许不可信进程并发修改授权目录或其父目录。
 No desktop installer or arbitrary commands. Do not allow untrusted concurrent edits of the authorized directory or its ancestors.
+
+## MCP Roots · 可选严格模式 / Optional strict mode
+
+桌面启动前勾选“要求客户端声明相同目录”，或在命令后添加 `--client-roots`。默认关闭，沿用本机目录和令牌授权，客户端无需提供 Roots。开启后，网关在工具发现及调用时请求 `roots/list`，只保留客户端与本机已授权目录完全匹配的工具。传入规范目录的本机 file URI，例如 `file:///home/me/demo` 或 `file:///C:/Projects/demo`。目录名区分大小写。父目录、子目录和别名均不替代已选目录。请将所需子目录单独挂载。
+
+Enable Require matching MCP Roots or append `--client-roots`. Default mode keeps local and token grants without requesting Roots. Strict mode requests roots/list on discovery and invocation. Use the exact canonical local directory as a file URI, including case. A parent, child or alias does not match. Mount a narrower folder explicitly.
+
+客户端需声明 roots 能力并响应请求。支持变更通知时发送 `notifications/roots/list_changed`，网关会通知客户端刷新工具清单。无能力、空列表、请求失败、超过 128 项或超时（5 秒）均不提供本地工具。严格模式仅支持内置工具，不能与第三方注册表混用。目录声明不会创建挂载或覆盖令牌授权。
+
+Clients must advertise Roots and respond. Send notifications/roots/list_changed after updates to trigger tool rediscovery. Missing support, empty or failed replies, over 128 entries or a five-second timeout expose no local tools. Strict mode supports built-ins only and rejects nonempty third-party registries. Roots never add mounts or override token grants.
 
 ## 语法检查与审计 / Syntax checks and audit
 

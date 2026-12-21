@@ -24,6 +24,7 @@ function check(source, mode, cwd, signal) {
 
 export function registerCheck(server, root, temp, denied) {
   server.registerTool('local_check_js', {
+    namespace: 'local',
     description: '仅检查 JS 语法 / Parse JS without running it. .js defaults to module, .cjs to commonjs.',
     inputSchema: z.strictObject({
       path: z.string().min(1).max(4096),

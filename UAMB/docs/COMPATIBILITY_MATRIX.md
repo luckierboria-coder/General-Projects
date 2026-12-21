@@ -15,3 +15,4 @@
 | Electron D01 | Windows + Linux CI · 选择器替身，实际读文件、pwd、停止 / picker stub, real SDK read, pwd and stop |
 | Electron D02 | Windows + Linux CI · 可选目录列表与正文搜索 / opt-in listing and text search via SDK |
 | D03 · Electron + MCP | Windows / Linux · 文件详情、JS 语法检查和活动记录 / metadata, JS checks and activity verified |
+| MCP Roots · 0.11 | stdio、HTTP、SSE 内置工具授权和撤销 / scoped built-ins, no third-party forwarding |

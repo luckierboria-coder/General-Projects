@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('bridge', {
-  gateway: (action, terminal, browse, checkJS) => ipcRenderer.invoke('gateway:control', action, terminal, browse, checkJS),
+  gateway: (action, terminal, browse, checkJS, roots) => ipcRenderer.invoke('gateway:control', action, terminal, browse, checkJS, roots),
   onGateway: callback => ipcRenderer.on('gateway:changed', (_event, state) => callback(state)),
   getState: () => ipcRenderer.invoke('state:get'),
   fleetState: () => ipcRenderer.invoke('fleet:state'),

@@ -21,6 +21,7 @@ let terminal = false;
 let browse = false;
 let checkJS = false;
 let audit = false;
+let requireRoots = false;
 let port, keys, registry;
 async function mount(name, folder) {
   if (!/^[a-z][a-z0-9_]{0,23}$/.test(name || '') || mounts.has(name) ||
@@ -38,6 +39,7 @@ while (args.length) {
   const flag = args.shift();
   if (flag === '--terminal' && !terminal) terminal = true;
   else if (flag === '--check-js' && !checkJS) checkJS = true;
+  else if (flag === '--client-roots' && !requireRoots) requireRoots = true;
   else if (flag === '--audit' && !audit) audit = true;
   else if (flag === '--browse' && !browse) browse = true;
   else if (flag === '--mount') await mount(args.shift(), args.shift());
@@ -50,8 +52,9 @@ while (args.length) {
     keys = credentials(process.env.UAMB_TOKENS);
   } else throw Error('Invalid gateway arguments');
 }
+if (requireRoots && registry?.length) throw Error('Client Roots mode supports built-in tools only');
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.10.0' };
+const info = { name: 'uamb', version: '0.11.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
@@ -128,13 +131,14 @@ function createServer(allowed = grants) {
   const server = toolServer(info, registry, allowed, event => {
     if (audit) console.error(JSON.stringify(event));
     if (process.connected && process.send) process.send({ audit: event }, () => {});
-  });
+  }, requireRoots ? mounts : undefined);
   if (allowed.includes('@check-js')) registerCheck(server, root, temp, denied);
   for (const [namespace, base] of mounts) {
     if (!allowed.includes(namespace)) continue;
     const backend = backends.get(namespace);
     if (allowed.includes('@browse:' + namespace)) registerDiscovery(server, namespace, base, backend, denied);
     server.registerTool(namespace + '_read_file', {
+      namespace,
       description: '读取项目文本文件 / Read a UTF-8 project file (max 512000 bytes)',
       inputSchema: z.strictObject({ path: z.string().min(1).max(4096) })
     }, async ({ path: name }, { signal, onprogress }) => {
@@ -147,6 +151,7 @@ function createServer(allowed = grants) {
   if (allowed.includes('@terminal')) {
     const commands = { node_version: ['--version'], pwd: ['-p', 'process.cwd()'] };
     server.registerTool('local_terminal', {
+      namespace: 'local',
       description: '运行固定诊断命令 / Run a fixed diagnostic command without a shell',
       inputSchema: z.strictObject({ command: z.enum(['node_version', 'pwd']) })
     }, async ({ command }, { signal }) => {

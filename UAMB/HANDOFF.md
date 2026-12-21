@@ -19,3 +19,8 @@ Check D02 evidence and branch CI. Next review upstream file_info, bounded develo
 
 先读 [D03 复审](docs/devlogs/2026-12-21-UAMB-D03.md)，核对分支与 CI。下一步建议按协议验收表核对 Roots 协商及客户端授权范围，避免客户端声明扩大本机授权。保留上游隧道和默认只读模式。
 Read D03 and check branch CI. Next review MCP Roots negotiation against M1. Client-advertised roots must not expand local permissions. Preserve default read-only mode and upstream tunnels.
+
+## UAMB-011 · M1
+
+查看 [011 复审](docs/devlogs/2026-12-21-UAMB-011.md) 和分支 CI。后续优先评估已批准第三方服务请求 Roots 时的逐服务授权和路径隐私，不能把客户端未筛选的目录交给下游。Sampling 和 Elicitation 仍待验证。
+Review 011 and CI. Next assess per-service consent and path privacy for approved downstream Roots requests. Do not forward raw client roots. Sampling and Elicitation remain pending.
