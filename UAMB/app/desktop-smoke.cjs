@@ -1,5 +1,7 @@
 // Run only on an isolated CI desktop. The native picker is the only UI stub.
 const { app, dialog, clipboard } = require('electron');
+const { ListRootsRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
+const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -27,14 +29,16 @@ app.once('browser-window-created', (_event, win) => {
     }
     try {
       await wait('!gatewayStart.disabled');
-      await run('gatewayCheckJS.click(); gatewayBrowse.click(); gatewayTerminal.click(); gatewayStart.click()');
+      await run('gatewayRoots.click(); gatewayCheckJS.click(); gatewayBrowse.click(); gatewayTerminal.click(); gatewayStart.click()');
       await wait("gatewayStatus.dataset.state === 'running'");
       const url = await run('gatewayUrl.textContent');
       await run('gatewayCopy.click()');
       await wait('!gatewayNotice.hidden');
       const token = clipboard.readText();
       assert.ok(/^[0-9a-f]{64}$/.test(token));
-      const client = new Client({ name: 'ui-test', version: '1' });
+      const client = new Client({ name: 'ui-test', version: '1' }, { capabilities: { roots: { listChanged: true } } });
+      let roots = [{ uri: pathToFileURL(fs.realpathSync.native(root)).href }];
+      client.setRequestHandler(ListRootsRequestSchema, () => ({ roots }));
       await client.connect(new StreamableHTTPClientTransport(new URL(url), {
         requestInit: { headers: { Authorization: 'Bearer ' + token } }
       }));
@@ -51,11 +55,15 @@ app.once('browser-window-created', (_event, win) => {
       const pwd = await client.callTool({ name: 'local_terminal', arguments: { command: 'pwd' } });
       assert.equal(fs.realpathSync.native(pwd.content[0].text), fs.realpathSync.native(root));
       await wait("window.bridge.getState().then(s => s.logs.some(line => line.includes('[gateway] check_js ok')))");
+      roots = [];
+      await client.sendRootsListChanged();
+      assert.deepEqual((await client.listTools()).tools, []);
+      assert.ok((await client.callTool({ name: 'local_read_file', arguments: { path: 'sample.txt' } })).isError);
       await client.close();
       await run('gatewayStop.click()');
       await wait("gatewayStatus.dataset.state === 'stopped'");
       await assert.rejects(fetch(url));
-      console.log('Electron start, copy, SDK info, JS check, list, search, read, pwd and stop passed');
+      console.log('Electron start, copy, SDK Roots grant and withdrawal, info, JS check, list, search, read, pwd and stop passed');
       app.quit();
     } catch (error) {
       console.error(error.message);

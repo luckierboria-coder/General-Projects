@@ -5,7 +5,7 @@ const path = require('node:path');
 function desktopGateway({ runtime, entry, clipboard, changed, audit = () => {} }) {
   let active;
   const state = () => active
-    ? { status: active.status, root: active.root, url: active.url, terminal: active.terminal, browse: active.browse, checkJS: active.checkJS }
+    ? { status: active.status, root: active.root, url: active.url, terminal: active.terminal, browse: active.browse, checkJS: active.checkJS, roots: active.roots }
     : { status: 'stopped' };
 
   function stop() {
@@ -20,16 +20,16 @@ function desktopGateway({ runtime, entry, clipboard, changed, audit = () => {} }
     return session.done;
   }
 
-  function start(root, terminal = false, browse = false, checkJS = false) {
+  function start(root, terminal = false, browse = false, checkJS = false, roots = false) {
     if (active || !path.isAbsolute(root)) throw Error('Invalid gateway start');
     const token = randomBytes(32).toString('hex');
     const env = { UAMB_TOKENS: token };
     for (const key of ['SystemRoot', 'PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'TMPDIR']) {
       if (process.env[key]) env[key] = process.env[key];
     }
-    const child = spawn(runtime(), [entry, root, '--http', '0', ...(checkJS ? ['--check-js'] : []), ...(browse ? ['--browse'] : []), ...(terminal ? ['--terminal'] : [])],
+    const child = spawn(runtime(), [entry, root, '--http', '0', ...(roots ? ['--client-roots'] : []), ...(checkJS ? ['--check-js'] : []), ...(browse ? ['--browse'] : []), ...(terminal ? ['--terminal'] : [])],
       { env, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
-    const session = active = { status: 'starting', child, root, token, terminal, browse, checkJS };
+    const session = active = { status: 'starting', child, root, token, terminal, browse, checkJS, roots };
     let finish;
     session.done = new Promise(resolve => { finish = resolve; });
     const ready = new Promise((resolve, reject) => {

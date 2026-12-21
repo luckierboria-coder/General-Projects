@@ -32,6 +32,7 @@ export async function relativeTarget(base, name) {
 
 export function registerDiscovery(server, namespace, base, backend, denied) {
   server.registerTool(namespace + '_file_info', {
+    namespace,
     description: '查看文件或目录详情 / Return type, relative path, size and modification time',
     inputSchema: z.strictObject({ path: z.string().min(1).max(4096) })
   }, async ({ path: name }, { signal, onprogress }) => {
@@ -45,7 +46,7 @@ export function registerDiscovery(server, namespace, base, backend, denied) {
   });
   for (const [name, spec] of Object.entries(tools)) {
     server.registerTool(namespace + '_' + name, {
-      ...spec, annotations: { readOnlyHint: true, openWorldHint: false }
+      ...spec, namespace, annotations: { readOnlyHint: true, openWorldHint: false }
     }, async ({ path: folder, offset, limit, query }, { signal, onprogress }) => {
       try {
         const relative = await relativeTarget(base, folder);

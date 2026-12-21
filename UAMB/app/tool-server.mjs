@@ -1,3 +1,4 @@
+import { clientRoots } from './client-roots.mjs';
 import { progressScope } from './progress.mjs';
 import { attachCatalog, catalogGrant } from './catalog.mjs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
@@ -7,9 +8,9 @@ import { Plugin } from './registry.mjs';
 
 const unavailable = () => ({ isError: true, content: [{ type: 'text', text: 'Tool unavailable or denied' }] });
 
-export function toolServer(info, registry, allowed, audit = () => {}) {
+export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
   const hasTools = allowed.some(grant => !grant.includes(':'));
-  const dynamic = registry.some(item => item.tools.some(name => allowed.includes('@' + item.name + '.' + name)));
+  const dynamic = !!mounts || registry.some(item => item.tools.some(name => allowed.includes('@' + item.name + '.' + name)));
   const server = new Server(info, { capabilities: hasTools ? { logging: {}, tools: dynamic ? { listChanged: true } : {} } : {} });
   // One server per session. Clients receive no notifications until they set a level.
   let minimum = Infinity;
@@ -17,6 +18,7 @@ export function toolServer(info, registry, allowed, audit = () => {}) {
     minimum = LoggingLevelSchema.options.indexOf(params.level);
     return {};
   });
+  const authorize = mounts ? clientRoots(server, mounts) : undefined;
   const progress = progressScope();
   const plugins = [];
   const routes = new Map();
@@ -32,8 +34,9 @@ export function toolServer(info, registry, allowed, audit = () => {}) {
       routes.set('ext_' + item.name + '__' + name, { plugin, name });
     }
   }
-  if (hasTools) server.setRequestHandler(ListToolsRequestSchema, async () => {
-    const tools = [...builtin];
+  if (hasTools) server.setRequestHandler(ListToolsRequestSchema, async (_, extra) => {
+    const permit = authorize && await authorize(extra);
+    const tools = builtin.filter(tool => !permit || permit(routes.get(tool.name).namespace));
     for (const plugin of plugins) {
       if (!plugin.item.tools.length) continue;
       try {
@@ -58,8 +61,15 @@ export function toolServer(info, registry, allowed, audit = () => {}) {
     let result;
     try {
       if (!route) result = unavailable();
-      else if (route.handler) result = await route.handler(route.schema.parse(args), extra);
-      else {
+      else if (route.handler) {
+        const parsed = route.schema.parse(args);
+        const permit = authorize && await authorize(extra);
+        if (permit && !permit(route.namespace)) result = unavailable();
+        else {
+          result = await route.handler(parsed, extra);
+          if (permit && !permit(route.namespace)) result = unavailable();
+        }
+      } else {
         const { client } = await route.plugin.ready();
         result = await route.plugin.directory.call(client, route.name, args, extra.signal, extra.onprogress);
       }
@@ -85,12 +95,12 @@ export function toolServer(info, registry, allowed, audit = () => {}) {
       return server.connect(transport);
     },
     close: () => server.close(),
-    registerTool(name, { description, inputSchema }, handler) {
+    registerTool(name, { description, inputSchema, namespace }, handler) {
       if (routes.has(name)) throw Error('Duplicate tool name');
       builtin.push({ name, description, inputSchema: z.toJSONSchema(inputSchema, { target: 'draft-7' }) });
       const operation = ['file_info', 'read_file', 'list_files', 'search_files', 'terminal', 'check_js']
         .find(kind => name.endsWith('_' + kind)) ?? 'builtin';
-      routes.set(name, { handler, schema: inputSchema, operation });
+      routes.set(name, { handler, schema: inputSchema, operation, namespace });
     }
   };
 }
