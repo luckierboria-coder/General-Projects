@@ -1,7 +1,7 @@
 import { catalogGrant } from './catalog.mjs';
 import { credentials, listen } from './loopback.mjs';
 import { ReadBackend } from './read-backend.mjs';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { OrderedStdioClientTransport } from './progress.mjs';
 import { toolServer } from './tool-server.mjs';
 import { loadRegistry } from './registry.mjs';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -44,7 +44,7 @@ while (args.length) {
   } else throw Error('Invalid gateway arguments');
 }
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.7.0' };
+const info = { name: 'uamb', version: '0.8.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
@@ -82,7 +82,7 @@ try {
     const config = path.join(temp, 'root-' + namespace + '.json');
     const roots = { project: { path: base, mode: 'read-only' } };
     await fs.writeFile(config, JSON.stringify({ roots }), { mode: 0o600 });
-    const backend = new ReadBackend(info, () => new StdioClientTransport({
+    const backend = new ReadBackend(info, () => new OrderedStdioClientTransport({
       command: process.execPath, args: [worker], env: { LOCAL_FOLDER_MCP_CONFIG: config }
     }));
     backends.set(namespace, backend);
@@ -115,11 +115,11 @@ function createServer(allowed = grants) {
     server.registerTool(namespace + '_read_file', {
       description: '读取项目文本文件 / Read a UTF-8 project file (max 512000 bytes)',
       inputSchema: z.strictObject({ path: z.string().min(1).max(4096) })
-    }, async ({ path: name }, { signal }) => {
+    }, async ({ path: name }, { signal, onprogress }) => {
       try {
         if (path.isAbsolute(name) || name.includes(':') || name.includes('\0')) return denied();
         const { target } = await resolveInside(base, name);
-        const result = await backend.read(path.relative(base, target), signal);
+        const result = await backend.read(path.relative(base, target), signal, onprogress);
         return result.isError ? denied() : result;
       } catch { return denied(); }
     });

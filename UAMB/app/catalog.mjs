@@ -80,7 +80,7 @@ function deny() {
   throw new McpError(ErrorCode.InvalidParams, 'Unknown or inaccessible catalog entry');
 }
 
-export async function attachCatalog(server, plugins) {
+export async function attachCatalog(server, plugins, progress) {
   const resources = new Map(), templates = new Map(), prompts = new Map();
   function resolve(uri) {
     let route = resources.get(uri);
@@ -145,24 +145,24 @@ export async function attachCatalog(server, plugins) {
     server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({
       resourceTemplates: Array.from([...templates].sort(byName), ([uri, { peer }]) => ({ ...peer, uriTemplate: uri + '/{id}' }))
     }));
-    server.setRequestHandler(ReadResourceRequestSchema, async ({ params: { uri } }, { signal }) => {
+    server.setRequestHandler(ReadResourceRequestSchema, progress(async ({ params: { uri } }, { signal, onprogress }) => {
       const { route, target } = resolve(uri);
       try {
         const { client, catalog } = await route.plugin.ready();
         if (!catalog.has(route.entry)) deny();
-        const result = await client.readResource({ uri: target }, { signal, timeout: 15000 });
+        const result = await client.readResource({ uri: target }, { signal, onprogress, timeout: 15000 });
         if (resolve(uri).route.entry !== route.entry) deny();
         if (result.contents.some(part => part.uri !== target)) deny();
         return { contents: result.contents.map(part => ({ ...part, uri })) };
       } catch { deny(); }
-    });
+    }));
   }
   if (prompts.size || events.capabilities.prompts.listChanged) {
     server.registerCapabilities({ prompts: events.capabilities.prompts });
     server.setRequestHandler(ListPromptsRequestSchema, async () => ({
       prompts: Array.from([...prompts].sort(byName), ([name, { peer }]) => ({ ...peer, name }))
     }));
-    server.setRequestHandler(GetPromptRequestSchema, async ({ params }, { signal }) => {
+    server.setRequestHandler(GetPromptRequestSchema, progress(async ({ params }, { signal, onprogress }) => {
       const route = prompts.get(params.name);
       if (!route) deny();
       try {
@@ -173,7 +173,7 @@ export async function attachCatalog(server, plugins) {
         const fields = peer.arguments ?? [];
         if (Object.keys(args).some(key => !fields.some(field => field.name === key)) ||
             fields.some(field => field.required && !Object.hasOwn(args, field.name))) deny();
-        const result = await client.getPrompt({ name: route.entry.target, arguments: args }, { signal, timeout: 15000 });
+        const result = await client.getPrompt({ name: route.entry.target, arguments: args }, { signal, onprogress, timeout: 15000 });
         if (prompts.get(params.name)?.entry !== route.entry) deny();
         return {
           ...result,
@@ -188,6 +188,6 @@ export async function attachCatalog(server, plugins) {
           })
         };
       } catch { deny(); }
-    });
+    }));
   }
 }
