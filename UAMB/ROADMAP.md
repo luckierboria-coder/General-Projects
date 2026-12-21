@@ -1,5 +1,17 @@
-# 开发路线 / Roadmap
+# 里程碑验收 / Acceptance gates
 
-1. 已核实上游版本及许可，待确认完整需求。Upstream and license verified. Confirm remaining requirements.
-2. 上游测试已通过，待补齐打包依赖。Upstream tests passed. Supply packaging dependencies.
-3. 按确认的验收条件实施并验证改动。Implement and verify changes against the agreed acceptance criteria.
+- M0 独立 Fork、上游审计及两平台 CI / Verify upstream lineage, audit and both CI targets.
+- M1 无密钥调用文件和终端，协议协商与代理 / Test no-key tools, transports, authentication, cancellation and feature negotiation against official clients.
+- M2 浏览器扩展 / Verify MV3 messaging, tab isolation and recovery.
+- M3 ChatGPT Web/Desktop / Verify account eligibility and record Instant limitations.
+- M4 Claude Web/Desktop / Verify authorized round trips separately.
+- M5 Gemini / Verify each supported client and report gaps.
+- M6 开发工具 / Test Codex, Cursor and Antigravity separately.
+- M7 MCP 与技能 / Test approved install, discovery, update and rollback.
+- M8 持久任务 / Verify process cancellation and restart recovery.
+- M9 长期记忆 / Test session continuation, export and deletion.
+- M10 并发隔离 / Test cross-account denial and file locking.
+- M11 其他平台 / Record per-platform evidence for Grok, DeepSeek, Qwen, Kimi and WorkBuddy.
+- M12 发行 / Audit permissions and performance, verify clean installs, upgrades and release checksums on Windows and Linux.
+
+[完整范围 / Full scope](docs/USER_REQUIREMENTS.md)

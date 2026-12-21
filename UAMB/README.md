@@ -1,7 +1,6 @@
-# UAMB — Universal Agent MCP Bridge
+# UAMB · Universal Agent MCP Bridge
 
-目标是基于现有开源项目进行二次开发。当前仅有项目文档，尚无可安装、运行或测试的程序。上游为 [ChatGPT-MCp](https://github.com/haseebgb92/ChatGPT-MCp) 0.3.3（MIT），验证结果见进度。
+首个本地预览版提供 stdio 网关、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面程序仍是上游版本。
+The local preview exposes read-only files and optional diagnostics over stdio with Node.js 24. No model key required. The desktop UI remains upstream.
 
-The goal is to extend an existing open-source project. This directory contains documentation only. There is no build, executable or test suite yet. See Progress for the verified ChatGPT-MCp 0.3.3 (MIT) baseline.
-
-[接手指南 / Agent guide](AGENTS.md) · [路线 / Roadmap](ROADMAP.md) · [进度 / Progress](PROGRESS.md)
+[客户端配置 / Client configuration](app/GATEWAY.md) · [构建 / Build](docs/BUILD_GUIDE.md) · [测试 / Tests](docs/TEST_REPORT.md) · [安全 / Security](docs/SECURITY.md) · [MIT](app/LICENSE) · [进度 / Progress](PROGRESS.md) · [交接 / Handoff](HANDOFF.md)

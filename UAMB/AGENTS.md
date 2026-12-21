@@ -3,3 +3,6 @@
 先读 [仓库规范](../PROJECT-MANAGEMENT.md)、README.md、ROADMAP.md 和 PROGRESS.md。修改限于 UAMB 及相关导航。取得完整需求并核实上游许可后再引入源码。提交前检查文档链接并运行 `git diff --cached --check`。
 
 Read the repository policy and local README, roadmap and progress first. Limit changes to UAMB and its navigation. Confirm requirements and upstream licensing before importing code. Check links and run `git diff --cached --check` before committing.
+
+先检查 PR #11、CI、TASKS.md、HANDOFF.md、docs/USER_REQUIREMENTS.md 和 docs/devlogs。按 docs/BUILD_GUIDE.md 复测。
+Review PR #11, CI, ownership, handoff, requirements and development logs. Follow docs/BUILD_GUIDE.md to verify.
