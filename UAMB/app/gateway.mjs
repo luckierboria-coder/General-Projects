@@ -1,3 +1,4 @@
+import { catalogGrant } from './catalog.mjs';
 import { credentials, listen } from './loopback.mjs';
 import { ReadBackend } from './read-backend.mjs';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -43,11 +44,14 @@ while (args.length) {
   } else throw Error('Invalid gateway arguments');
 }
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.4.0' };
+const info = { name: 'uamb', version: '0.5.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
-const external = registry.flatMap(item => item.tools.map(name => '@' + item.name + '.' + name));
+const external = registry.flatMap(item => [
+  ...item.tools.map(name => '@' + item.name + '.' + name),
+  ...item.catalog.map(entry => catalogGrant(item.name, entry))
+]);
 const grants = [...mounts.keys(), ...external, ...(terminal ? ['@terminal'] : [])];
 let scopes;
 if (keys) {
