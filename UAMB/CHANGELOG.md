@@ -50,3 +50,8 @@ Opt-in paged listing and recursive filename/text search per mount. Parent path s
 
 复用原 file_info，新增独立 JS 语法检查、工具审计及会话级 logging/setLevel。保留默认只读和原隧道行为。
 Reuse file_info and add parse-only JS checks, redacted tool events and per-session logging/setLevel. Preserve read-only defaults and legacy tunnels.
+
+# 0.11.0 preview · UAMB-011
+
+新增可选 Roots 协商、目录撤销及工具列表刷新。兼容模式维持原行为。
+Optional Roots negotiation, withdrawal and tool list refresh. Compatibility mode preserves existing behavior.

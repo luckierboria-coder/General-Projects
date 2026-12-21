@@ -52,3 +52,8 @@ Gateway 0.9 preview and desktop expose opt-in upstream listing and search. M1 re
 
 文件详情、语法检查及工具级日志已接入，M1 仍部分完成。见[阶段复审](docs/devlogs/2026-12-21-UAMB-D03.md)。
 File metadata, syntax checks and tool logging integrated. M1 remains partial. See stage review.
+
+## UAMB-011 · agent/codex/uamb-roots-01
+
+内置工具接入可选 Roots 协商。M1 部分完成，见[本阶段审查](docs/devlogs/2026-12-21-UAMB-011.md)。
+Built-in tools now support optional Roots negotiation. M1 remains partial.

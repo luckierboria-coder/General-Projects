@@ -43,3 +43,8 @@ Checks use fixed Node --check arguments, a temporary working directory, empty en
 
 审计仅覆盖已进入工具分派的请求，记录时间、固定类别和调用结果。桌面复用滚动活动记录，命令行 --audit 写 stderr，MCP 通知仅发往设置级别的调用会话。此机制不覆盖认证失败、资源、提示词和所有协议错误，不保证持久留存。旧服务与第三方日志另行管理。
 Events cover dispatched tool calls only, with time, fixed category and outcome. Desktop uses rolling activity, CLI --audit uses stderr, and MCP notifications go to opted-in calling sessions. No durable retention guarantee or coverage of authentication, resources, prompts or all protocol errors. Legacy and third-party logs are separate.
+
+## UAMB-011 · Roots
+
+客户端能自行声明目录，不能把声明当成身份认证。严格模式在原有挂载及令牌权限内按目录匹配，既不探测客户端路径，也不把它传给下游。声明子目录不会自动收窄父目录，需要本机单独挂载子目录。撤销通知令在途校验失效，不能撤回已经发送的数据。即便客户端不通知，每次调用仍重新查询。第三方注册表暂不能与严格模式同时启用。
+Client assertions are untrusted. Strict mode filters existing grants only. Client paths are neither probed nor sent downstream. Mount narrower subfolders explicitly. Change notifications invalidate pending checks but cannot recall data already sent. Every call rechecks even without notifications. Nonempty third-party registries cannot run in strict mode.

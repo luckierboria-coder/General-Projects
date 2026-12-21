@@ -78,3 +78,8 @@ Windows and Linux source and build suites passed 27/27 each. Electron used a stu
 
 Linux 本地 npm run check 43/43、npm run test:gateway 28/28。npm run build:gateway 后打包，SHA-256 校验及 GATEWAY_ENTRY 指向解压网关的复测 28/28 通过。Windows/Linux Electron 验证文件详情、语法检查、活动日志及 D02 原流程。系统目录对话框用替身。会话阈值测试使用双令牌 HTTP，脱敏事件测试使用 stdio。
 Local checks 43/43. Source and ZIP entry tests 28/28 each. Both Electron CI platforms validated metadata, syntax checks, activity records and D02 with a stub picker. Two HTTP sessions tested log thresholds. Stdio covered event redaction.
+
+## UAMB-011 · e5db393 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50738845122)
+
+Linux 本地 npm run check 43/43；npm run test:gateway 源码和 npm run build:gateway 解压后 GATEWAY_ENTRY 各 33/33。独立超时实验约 5012 ms 后返回空列表，下次请求恢复。Windows、Linux Electron 通过 SDK 实测权限撤销、读取、目录、语法及诊断，目录选择器用替身。
+Linux local checks passed 43/43, source and extracted gateway 33/33 each. A separate unresponsive client case returned no tools after 5012 ms and recovered on the next request. Windows and Linux Electron tested Roots withdrawal and existing tools via SDK with a stub folder picker.
