@@ -29,7 +29,10 @@
     "predist:linux": "npm run patch:companion",
     "predist:win": "npm run patch:companion",
     "predist:linux:deb": "npm run patch:companion",
-    "test:companion:linux": "npm run patch:companion && node tests/browser-companion-legacy.mjs && xvfb-run -a node tests/browser-companion-chrome.mjs && xvfb-run -a node tests/browser-companion-extension.mjs && xvfb-run -a node tests/browser-companion-combined.mjs && node tests/browser-companion-desktop.mjs"
+    "test:companion:linux": "npm run patch:companion && node tests/browser-companion-legacy.mjs && xvfb-run -a node tests/browser-companion-chrome.mjs && xvfb-run -a node tests/browser-companion-extension.mjs && xvfb-run -a node tests/browser-companion-combined.mjs && node tests/browser-companion-desktop.mjs",
+    "uamb": "node gateway.mjs",
+    "test:gateway": "node --test tests/gateway.test.mjs",
+    "build:gateway": "node scripts/build-gateway.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.18.2",
@@ -38,7 +41,8 @@
   },
   "devDependencies": {
     "electron": "41.5.1",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2"
   },
   "build": {
     "appId": "com.advertpreneur.chatgptmcpbridge",
