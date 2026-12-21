@@ -11,8 +11,8 @@
 | UAMB-007 | Codex | 006 | 资源事件已验证 / scoped resource events verified |
 | UAMB-008 | Codex | 007 | 动态工具验证通过 / scoped tool refresh verified |
 | UAMB-009 | Codex | 008 | 进度及取消已验证 / request progress and cancellation verified |
-| UAMB-010 | Open | 009 | MCP 日志级别和审计脱敏 / MCP logging levels and redaction |
+| UAMB-010 | Codex | 009 | D03 工具会话日志和脱敏已验证 / tool session logging and redaction verified |
 | UAMB-R01 | Codex | 009 | 已审查，M1 部分完成 / reviewed, M1 partial |
 | UAMB-D01 | Codex | R01 | 桌面双平台验证通过 / desktop CI verified |
 | UAMB-D02 | Codex | D01 | 目录与搜索已验证 / scoped discovery verified |
-| UAMB-D03 | Codex | D02 | 文件详情、语法检查与调用审计 / metadata, syntax checks and audit WIP |
+| UAMB-D03 | Codex | D02 | 文件详情、语法检查与调用审计已验证 / metadata, syntax checks and tool auditing verified |

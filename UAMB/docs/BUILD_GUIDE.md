@@ -34,3 +34,8 @@ The original Local MCP tunnel has separate controls. The gateway ZIP does not in
 
 启动前按需勾选“允许列目录及搜索正文”，调用 local_list_files 和 local_search_files。变更权限需先停止再启动并更新客户端凭证。详见[网关示例](../app/GATEWAY.md)。
 Enable List and search contents before startup. Stop and restart to change permissions, then refresh credentials. See the gateway guide for SDK tool names and arguments.
+
+## D03 · 文件详情与语法 / Metadata and syntax
+
+启动前可勾选浏览权限来调用 local_file_info。单独勾选 JS 语法检查可调用 local_check_js。桌面 Activity 中查找 [gateway] 记录。构建及启动命令与 D01 相同。参数见[配置](../app/GATEWAY.md)。
+Enable browsing for local_file_info and separately enable syntax checks for local_check_js. Look for [gateway] in Activity. Build and launch as for D01. See the linked configuration.

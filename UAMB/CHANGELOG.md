@@ -45,3 +45,8 @@ Overview now supports keyless launch, one read-only folder, optional diagnostics
 
 按目录授权分页列表与递归文件名、正文搜索。默认关闭，拒绝含上级目录段的文件路径。沿用原只读服务，不启用写入或 Shell。
 Opt-in paged listing and recursive filename/text search per mount. Parent path segments are denied. Reuses the original read-only worker without writes or shell.
+
+# 0.10.0 preview · D03
+
+复用原 file_info，新增独立 JS 语法检查、工具审计及会话级 logging/setLevel。保留默认只读和原隧道行为。
+Reuse file_info and add parse-only JS checks, redacted tool events and per-session logging/setLevel. Preserve read-only defaults and legacy tunnels.
