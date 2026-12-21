@@ -10,3 +10,6 @@ Each namespace owns one ReadBackend. Startup checks tools and read_file. The nex
 
 HTTP 模式中每个会话有独立的 MCP Server 与传输实例，只共享无状态读取服务。调度先校验令牌和会话归属。配置见 app/GATEWAY.md。
 Each HTTP session has a separate MCP server and transport. Stateless read workers are shared. Routing verifies the bearer principal and session owner first. See app/GATEWAY.md.
+
+0.4 · tool-server.mjs 统一处理 tools/list 和 tools/call。registry.mjs 按会话创建独立 Plugin，首次发现或调用时连接，最多扫描八页。不重放已中断调用。
+The tool router owns per-session plugins. Discovery or invocation opens an approved stdio process and scans up to eight pages. Interrupted requests are never replayed.

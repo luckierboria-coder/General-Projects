@@ -1,7 +1,8 @@
 import { credentials, listen } from './loopback.mjs';
 import { ReadBackend } from './read-backend.mjs';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { toolServer } from './tool-server.mjs';
+import { loadRegistry } from './registry.mjs';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -15,7 +16,7 @@ import { resolveInside } from './bundled/local-mcp/security.js';
 const [directory, ...args] = process.argv.slice(2);
 const mounts = new Map();
 let terminal = false;
-let port, keys;
+let port, keys, registry;
 async function mount(name, folder) {
   if (!/^[a-z][a-z0-9_]{0,23}$/.test(name || '') || mounts.has(name) ||
       mounts.size >= 8 || !folder || !path.isAbsolute(folder)) {
@@ -32,7 +33,9 @@ while (args.length) {
   const flag = args.shift();
   if (flag === '--terminal' && !terminal) terminal = true;
   else if (flag === '--mount') await mount(args.shift(), args.shift());
-  else if (flag === '--http' && port === undefined) {
+  else if (flag === '--registry' && !registry) {
+    registry = await loadRegistry(args.shift(), process.env.UAMB_REGISTRY_SHA256);
+  } else if (flag === '--http' && port === undefined) {
     const value = args.shift();
     if (!/^[0-9]{1,5}$/.test(value) || Number(value) > 65535) throw Error('Invalid port');
     port = Number(value);
@@ -40,13 +43,16 @@ while (args.length) {
   } else throw Error('Invalid gateway arguments');
 }
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.3.0' };
+const info = { name: 'uamb', version: '0.4.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
-const grants = [...mounts.keys(), ...(terminal ? ['@terminal'] : [])];
+delete process.env.UAMB_REGISTRY_SHA256;
+registry ??= [];
+const external = registry.flatMap(item => item.tools.map(name => '@' + item.name + '.' + name));
+const grants = [...mounts.keys(), ...external, ...(terminal ? ['@terminal'] : [])];
 let scopes;
 if (keys) {
   const raw = process.env.UAMB_SCOPES;
-  if (!raw && keys.length > 1) throw Error('Multiple tokens require UAMB_SCOPES');
+  if (!raw && (keys.length > 1 || external.length)) throw Error('Explicit UAMB_SCOPES required');
   scopes = raw === undefined ? [grants] : raw.split(';').map(group => group.split(','));
   if (scopes.length !== keys.length || scopes.some(group => group.some(name => !grants.includes(name)))) {
     throw Error('Invalid UAMB_SCOPES');
@@ -87,7 +93,8 @@ try {
     });
   } else {
     const server = createServer();
-    server.server.onclose = close;
+    const stopPlugins = server.server.onclose;
+    server.server.onclose = () => Promise.allSettled([stopPlugins(), close()]);
     for (const event of ['SIGTERM', 'SIGINT']) process.once(event, () => server.close());
     await server.connect(new StdioServerTransport());
   }
@@ -97,7 +104,7 @@ try {
 }
 
 function createServer(allowed = grants) {
-  const server = new McpServer(info);
+  const server = toolServer(info, registry, allowed);
   for (const [namespace, base] of mounts) {
     if (!allowed.includes(namespace)) continue;
     const backend = backends.get(namespace);

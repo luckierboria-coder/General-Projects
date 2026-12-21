@@ -76,7 +76,9 @@ export async function listen(port, keys, createServer) {
     const server = createServer(owner);
     const entry = { id: legacy ? transport.sessionId : uuid, owner, legacy, server, transport };
     sessions.set(entry.id, entry);
+    const stopPlugins = server.server.onclose;
     server.server.onclose = () => {
+      stopPlugins?.();
       sessions.delete(entry.id);
       clearTimeout(entry.timer);
     };

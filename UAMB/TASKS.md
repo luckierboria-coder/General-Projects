@@ -6,4 +6,5 @@
 | UAMB-002 | Open | GitHub permissions | 独立 Fork 受阻 / fork blocked |
 | UAMB-003 | Codex | 001 | 内置只读服务已验证 / bundled read workers verified |
 | UAMB-004 | Codex | 003 | 本机 HTTP 与 SSE 已验证 / loopback transports verified |
-| UAMB-005 | Open | 003 | 第三方工具注册与权限 / third-party registration and permissions |
+| UAMB-005 | Codex | 003 | Node stdio 已验证 / approved Node stdio verified |
+| UAMB-006 | Open | 005 | 资源、模板与提示词路由 / resources, templates and prompts |

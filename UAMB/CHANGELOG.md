@@ -10,3 +10,8 @@ Added standalone stdio entry, read-only project files, opt-in diagnostics and cr
 # 0.3.0 preview
 
 新增本机 HTTP、旧版 SSE、令牌绑定会话和工具授权。Added loopback HTTP, legacy SSE, token-bound sessions and tool grants.
+
+# 0.4.0 preview
+
+按注册表哈希、入口哈希和工具名单授权 Node stdio 服务。每个会话独立启动和关闭。
+Approved Node stdio servers with pinned manifests, entry hashes, allowlisted tools and per-session lifecycles.

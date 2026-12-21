@@ -1,0 +1,65 @@
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
+import { Plugin } from './registry.mjs';
+
+const unavailable = () => ({ isError: true, content: [{ type: 'text', text: 'Tool unavailable or denied' }] });
+
+export function toolServer(info, registry, allowed) {
+  const server = new Server(info, { capabilities: { tools: {} } });
+  const plugins = [];
+  const routes = new Map();
+  const builtin = [];
+
+  for (const item of registry) {
+    const tools = item.tools.filter(name => allowed.includes('@' + item.name + '.' + name));
+    if (!tools.length) continue;
+    const plugin = new Plugin({ ...item, tools }, info);
+    plugins.push(plugin);
+    for (const name of tools) {
+      routes.set('ext_' + item.name + '__' + name, { plugin, name });
+    }
+  }
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const tools = [...builtin];
+    for (const plugin of plugins) {
+      try {
+        const { available } = await plugin.ready();
+        for (const [name, inputSchema] of available) {
+          tools.push({
+            name: 'ext_' + plugin.item.name + '__' + name,
+            description: 'Approved external tool ' + plugin.item.name + '/' + name,
+            inputSchema
+          });
+        }
+      } catch {
+        console.error('Unavailable MCP server: ' + plugin.item.name);
+      }
+    }
+    return { tools };
+  });
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
+    const route = routes.get(params.name);
+    if (!route) return unavailable();
+    const args = params.arguments ?? {};
+    try {
+      if (route.handler) return await route.handler(route.schema.parse(args), extra);
+      const { client, validators } = await route.plugin.ready();
+      if (!validators.get(route.name)(args).valid) return unavailable();
+      extra.signal.throwIfAborted();
+      return await client.callTool({ name: route.name, arguments: args }, undefined,
+        { signal: extra.signal, timeout: 15000 });
+    } catch { return unavailable(); }
+  });
+  server.onclose = () => Promise.allSettled(plugins.map(plugin => plugin.close()));
+  return {
+    server,
+    connect: transport => server.connect(transport),
+    close: () => server.close(),
+    registerTool(name, { description, inputSchema }, handler) {
+      if (routes.has(name)) throw Error('Duplicate tool name');
+      builtin.push({ name, description, inputSchema: z.toJSONSchema(inputSchema, { target: 'draft-7' }) });
+      routes.set(name, { handler, schema: inputSchema });
+    }
+  };
+}

@@ -10,3 +10,6 @@ By default all mounts share one client principal. Namespaces route requests and 
 
 HTTP 仅绑定 127.0.0.1。检查 Host、Origin 和每个请求的 Bearer 凭据。每个会话绑定令牌，权限在注册工具时应用。令牌泄漏者可重用令牌。无 TLS、OAuth 或防重放保证，严禁公网转发。目录之间不可嵌套或通过链接共享敏感文件。
 HTTP binds to 127.0.0.1. Host, Origin and bearer credentials are checked on each request. Sessions are token-bound. Grants filter tool registration. Stolen bearer tokens are reusable. No TLS, OAuth or replay protection. Do not forward ports. Keep roots disjoint and avoid linked sensitive files.
+
+外部服务仅允许固定 Node 入口。独立复核注册表及 SHA-256，禁止自动更新审批哈希。目录须由可信用户控制，避免校验后替换及链接逃逸。未覆盖依赖完整性、网络限制和进程级恶意代码隔离。服务返回的内容仍须视作不可信数据。
+Review the registry and entry independently. Never refresh approval hashes automatically. Use protected directories to avoid post-check changes or link escape. Dependencies are not pinned by the entry digest. Node permissions do not sandbox hostile code or guarantee network isolation. Treat tool output as untrusted data.
