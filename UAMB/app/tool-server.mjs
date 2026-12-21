@@ -1,3 +1,4 @@
+import { attachCatalog, catalogGrant } from './catalog.mjs';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -6,23 +7,26 @@ import { Plugin } from './registry.mjs';
 const unavailable = () => ({ isError: true, content: [{ type: 'text', text: 'Tool unavailable or denied' }] });
 
 export function toolServer(info, registry, allowed) {
-  const server = new Server(info, { capabilities: { tools: {} } });
+  const hasTools = allowed.some(grant => !grant.includes(':'));
+  const server = new Server(info, { capabilities: hasTools ? { tools: {} } : {} });
   const plugins = [];
   const routes = new Map();
   const builtin = [];
 
   for (const item of registry) {
     const tools = item.tools.filter(name => allowed.includes('@' + item.name + '.' + name));
-    if (!tools.length) continue;
-    const plugin = new Plugin({ ...item, tools }, info);
+    const catalog = item.catalog.filter(entry => allowed.includes(catalogGrant(item.name, entry)));
+    if (!tools.length && !catalog.length) continue;
+    const plugin = new Plugin({ ...item, tools, catalog }, info);
     plugins.push(plugin);
     for (const name of tools) {
       routes.set('ext_' + item.name + '__' + name, { plugin, name });
     }
   }
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
+  if (hasTools) server.setRequestHandler(ListToolsRequestSchema, async () => {
     const tools = [...builtin];
     for (const plugin of plugins) {
+      if (!plugin.item.tools.length) continue;
       try {
         const { available } = await plugin.ready();
         for (const [name, inputSchema] of available) {
@@ -38,7 +42,7 @@ export function toolServer(info, registry, allowed) {
     }
     return { tools };
   });
-  server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
+  if (hasTools) server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
     const route = routes.get(params.name);
     if (!route) return unavailable();
     const args = params.arguments ?? {};
@@ -54,7 +58,10 @@ export function toolServer(info, registry, allowed) {
   server.onclose = () => Promise.allSettled(plugins.map(plugin => plugin.close()));
   return {
     server,
-    connect: transport => server.connect(transport),
+    async connect(transport) {
+      await attachCatalog(server, plugins);
+      return server.connect(transport);
+    },
     close: () => server.close(),
     registerTool(name, { description, inputSchema }, handler) {
       if (routes.has(name)) throw Error('Duplicate tool name');

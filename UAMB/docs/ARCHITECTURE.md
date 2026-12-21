@@ -13,3 +13,6 @@ Each HTTP session has a separate MCP server and transport. Stateless read worker
 
 0.4 · tool-server.mjs 统一处理 tools/list 和 tools/call。registry.mjs 按会话创建独立 Plugin，首次发现或调用时连接，最多扫描八页。不重放已中断调用。
 The tool router owns per-session plugins. Discovery or invocation opens an approved stdio process and scans up to eight pages. Interrupted requests are never replayed.
+
+0.5 · catalog.mjs 在上游握手前发现获准的下游目录。静态资源与模板使用 uamb URI，提示词用服务名前缀。没有已验证条目时不声明资源或提示词能力。
+Catalog discovery runs before the client handshake. Resources and templates use gateway URIs. Prompts carry a peer prefix. Resource and prompt capabilities require verified entries.

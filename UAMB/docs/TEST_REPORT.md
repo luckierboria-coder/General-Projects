@@ -30,3 +30,13 @@ Extracted gateway passed the integration suite and official filesystem read. Sou
 1. 在临时目录准备已审核的 @modelcontextprotocol/server-filesystem 2.5.0，将 dist 内容、package.json 和 node_modules 放在同一目录。Prepare the reviewed package with dist contents, package.json and dependencies together.
 2. 创建 sample/file.txt，内容为 real-read。按 app/GATEWAY.md 配置 files，指定 --read-only 和 sample 绝对路径。Create the sample, configure files as documented and pin the reviewed manifest.
 3. From app run node scripts/check-approved-filesystem.mjs /absolute/registry.json /absolute/package/sample/file.txt. 通过 GATEWAY_ENTRY 指定解压后的 gateway.mjs。Set GATEWAY_ENTRY to test the extracted build.
+
+## 0.5 · 3dd7657
+Linux Node 24 · npm run check 43/43 · npm run build:gateway · npm run test:gateway 14/14 twice (source and GATEWAY_ENTRY pointing to extracted gateway, module tests use source).
+两个夹具服务使用同名目录。覆盖分页、参数校验、URI 重写、嵌入资源授权、跨服务与跨令牌拒绝。真实服务仅测文件读取。
+Two peers shared catalog names. Covered pagination, validation, URI mapping, embedded resources and cross-token denial. Real-server tests covered file access only.
+
+使用 0.4 测试目录，为 files 服务移除 tools，只设置 file 类型的 report 授权指向 sample/file.txt。创建同目录 other.txt。审核并固定新哈希后运行以下命令。
+Use the 0.4 fixture with no tools and one file grant named report pointing at sample/file.txt. Create a sibling other.txt, review and pin the new manifest digest, then run
+
+    node scripts/check-file-resource.mjs /absolute/registry.json file:///absolute/package/sample/other.txt

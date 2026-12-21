@@ -15,3 +15,8 @@ Added standalone stdio entry, read-only project files, opt-in diagnostics and cr
 
 按注册表哈希、入口哈希和工具名单授权 Node stdio 服务。每个会话独立启动和关闭。
 Approved Node stdio servers with pinned manifests, entry hashes, allowlisted tools and per-session lifecycles.
+
+# 0.5.0 preview
+
+新增按服务和凭据隔离的资源、模板、单文件与提示词代理。
+Added per-peer, per-credential routing for resources, templates, pinned files and prompts.

@@ -16,3 +16,7 @@ Multi-worker reads verified. Authenticated transport is next. Third-party regist
 
 第三方 Node stdio 已通过真实只读调用。下一项 UAMB-006。远程服务、Python、OAuth 和完整协议仍待实现。
 Approved Node stdio verified with a real read. Next UAMB-006. Remote backends, Python, OAuth and protocol completion remain pending.
+
+## UAMB-006 · agent/codex/uamb-006
+已验证静态会话目录和官方文件服务单文件访问。下一项 UAMB-007。M1 仍未完成。
+Session catalogs and pinned reads verified. Next UAMB-007. M1 remains partial.

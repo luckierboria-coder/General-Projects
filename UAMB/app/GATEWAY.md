@@ -1,4 +1,4 @@
-# UAMB 0.4.0 · local gateway preview
+# UAMB 0.5.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -80,8 +80,45 @@ Only use reviewed Node.js 24 stdio packages. Keep the entry, dependencies and re
 3. 审核注册表后，用同一命令计算 registry.json 的哈希并固定为网关环境变量 UAMB_REGISTRY_SHA256。不要在每次启动时自动计算。Review the manifest and pin its hash in the gateway environment as UAMB_REGISTRY_SHA256. Do not recompute automatically on startup.
 4. 启动 / Launch: node gateway.mjs /absolute/project --registry /absolute/registry.json
 
-stdio 可见全部已批准工具。HTTP 启用注册表时必须设置 UAMB_SCOPES，例如 local,@files.read_text_file。工具名为 ext_files__read_text_file。每个会话在首次发现或调用时启动独立进程，关闭会话时停止。修改配置后重新审核并重启。
-Stdio exposes all approved tools. HTTP requires explicit UAMB_SCOPES with a registry, e.g. local,@files.read_text_file. The exposed name is ext_files__read_text_file. Each session starts its own worker on discovery or invocation and stops it on close. Review changes and restart to update.
+stdio 可见全部已批准工具。HTTP 启用注册表时必须设置 UAMB_SCOPES，例如 local,@files.read_text_file。工具名为 ext_files__read_text_file。纯工具服务在首次发现或调用时启动独立进程，关闭会话时停止。修改配置后重新审核并重启。
+Stdio exposes all approved tools. HTTP requires explicit UAMB_SCOPES with a registry, e.g. local,@files.read_text_file. The exposed name is ext_files__read_text_file. Each tools-only session starts its own worker on discovery or invocation and stops it on close. Review changes and restart to update.
 
 最多 4 个服务，各 32 项工具。仅校验入口和配置哈希，依赖需另行审核。Node 权限模型不是操作系统沙箱，不能阻止全部网络访问。不要运行不可信代码。
 Limit 4 servers and 32 tools each. Only entry and manifest hashes are pinned. Review dependencies separately. Node permissions do not provide OS sandboxing or full network isolation. Never launch untrusted code.
+
+## 资源与提示词 / Resources and prompts
+
+在已审核的服务对象中加入 catalog 数组。可省略 tools。每个服务最多 32 项，每项需显式授权。修改后重新审核并固定注册表哈希。
+Add a catalog array to a reviewed server object. Tools are optional. Each server supports up to 32 approved entries. Review and pin the updated manifest again.
+
+```json
+{
+  "catalog": [
+    {"kind":"resource","alias":"intro","target":"demo://shared/readme"},
+    {"kind":"template","alias":"doc","target":"demo://shared/docs/{id}"},
+    {"kind":"prompt","alias":"question","target":"ask"}
+  ]
+}
+```
+
+假设服务名为 one / For a server named one
+
+| 授权 / UAMB_SCOPES | 客户端标识 / Client identifier |
+|---|---|
+| @one:resource:intro | uamb://one/resource/intro |
+| @one:template:doc | uamb://one/template/doc/{id} |
+| @one:prompt:question | ext_one__question |
+
+模板只接受末尾一个 {id}，由 1–128 个英文字母、数字、下划线或连字符组成。提示词中嵌入的资源也需同一服务的独立静态授权。启动会话时发现目录，最多读取每类八页。变更后重连。
+Only a final {id} is supported, with 1–128 ASCII letters, digits, underscores or hyphens. Embedded prompt resources also require a separate static grant on that server. Catalog discovery runs at session initialization and scans up to eight pages per kind. Reconnect after changes.
+
+### 单文件 / Single file
+
+下游声明 file://{+path} 时，可单独批准指定文件。例 / If the peer advertises file://{+path}, pin one file as follows.
+
+```json
+{"catalog":[{"kind":"file","alias":"report","target":"file:///absolute/package/sample/file.txt"}]}
+```
+
+服务 files 的权限为 @files:file:report，读取地址为 uamb://files/file/report。请使用规范的本机文件 URI。不要同时授权可覆盖该目录的其他工具。下游必须允许读取该文件，授权不会绕过其权限。
+For files, grant @files:file:report and read uamb://files/file/report. Use a canonical local file URI. Avoid overlapping grants such as broad file tools. The downstream server must also permit the read. No general path template is exported.

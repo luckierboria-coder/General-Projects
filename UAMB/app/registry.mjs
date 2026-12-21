@@ -1,3 +1,4 @@
+import { catalogSpec, discover, validateCatalog } from './catalog.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,7 +13,8 @@ const spec = z.array(z.strictObject({
   entry: z.string().min(1).max(4096),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   args: z.array(z.string().max(1024).refine(s => !s.includes('\0'))).max(16).default([]),
-  tools: z.array(z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/)).min(1).max(32)
+  tools: z.array(z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/)).max(32).default([]),
+  catalog: catalogSpec
 })).min(1).max(4);
 
 export async function loadRegistry(file, approval) {
@@ -24,6 +26,8 @@ export async function loadRegistry(file, approval) {
   for (const item of entries) {
     if (seen.has(item.name) || new Set(item.tools).size !== item.tools.length ||
         !path.isAbsolute(item.entry)) throw Error('Invalid registry entry');
+    if (!item.tools.length && !item.catalog.length) throw Error('Empty registry grant');
+    validateCatalog(item);
     seen.add(item.name);
     item.entry = await fs.realpath(item.entry);
     const dir = path.dirname(item.entry);
@@ -67,10 +71,10 @@ export class Plugin {
         command: process.execPath, cwd: dir, stderr: 'ignore',
         args: ['--permission', '--allow-fs-read=' + dir, '--', entry, ...args]
       }), options);
-      if (!client.getServerCapabilities()?.tools) throw Error('No tools');
+      if (tools.length && !client.getServerCapabilities()?.tools) throw Error('No tools');
       const available = new Map();
       let cursor;
-      for (let page = 0; page < 8; page++) {
+      for (let page = 0; tools.length && page < 8; page++) {
         const result = await client.listTools({ cursor }, options);
         for (const tool of result.tools) {
           if (tools.includes(tool.name)) available.set(tool.name, tool.inputSchema);
@@ -83,7 +87,7 @@ export class Plugin {
       for (const [name, schema] of available) {
         validators.set(name, new AjvJsonSchemaValidator().getValidator(schema));
       }
-      return { client, available, validators };
+      return { client, available, validators, catalog: await discover(client, this.item) };
     } catch (error) {
       await client.close();
       throw error;
