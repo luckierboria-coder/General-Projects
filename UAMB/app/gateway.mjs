@@ -1,3 +1,4 @@
+import { credentials, listen } from './loopback.mjs';
 import { ReadBackend } from './read-backend.mjs';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -14,6 +15,7 @@ import { resolveInside } from './bundled/local-mcp/security.js';
 const [directory, ...args] = process.argv.slice(2);
 const mounts = new Map();
 let terminal = false;
+let port, keys;
 async function mount(name, folder) {
   if (!/^[a-z][a-z0-9_]{0,23}$/.test(name || '') || mounts.has(name) ||
       mounts.size >= 8 || !folder || !path.isAbsolute(folder)) {
@@ -30,12 +32,29 @@ while (args.length) {
   const flag = args.shift();
   if (flag === '--terminal' && !terminal) terminal = true;
   else if (flag === '--mount') await mount(args.shift(), args.shift());
-  else throw Error('Expected --terminal or --mount <name> <absolute-path>');
+  else if (flag === '--http' && port === undefined) {
+    const value = args.shift();
+    if (!/^[0-9]{1,5}$/.test(value) || Number(value) > 65535) throw Error('Invalid port');
+    port = Number(value);
+    keys = credentials(process.env.UAMB_TOKENS);
+  } else throw Error('Invalid gateway arguments');
 }
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.2.0' };
-const server = new McpServer(info);
-const backends = [];
+const info = { name: 'uamb', version: '0.3.0' };
+// Multiple credentials require explicit grants. One credential defaults to CLI grants.
+const grants = [...mounts.keys(), ...(terminal ? ['@terminal'] : [])];
+let scopes;
+if (keys) {
+  const raw = process.env.UAMB_SCOPES;
+  if (!raw && keys.length > 1) throw Error('Multiple tokens require UAMB_SCOPES');
+  scopes = raw === undefined ? [grants] : raw.split(';').map(group => group.split(','));
+  if (scopes.length !== keys.length || scopes.some(group => group.some(name => !grants.includes(name)))) {
+    throw Error('Invalid UAMB_SCOPES');
+  }
+}
+delete process.env.UAMB_TOKENS;
+delete process.env.UAMB_SCOPES;
+const backends = new Map();
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'uamb-'));
 
 const text = value => ({ content: [{ type: 'text', text: value }] });
@@ -43,7 +62,7 @@ const denied = () => ({ ...text('Operation unavailable or denied'), isError: tru
 let closing;
 function close() {
   return closing ??= (async () => {
-    await Promise.allSettled(backends.map(backend => backend.close()));
+    await Promise.allSettled([...backends.values()].map(backend => backend.close()));
     await fs.rm(temp, { recursive: true, force: true });
   })();
 }
@@ -56,8 +75,32 @@ try {
     const backend = new ReadBackend(info, () => new StdioClientTransport({
       command: process.execPath, args: [worker], env: { LOCAL_FOLDER_MCP_CONFIG: config }
     }));
-    backends.push(backend);
+    backends.set(namespace, backend);
     await backend.connect();
+  }
+  if (port !== undefined) {
+    const listener = await listen(port, keys, owner => createServer(scopes[owner]));
+    console.error('UAMB http://127.0.0.1:' + listener.port);
+    for (const event of ['SIGTERM', 'SIGINT']) process.once(event, async () => {
+      await listener.close();
+      await close();
+    });
+  } else {
+    const server = createServer();
+    server.server.onclose = close;
+    for (const event of ['SIGTERM', 'SIGINT']) process.once(event, () => server.close());
+    await server.connect(new StdioServerTransport());
+  }
+} catch (error) {
+  await close();
+  throw error;
+}
+
+function createServer(allowed = grants) {
+  const server = new McpServer(info);
+  for (const [namespace, base] of mounts) {
+    if (!allowed.includes(namespace)) continue;
+    const backend = backends.get(namespace);
     server.registerTool(namespace + '_read_file', {
       description: '读取项目文本文件 / Read a UTF-8 project file (max 512000 bytes)',
       inputSchema: z.strictObject({ path: z.string().min(1).max(4096) })
@@ -70,7 +113,7 @@ try {
       } catch { return denied(); }
     });
   }
-  if (terminal) {
+  if (allowed.includes('@terminal')) {
     const commands = { node_version: ['--version'], pwd: ['-p', 'process.cwd()'] };
     server.registerTool('local_terminal', {
       description: '运行固定诊断命令 / Run a fixed diagnostic command without a shell',
@@ -84,10 +127,5 @@ try {
       } catch { return denied(); }
     });
   }
-  server.server.onclose = close;
-  for (const event of ['SIGTERM', 'SIGINT']) process.once(event, () => server.close());
-  await server.connect(new StdioServerTransport());
-} catch (error) {
-  await close();
-  throw error;
+  return server;
 }

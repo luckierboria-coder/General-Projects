@@ -1,4 +1,4 @@
-# UAMB-003 · 交接 / Handoff
+# UAMB-004 · 交接 / Handoff
 
-从 agent/codex/uamb-003 接手，依赖 PR #11。核对 CI、TASKS.md 和 docs/devlogs。下一项 UAMB-004 先验证未认证请求一律拒绝，再实现认证 HTTP 会话。不得自动启动第三方程序。
-Start from agent/codex/uamb-003 based on PR #11. Review CI, tasks and logs. For UAMB-004 test denial of unauthenticated requests before enabling authenticated HTTP sessions. Do not auto-launch third-party code.
+从 agent/codex/uamb-004 核对最新提交和 CI。下一项 UAMB-005，先用模拟服务验证未获授权不能启动，限制可执行路径、参数和环境变量，保持令牌权限隔离。不要转发本机端口。
+Review agent/codex/uamb-004 and its CI. Next UAMB-005 should test default denial with fixtures before adding approved third-party programs. Constrain paths, arguments and environment. Preserve token scopes. Never forward the local port.
