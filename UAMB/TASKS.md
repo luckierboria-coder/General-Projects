@@ -15,3 +15,4 @@
 | UAMB-R01 | Codex | 009 | 已审查，M1 部分完成 / reviewed, M1 partial |
 | UAMB-D01 | Codex | R01 | 桌面双平台验证通过 / desktop CI verified |
 | UAMB-D02 | Codex | D01 | 目录与搜索已验证 / scoped discovery verified |
+| UAMB-D03 | Codex | D02 | 文件详情、语法检查与调用审计 / metadata, syntax checks and audit WIP |
