@@ -21,3 +21,4 @@
 | UAMB-013 | Codex | 012 | 表单交互已验证 / restricted form elicitation verified |
 | UAMB-014 | Codex | 013 | 文本 Sampling 已验证 / scoped text sampling verified |
 | UAMB-015 | Codex | 014 | M1 部分完成，Codex CLI 已验证 / partial M1, Codex CLI verified |
+| UAMB-016 | Codex | 015 | 桌面服务健康检查 / peer health WIP |
