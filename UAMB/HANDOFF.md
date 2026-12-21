@@ -1,4 +1,4 @@
-# UAMB-006 · 交接 / Handoff
+# UAMB-007 · 交接 / Handoff
 
-从 agent/codex/uamb-006 核对最新 PR 和 CI。UAMB-007 先验证两个会话的订阅事件隔离，重连后重新验证授权。未实现前不要声明 subscribe 或 listChanged。
-Review PR and CI on agent/codex/uamb-006. For UAMB-007 test event isolation between two sessions and recheck grants after reconnect. Keep subscribe and listChanged disabled until supported.
+核对 agent/codex/uamb-007 和 CI。UAMB-008 先测试工具撤销、同名工具隔离和参数格式变化，再实现 tools/list_changed。刷新不得扩大授权或重放调用。
+Review agent/codex/uamb-007 and CI. UAMB-008 should test revocation, alias isolation and schema changes before enabling tool list notifications. Preserve grants and never replay calls.

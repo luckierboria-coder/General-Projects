@@ -20,3 +20,8 @@ Approved Node stdio verified with a real read. Next UAMB-006. Remote backends, P
 ## UAMB-006 · agent/codex/uamb-006
 已验证静态会话目录和官方文件服务单文件访问。下一项 UAMB-007。M1 仍未完成。
 Session catalogs and pinned reads verified. Next UAMB-007. M1 remains partial.
+
+## UAMB-007 · agent/codex/uamb-007
+
+已验证两种本机 HTTP 传输的会话隔离和订阅恢复。M1 未完成，下一项 UAMB-008。
+Verified event isolation over both local HTTP transports and worker recovery. M1 remains partial. Next UAMB-008.

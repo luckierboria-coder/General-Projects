@@ -63,7 +63,10 @@ export class Plugin {
     this.#client = client;
     const dir = path.dirname(entry);
     client.onclose = () => {
-      if (this.#client === client) this.#pending = undefined;
+      if (this.#client === client) {
+        this.#pending = undefined;
+        if (!this.#closed) this.onDisconnect?.(client);
+      }
     };
     try {
       const options = { timeout: 8000 };
@@ -87,7 +90,10 @@ export class Plugin {
       for (const [name, schema] of available) {
         validators.set(name, new AjvJsonSchemaValidator().getValidator(schema));
       }
-      return { client, available, validators, catalog: await discover(client, this.item) };
+      const state = { client, available, validators, catalog: await discover(client, this.item) };
+      if (this.#closed || this.#client !== client) throw Error('Session closed');
+      await this.onReconnect?.(state);
+      return state;
     } catch (error) {
       await client.close();
       throw error;
@@ -104,6 +110,7 @@ export class Plugin {
 
   async close() {
     this.#closed = true;
+    this.onShutdown?.();
     await this.#client?.close();
   }
 }

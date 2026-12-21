@@ -1,4 +1,4 @@
-# UAMB 0.5.0 · local gateway preview
+# UAMB 0.6.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -109,8 +109,8 @@ Add a catalog array to a reviewed server object. Tools are optional. Each server
 | @one:template:doc | uamb://one/template/doc/{id} |
 | @one:prompt:question | ext_one__question |
 
-模板只接受末尾一个 {id}，由 1–128 个英文字母、数字、下划线或连字符组成。提示词中嵌入的资源也需同一服务的独立静态授权。启动会话时发现目录，最多读取每类八页。变更后重连。
-Only a final {id} is supported, with 1–128 ASCII letters, digits, underscores or hyphens. Embedded prompt resources also require a separate static grant on that server. Catalog discovery runs at session initialization and scans up to eight pages per kind. Reconnect after changes.
+模板只接受末尾一个 {id}，由 1–128 个英文字母、数字、下划线或连字符组成。提示词中嵌入的资源也需同一服务的独立静态授权。启动会话时发现目录，最多读取每类八页。注册表修改后需重启。
+Only a final {id} is supported, with 1–128 ASCII letters, digits, underscores or hyphens. Embedded prompt resources also require a separate static grant on that server. Catalog discovery runs at session initialization and scans up to eight pages per kind. Restart after manifest changes.
 
 ### 单文件 / Single file
 
@@ -122,3 +122,17 @@ Only a final {id} is supported, with 1–128 ASCII letters, digits, underscores 
 
 服务 files 的权限为 @files:file:report，读取地址为 uamb://files/file/report。请使用规范的本机文件 URI。不要同时授权可覆盖该目录的其他工具。下游必须允许读取该文件，授权不会绕过其权限。
 For files, grant @files:file:report and read uamb://files/file/report. Use a canonical local file URI. Avoid overlapping grants such as broad file tools. The downstream server must also permit the read. No general path template is exported.
+
+## 订阅与目录通知 / Subscriptions and catalog changes
+
+默认关闭订阅。在已审核的 catalog 条目中加入 subscribe 并重新固定注册表哈希。例如 / Subscriptions default to off. Opt in on a catalog entry and pin the reviewed manifest again.
+
+```json
+{"kind":"resource","alias":"watch","target":"demo://shared/readme","subscribe":true}
+```
+
+对名为 demo 的服务，持有 @demo:resource:watch 授权的客户端可在握手确认 resources.subscribe 后，对 uamb://demo/resource/watch 使用 resources/subscribe 和 resources/unsubscribe。通知只转发精确匹配的 URI，收到后重新读取。模板需要订阅已展开的 URI。每会话最多 64 项。不允许订阅提示词。
+For server demo, grant @demo:resource:watch. If resources.subscribe is advertised, subscribe or unsubscribe using uamb://demo/resource/watch. Re-read after an update. Only exact matches are relayed. Subscribe to concrete template URIs. Limit 64 per session. Prompts cannot be subscribed to.
+
+下游支持 listChanged 时，网关刷新已授权的资源、模板和提示词。移除条目会取消相关订阅。恢复条目后须重新订阅。网关会话仍存活时，订阅中的下游断线会触发重连尝试，重新核验脚本和目录。恢复后发出更新提醒，未记录离线历史。新客户端会话需重新订阅。
+If the peer advertises listChanged, the gateway refreshes authorized resources, templates and prompts. Removal cancels matching subscriptions. Subscribe again after reappearance. Within a live gateway session, a subscribed worker disconnect triggers a reconnect attempt with entry and catalog verification. Restored subscriptions receive a refresh hint. There is no offline history. New client sessions must subscribe again.

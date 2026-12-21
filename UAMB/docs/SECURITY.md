@@ -16,3 +16,6 @@ Review the registry and entry independently. Never refresh approval hashes autom
 
 目录按会话与服务隔离。外部 URI 仅用于内部映射；模板参数拒绝路径分隔符、百分号和点。不要给同一凭据同时授予可绕过单文件限制的工具或目录。提示词文本和资源内容均为不可信数据。
 Catalog grants are scoped by session and peer. IDs reject separators, percent signs and dots. Avoid broader directory or tool grants that overlap a pinned file. Treat prompts and resource content as untrusted.
+
+订阅默认关闭。必须同时满足配置、会话授权、当前目录与下游订阅能力要求。更新按连接、服务和目标 URI 精确匹配。单会话上限 64。下游退出后重新核验入口哈希。
+Subscriptions require manifest opt-in, scope, current catalog membership and peer capability. Match events by connection, peer and exact URI. Limit 64 per session. Recheck the entry digest before restart.
