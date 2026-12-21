@@ -64,3 +64,11 @@ Only approve non-sensitive boolean and fixed-choice questions. Pin the message a
 
 此功能限制信息转发，不能保证下游服务收到答复前没有执行操作，也不能撤回已发送的答复。不要把表单当成写入、删除或其他高风险操作的独立权限控制。表单进程与 Roots 绑定进程共用每会话四个并发名额。
 Form handling controls disclosure. It cannot prevent earlier peer actions or recall sent answers. Do not rely on forms alone to authorize destructive operations. Form and Roots workers share the limit of four concurrent processes per session.
+
+## UAMB-014 · Sampling
+
+仅使用经过审核的客户端和单工具服务。按参数原文转发一条用户消息，输入可能包含个人信息或项目秘密，须在发送前检查。工具和模型都可能看到该文本，模型结果会返回给工具。只允许 includeContext=none，不转发系统提示、模型偏好、历史消息、工具定义或提供商元数据。该约束限制网关传输的内容，不能控制客户端自行添加的内容。客户端须负责用户确认、模型选择、费用和返回内容审核。网关不持有模型凭据。
+Use a reviewed client and one-tool peer. The approved argument goes to the worker and may go to a model provider. The worker receives the completion. Inspect inputs for private information. The relay requests no additional context and sends no system prompt, model preferences, history, tools or provider metadata. Clients control their own context, review, consent, model selection and charges. No model credentials are held by the gateway.
+
+每次调用仅允许一次尝试。服务启动、发现阶段、拒绝、取消、超限或撤权后都不能获得新回复。工具调用审计不记录输入输出。服务自身仍可能在工具结果或进度中包含敏感信息。超时或撤销不能保证提供商侧推理已经停止或已免除费用。
+One attempt per invocation. Discovery, refusal, cancellation, over-limit requests and revocation cannot release a new reply. Audit events exclude message contents. Peers can still disclose data in outputs or progress. A cancellation or timeout does not guarantee provider execution or billing stopped.

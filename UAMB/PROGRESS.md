@@ -67,3 +67,8 @@ Strict mode supports a single bound Root per tools-only service. M1 remains part
 
 M1 仍部分完成。已实现工具级受限表单转发，见[阶段审查](docs/devlogs/2026-12-21-UAMB-013.md)。
 M1 remains partial. Approved tool forms are supported. See the stage review.
+
+## UAMB-014 · agent/codex/uamb-014
+
+按服务转发单条文本 Sampling，M1 部分完成。参见[阶段复审](docs/devlogs/2026-12-21-UAMB-014.md)。
+Per-peer single-message sampling implemented. M1 remains partial. See the stage review.

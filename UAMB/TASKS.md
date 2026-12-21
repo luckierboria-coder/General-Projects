@@ -19,4 +19,4 @@
 | UAMB-011 | Codex | D03 | 内置工具 Roots 已验证 / built-in Roots verified |
 | UAMB-012 | Codex | 011 | 工具服务 Roots 已验证 / tool peer Roots verified |
 | UAMB-013 | Codex | 012 | 表单交互已验证 / restricted form elicitation verified |
-| UAMB-014 | Codex | 013 | 文本 Sampling / text sampling WIP |
+| UAMB-014 | Codex | 013 | 文本 Sampling 已验证 / scoped text sampling verified |
