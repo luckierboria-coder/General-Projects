@@ -42,3 +42,8 @@ Progress token mapping, frame ordering and cancellation tested. M1 remains parti
 
 [桌面独立启动](docs/BUILD_GUIDE.md) 已接入原 Electron 概览。M1 仍部分完成。见[本阶段复审](docs/devlogs/2026-12-21-UAMB-D01.md)。
 Standalone mode is integrated into the existing overview. M1 remains partial. See the stage review above.
+
+## UAMB-D02 · agent/codex/uamb-desktop-02
+
+0.9 预览网关及桌面接入原列表和搜索工具。M1 部分完成，见[复审](docs/devlogs/2026-12-21-UAMB-D02.md)。
+Gateway 0.9 preview and desktop expose opt-in upstream listing and search. M1 remains partial.

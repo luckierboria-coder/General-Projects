@@ -68,3 +68,8 @@ Local checks passed 43/43. Gateway tests passed 26/26 on rerun and against the b
 Added auth denial, rotation, read, optional pwd, stop and clipboard checks. Electron CI stubs the folder picker and uses real UI buttons and SDK calls. Installer, hardware and AI accounts remain unverified.
 
 [347046e CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50735386501) · Windows 和 Linux 桌面、网关四项任务通过。Both platforms passed desktop and gateway jobs.
+
+## D02 · ee3507b · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50735992077)
+
+Windows、Linux 网关源码和构建产物各 27/27，Electron 选择器替身启动后真实 SDK 列表、正文搜索、读取、pwd、停止通过。Linux 本地 npm run check 43/43，解压 ZIP 入口 27/27。另建 1501 个文件，验证第 1500 项与第 200 个匹配均正确提示可能截断。
+Windows and Linux source and build suites passed 27/27 each. Electron used a stub picker and real SDK calls. Linux local checks passed 43/43 and the extracted gateway passed 27/27. A separate 1501-file case confirmed truncation flags at both caps.

@@ -1,6 +1,6 @@
 # UAMB · Universal Agent MCP Bridge
 
-0.8 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面概览页已接入本地网关，见[启动步骤](docs/BUILD_GUIDE.md)。
+0.9 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面概览页已接入本地网关，见[启动步骤](docs/BUILD_GUIDE.md)。
 The local preview exposes read-only files and optional diagnostics over stdio or authenticated loopback Streamable HTTP and SSE with Node.js 24. No model key required. The desktop overview now launches the gateway.
 
 [客户端配置 / Client configuration](app/GATEWAY.md) · [构建 / Build](docs/BUILD_GUIDE.md) · [测试 / Tests](docs/TEST_REPORT.md) · [安全 / Security](docs/SECURITY.md) · [MIT](app/LICENSE) · [进度 / Progress](PROGRESS.md) · [交接 / Handoff](HANDOFF.md)
@@ -19,3 +19,6 @@ Optional local Node.js stdio servers require prior approval. See [registration a
 
 0.8 · 支持按请求转发进度和取消。参见[使用示例](app/GATEWAY.md)。
 0.8 adds request-scoped progress and cancellation. See the client guide for an SDK example.
+
+0.9 · 桌面启动前勾选“允许列目录及搜索正文”，或传入 `--browse`。参阅[配置及分页示例](app/GATEWAY.md)。
+Enable List and search contents before desktop startup, or pass `--browse`. See the gateway guide for paging and scope examples.

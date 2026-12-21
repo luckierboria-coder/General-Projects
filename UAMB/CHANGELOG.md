@@ -40,3 +40,8 @@ Relay progress and cancellation, isolate concurrent requests and suppress late e
 
 概览页支持无密钥启动、只读目录授权、可选诊断、复制临时令牌、停止共享。保留上游隧道。
 Overview now supports keyless launch, one read-only folder, optional diagnostics, copying an ephemeral token and stopping access. Upstream tunnels remain available.
+
+# 0.9.0 preview · UAMB-D02
+
+按目录授权分页列表与递归文件名、正文搜索。默认关闭，拒绝含上级目录段的文件路径。沿用原只读服务，不启用写入或 Shell。
+Opt-in paged listing and recursive filename/text search per mount. Parent path segments are denied. Reuses the original read-only worker without writes or shell.
