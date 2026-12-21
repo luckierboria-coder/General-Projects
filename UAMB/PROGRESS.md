@@ -11,3 +11,8 @@ Multi-worker reads verified. Authenticated transport is next. Third-party regist
 ## UAMB-004 · agent/codex/uamb-004
 
 已实现本机认证传输。独立仓库、第三方服务和 OAuth 仍待完成。Authenticated local transports verified. Separate fork, third-party servers and OAuth remain pending.
+
+## UAMB-005 · agent/codex/uamb-005
+
+第三方 Node stdio 已通过真实只读调用。下一项 UAMB-006。远程服务、Python、OAuth 和完整协议仍待实现。
+Approved Node stdio verified with a real read. Next UAMB-006. Remote backends, Python, OAuth and protocol completion remain pending.

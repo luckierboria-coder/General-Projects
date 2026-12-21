@@ -7,3 +7,4 @@
 | OAuth, advanced capabilities | 待实现或验证 / pending |
 | ChatGPT, Claude, Gemini, Codex, Cursor, Antigravity | 网页及客户端均未实测 / unverified |
 | Other providers and Browser Bridge | 未验证 / unverified |
+| @modelcontextprotocol/server-filesystem 2.5.0 | Linux Node 24 stdio read_text_file verified / 仅实测只读文本 |

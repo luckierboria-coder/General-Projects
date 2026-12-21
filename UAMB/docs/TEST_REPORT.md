@@ -19,3 +19,14 @@ Three stdio tests used the extracted ZIP including parallel multi-root reads and
 Node 24 Linux · npm run check 43/43 · npm run build:gateway · npm run test:gateway 8/8 twice.
 解压复测时四项进程测试指向解压包，另四项直接验证源模块。验证两种 HTTP 传输读取、令牌权限、跨会话拒绝、删除与无效来源。未测真实平台、负载上限及长时间过期。
 On the second run four process tests targeted the extracted gateway and four module tests used source. Covered both HTTP transports, scoped reads, cross-session denial, deletion and invalid origins. Provider integrations, saturation and long idle expiry remain unverified.
+
+## 0.4 · b117344
+
+Linux Node 24 · npm run check 43/43 · npm run test:gateway 10/10 · npm run build:gateway.
+独立解压包经网关测试及官方文件服务回读。新增生命周期断言在源码复测，终止一个会话释放其子进程，其他会话仍可响应。
+Extracted gateway passed the integration suite and official filesystem read. Source lifecycle checks confirmed terminating one session stops its worker while another remains responsive.
+
+复现 / Reproduction
+1. 在临时目录准备已审核的 @modelcontextprotocol/server-filesystem 2.5.0，将 dist 内容、package.json 和 node_modules 放在同一目录。Prepare the reviewed package with dist contents, package.json and dependencies together.
+2. 创建 sample/file.txt，内容为 real-read。按 app/GATEWAY.md 配置 files，指定 --read-only 和 sample 绝对路径。Create the sample, configure files as documented and pin the reviewed manifest.
+3. From app run node scripts/check-approved-filesystem.mjs /absolute/registry.json /absolute/package/sample/file.txt. 通过 GATEWAY_ENTRY 指定解压后的 gateway.mjs。Set GATEWAY_ENTRY to test the extracted build.
