@@ -11,3 +11,4 @@
 | Resources, templates, prompts | 同名双服务夹具通过 / tested with two fixture peers |
 | Resource notifications | Streamable HTTP + SSE fixture sessions / 测试服务双会话验证 |
 | notifications/tools/list_changed | 双服务 stdio 夹具验证 / two fixture peers over stdio |
+| Progress and cancellation | stdio, Streamable HTTP, legacy SSE / 测试服务验证 |

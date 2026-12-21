@@ -22,3 +22,6 @@ Each session owns its subscriptions and peer map. A granted peer with listChange
 
 0.7 · ToolDirectory 为每个会话的每个外部进程维护独立的工具列表。发现中收到重复通知时丢弃中间结果。调用前后都核对同一工具及其校验规则，避免返回过期结果。
 Each session worker has its own ToolDirectory. Notifications during discovery invalidate intermediate scans. The gateway checks tool identity and validation rules before dispatch and again before returning results.
+
+0.8 · progress.mjs 为每个会话管理活动令牌。通过 SDK 的请求上下文发送通知，保留 HTTP 请求关联。下游 SDK 单独分配令牌。每个请求最多排队 64 条更新，拥塞时保留最新值。
+Each progressScope tracks active tokens for one client session. The request context associates notifications with the correct HTTP stream. The downstream SDK assigns its own token. Each request queues at most 64 updates and coalesces the tail under backpressure.

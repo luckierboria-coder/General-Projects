@@ -1,4 +1,4 @@
-# UAMB-008 · 交接 / Handoff
+# UAMB-009 · 交接 / Handoff
 
-检查 agent/codex/uamb-008、PR 和 CI。UAMB-009 应先测试并发请求的进度令牌隔离及取消后迟到事件，避免请求重放。保留原有授权范围。
-Review agent/codex/uamb-008, PR and CI. For UAMB-009 test concurrent progress token isolation and late events after cancellation. Preserve grants and never replay calls.
+检查 agent/codex/uamb-009、PR 和 CI。UAMB-010 优先测试日志级别会话隔离、敏感数据过滤及 stdout 协议完整性。不要将令牌、提示词或工具参数写入日志。
+Review agent/codex/uamb-009, PR and CI. UAMB-010 should test session-scoped logging levels, redaction and stdout integrity. Keep tokens, prompts and tool arguments out of logs.

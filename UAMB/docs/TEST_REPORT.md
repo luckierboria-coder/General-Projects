@@ -52,3 +52,9 @@ Two sessions share one bearer token. Fixture tests cover exact URI filtering, un
 Linux Node 24 · npm run check 43/43 · npm run build:gateway · npm run test:gateway 20/20 twice.
 解压后通过 GATEWAY_ENTRY 测试进程入口，模块测试仍使用源码。两台测试服务验证分页、重复通知、同名工具隔离、撤销、无效格式及恢复。独立测试覆盖发现失败、断线后的迟到结果和调用期间撤销。官方文件系统服务仅回归读取，未实测其工具通知。
 Process tests ran against source and extracted entry points. Unit tests used source modules. Two fixtures verified pagination, duplicate events, peer isolation, withdrawal and schema recovery. Unit cases covered failed discovery, stale scans and in-flight calls. Official filesystem 2.5.0 was used for read regression only.
+
+## 0.8 · 65c4c6c
+
+Linux Node 24 · npm run check 43/43 · npm run build:gateway · npm run test:gateway 25/25 twice.
+进程测试分别针对源码及独立解压入口，模块测试使用源码。测试服务覆盖工具、资源和提示词并发进度，三种传输的工具取消，迟到消息及重复令牌。官方文件服务回归只读工具及单文件授权。
+Process tests ran against source and extracted gateway. Module tests used source. Fixtures covered concurrent tool, resource and prompt progress, tool cancellation over all three transports, late updates and token reuse. Official filesystem tests verified read-only tool and single-file access only.
