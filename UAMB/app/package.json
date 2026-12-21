@@ -31,7 +31,7 @@
     "predist:linux:deb": "npm run patch:companion",
     "test:companion:linux": "npm run patch:companion && node tests/browser-companion-legacy.mjs && xvfb-run -a node tests/browser-companion-chrome.mjs && xvfb-run -a node tests/browser-companion-extension.mjs && xvfb-run -a node tests/browser-companion-combined.mjs && node tests/browser-companion-desktop.mjs",
     "uamb": "node gateway.mjs",
-    "test:gateway": "node --test tests/elicitation.test.mjs tests/peer-roots.test.mjs tests/roots.test.mjs tests/desktop-gateway.test.mjs tests/gateway.test.mjs tests/read-backend.test.mjs tests/http.test.mjs tests/registry.test.mjs tests/catalog.test.mjs tests/events.test.mjs tests/tool-changes.test.mjs tests/progress.test.mjs",
+    "test:gateway": "node --test tests/sampling.test.mjs tests/elicitation.test.mjs tests/peer-roots.test.mjs tests/roots.test.mjs tests/desktop-gateway.test.mjs tests/gateway.test.mjs tests/read-backend.test.mjs tests/http.test.mjs tests/registry.test.mjs tests/catalog.test.mjs tests/events.test.mjs tests/tool-changes.test.mjs tests/progress.test.mjs",
     "build:gateway": "node scripts/build-gateway.mjs"
   },
   "dependencies": {

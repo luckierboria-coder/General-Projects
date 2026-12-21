@@ -1,3 +1,4 @@
+import { samplingRelay } from './sampling.mjs';
 import { formRelay, supportsForm } from './elicitation.mjs';
 import { clientRoots } from './client-roots.mjs';
 import { progressScope } from './progress.mjs';
@@ -19,27 +20,30 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     minimum = LoggingLevelSchema.options.indexOf(params.level);
     return {};
   });
-  let formChannelReady = false;
+  let reverseChannelReady = false;
   const active = new Set();
   const stopWorkers = () => Promise.allSettled([...active].map(worker => worker.close()));
   const authorize = mounts ? clientRoots(server, mounts, stopWorkers) : undefined;
 
-  // A Roots-bound or form worker never survives its originating request. In particular
+  const supported = item => (!item.form || supportsForm(server)) &&
+    (!item.sampling || !!server.getClientCapabilities()?.sampling);
+  // A Roots-bound or interactive worker never survives its originating request. In particular
   // no previous process can supply cached data after a silent client withdrawal.
-  async function withWorker(plugin, permit, extra, work, calling = false) {
+  async function withWorker(plugin, permit, extra, work, args) {
     const { signal } = extra;
-    const { root, form } = plugin.item;
-    if (!root && !form) return work(plugin, (await plugin.ready()).client);
-    if (signal.aborted || (root && !permit(root.mount)) || (form && !supportsForm(server)) ||
+    const { root, form, sampling } = plugin.item;
+    if (!root && !form && !sampling) return work(plugin, (await plugin.ready()).client);
+    if (signal.aborted || (root && !permit(root.mount)) || !supported(plugin.item) ||
         active.size >= 4) throw Error('Worker unavailable');
     // SDK 1.32 ignores cancellation for reverse request id 0. Probe the
-    // channel before the first form so a prompt always has a cancellable id.
-    if (form && calling && !formChannelReady) {
+    // channel before the first reverse call so a prompt always has a cancellable id.
+    if ((form || sampling) && args && !reverseChannelReady) {
       await extra.sendRequest({ method: 'ping' }, EmptyResultSchema, { signal, timeout: 5000 });
-      formChannelReady = true;
+      reverseChannelReady = true;
       if (signal.aborted || (root && !permit(root.mount)) || active.size >= 4) throw Error('Worker unavailable');
     }
-    const relay = form && formRelay(plugin.item, extra, permit);
+    const relay = sampling ? samplingRelay(plugin.item, extra, permit) :
+      form && formRelay(plugin.item, extra, permit);
     const worker = new Plugin(plugin.item, info, async () => {}, permit, relay);
     active.add(worker);
     const cancel = () => { worker.close().catch(() => {}); };
@@ -48,9 +52,9 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     try {
       const { client } = await worker.ready();
       if (root && !permit(root.mount)) throw Error('Root withdrawn');
-      if (calling) relay?.start();
+      if (args) relay?.start(args);
       result = await work(worker, client);
-      if (calling && relay && !relay.accepted()) result = unavailable();
+      if (args && relay && !relay.accepted()) result = unavailable();
     } finally {
       signal.removeEventListener('abort', cancel);
       try { await worker.close(); } finally { active.delete(worker); }
@@ -68,8 +72,9 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     const catalog = item.catalog.filter(entry => allowed.includes(catalogGrant(item.name, entry)));
     if (!tools.length && !catalog.length) continue;
     if (item.root && !allowed.includes(item.root.mount)) continue;
+    if (item.sampling && !allowed.includes('@sampling:' + item.name)) continue;
     const config = { ...item, tools, catalog };
-    const plugin = item.root || item.form ? { item: config } : new Plugin(config, info, () => server.sendToolListChanged());
+    const plugin = item.root || item.form || item.sampling ? { item: config } : new Plugin(config, info, () => server.sendToolListChanged());
     plugins.push(plugin);
     for (const name of tools) {
       routes.set('ext_' + item.name + '__' + name, { plugin, name });
@@ -79,7 +84,7 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     const permit = authorize && await authorize(extra);
     const tools = builtin.filter(tool => !permit || permit(routes.get(tool.name).namespace));
     for (const plugin of plugins) {
-      if ((plugin.item.form && !supportsForm(server)) || !plugin.item.tools.length || (plugin.item.root && !permit(plugin.item.root.mount))) continue;
+      if (!supported(plugin.item) || !plugin.item.tools.length || (plugin.item.root && !permit(plugin.item.root.mount))) continue;
       try {
         const available = await withWorker(plugin, permit, extra,
           (worker, client) => worker.directory.list(client));
@@ -119,7 +124,7 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
           worker.directory.call(client, route.name, args, extra.signal,
             permit && extra.onprogress ? event => {
               if (permit(worker.item.root.mount)) extra.onprogress(event);
-            } : extra.onprogress, worker.item.form ? 60000 : 15000), true);
+            } : extra.onprogress, worker.relay ? 60000 : 15000), args);
       }
     } catch { result = unavailable(); }
     // Derive categories only from registered routes, never from untrusted request text.
@@ -135,7 +140,7 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
     }
     return result;
   }));
-  const persistent = plugins.filter(plugin => !plugin.item.root && !plugin.item.form);
+  const persistent = plugins.filter(plugin => !plugin.item.root && !plugin.item.form && !plugin.item.sampling);
   server.onclose = () => Promise.allSettled([stopWorkers(), ...persistent.map(plugin => plugin.close())]);
   return {
     server,

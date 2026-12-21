@@ -96,3 +96,11 @@ Linux passed 43 upstream checks and 40 gateway tests on source and extracted arc
 
 表单使用 SDK 客户端和测试服务模拟回答，覆盖 stdio、HTTP、SSE。桌面仅回归既有流程。未验证真实平台的表单展示。
 SDK clients and a fixture peer exercised scripted responses over stdio, HTTP and SSE. Desktop checks cover existing flows only. Provider UI rendering remains unverified.
+
+## UAMB-014 · 6b664a9 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50800559896)
+
+Linux Node 24 · npm run check 43/43。npm run test:gateway 45/45。npm run build:gateway 后 ZIP SHA-256 校验通过，GATEWAY_ENTRY 指向解压包入口复测 45/45。另用脚本延迟回答，实测约 45.1 秒超时，下一请求恢复。
+Local checks passed 43/43. Source and extracted gateway tests passed 45/45 each. Archive checksum verified. A delayed SDK response timed out after 45.1 seconds and the next request succeeded.
+
+官方 MCP SDK 与测试服务覆盖 stdio、HTTP、SSE、未授权令牌、取消、拒绝、上下文及输入篡改、重复请求、目录撤权和元数据过滤。未使用真实模型账号，桌面测试仅回归已有功能。
+SDK and fixture checks cover stdio, HTTP, SSE, token denial, cancellation, client refusal, context and input substitution, replay, Roots withdrawal and metadata filtering. No live model account. Desktop CI tests existing flows.

@@ -1,4 +1,4 @@
-# UAMB 0.13.0 · local gateway preview
+# UAMB 0.14.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -33,6 +33,23 @@ Enable Require matching MCP Roots or append `--client-roots`. Default mode keeps
 客户端需声明 roots 能力并响应请求。支持变更通知时发送 `notifications/roots/list_changed`，网关会通知客户端刷新工具清单。无能力、空列表、请求失败、超过 128 项或超时（5 秒）均不提供本地工具。严格模式只接受逐项绑定目录的第三方工具注册表。目录声明不会创建挂载或覆盖令牌授权。
 
 Clients must advertise Roots and respond. Send notifications/roots/list_changed after updates to trigger tool rediscovery. Missing support, empty or failed replies, over 128 entries or a five-second timeout expose no local tools. Strict mode requires explicit per-peer root bindings for registered tools. Roots never add mounts or override token grants.
+
+## Sampling · 单条文本 / Single text message
+
+默认关闭。仅为已审核的单工具服务加入下列字段，保留原 entry、name、sha256 等配置，更新注册表审批哈希。不能同时配置 form 或 catalog。启动网关时添加 `--sampling`。HTTP 和 SSE 必须同时给同一个令牌分配工具和 Sampling 权限，例如服务 demo 使用 `UAMB_SCOPES=@demo.draft,@sampling:demo`。未获批准或不支持 Sampling 的客户端看不到该工具。
+
+Off by default. Add the fields below to a reviewed single-tool peer, keeping its name, entry and digest. Renew registry approval and launch with `--sampling`. Do not combine with form or catalog. For HTTP and SSE grant both the tool and sampling scope to the same token. Unsupported or unauthorized clients do not see the tool.
+
+```json
+{
+  "tools": ["draft"],
+  "sampling": { "input": "text", "maxTokens": 256 }
+}
+```
+
+调用 `ext_demo__draft`，例如参数 `{"text":"Summarize the following public notes ..."}`。服务需在调用期间发送一次 sampling/createMessage，单条 user 文本必须与 text 参数完全相同。输入最多 8192 个 UTF-16 代码单元，注册表令牌上限为 1–2048，等待 45 秒。网关只转发 includeContext=none 的纯文本请求，拒绝系统提示、模型偏好、工具、额外上下文及提供商参数。只接受单条 assistant 文本回复，最多 32768 个 UTF-16 代码单元。客户端决定模型、同意或拒绝及计费，可能产生费用。
+
+The worker can request one sampling/createMessage during the call. The user text must match the configured argument exactly. Limits are 8192 UTF-16 code units in, 32768 out, 1–2048 requested output tokens and a 45-second deadline. The relay sets includeContext to none and rejects system prompts, tool use, model preferences and extra context. The client selects the model, controls consent and may incur provider charges.
 
 ## Elicitation · 已审核表单 / Approved forms
 

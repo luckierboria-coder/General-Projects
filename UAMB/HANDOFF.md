@@ -34,3 +34,8 @@ Check 012 and CI. Next consider form elicitation negotiation, consent, denial an
 
 先检查 [013 复审](docs/devlogs/2026-12-21-UAMB-013.md) 和 PR CI。建议后续评估 Sampling 的客户端能力、逐服务授权、数据边界和拒绝流程，避免自动传递其他会话上下文。仍需真实平台验证。
 Check 013 and PR CI first. Review Sampling capabilities, per-peer grants, context isolation and denial next. Real provider acceptance remains open.
+
+## UAMB-014 · M1
+
+先核对 [014 复审](docs/devlogs/2026-12-21-UAMB-014.md)、分支和 CI。下一阶段建议复核 M1 验收表并验证真实开发客户端配置、能力协商及文件调用。不得用模拟模型结果代替真实平台验收。保留默认关闭 Sampling 的设置。
+Check 014, branch and CI. Next review the M1 gates and verify configuration, capabilities and file calls with a real developer client. Scripted sampling does not certify a provider. Keep sampling off by default.

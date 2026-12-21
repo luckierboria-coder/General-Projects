@@ -65,3 +65,8 @@ Approved external tools receive one pinned Root per request. Change notification
 
 新增按服务审核的 MCP 表单代理、拒绝与取消处理及跨会话测试。无表单配置的服务保持原有行为。
 Added reviewed MCP form forwarding, refusal and cancellation handling, and cross-session tests. Unconfigured peers keep existing behavior.
+
+# 0.14.0 preview · UAMB-014
+
+新增单条文本 Sampling 转发。CLI、注册表和 HTTP 令牌分开授权。客户端可拒绝请求。取消或目录撤权后丢弃迟到结果。
+Single-message text sampling uses independent CLI, registry and HTTP grants. Client refusal is respected. Late replies are discarded after cancellation or Roots withdrawal.
