@@ -1,3 +1,4 @@
+import { formSpec } from './elicitation.mjs';
 import { catalogSpec, discover, validateCatalog } from './catalog.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -5,7 +6,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { ToolDirectory } from './tool-directory.mjs';
 import { pathToFileURL } from 'node:url';
-import { ListRootsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { ElicitRequestSchema, ListRootsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { OrderedStdioClientTransport } from './progress.mjs';
 
@@ -16,6 +17,7 @@ const spec = z.array(z.strictObject({
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   args: z.array(z.string().max(1024).refine(s => !s.includes('\0'))).max(16).default([]),
   tools: z.array(z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/)).max(32).default([]),
+  form: formSpec.optional(),
   root: z.strictObject({
     mount: z.string().regex(/^[a-z][a-z0-9_]{0,23}$/),
     path: z.string().min(1).max(4096)
@@ -33,6 +35,9 @@ export async function loadRegistry(file, approval) {
     if (seen.has(item.name) || new Set(item.tools).size !== item.tools.length ||
         !path.isAbsolute(item.entry)) throw Error('Invalid registry entry');
     if (!item.tools.length && !item.catalog.length) throw Error('Empty registry grant');
+    if (item.form && (item.tools.length !== 1 || item.catalog.length)) {
+      throw Error('A form peer requires one tool and no catalog');
+    }
     validateCatalog(item);
     seen.add(item.name);
     item.entry = await fs.realpath(item.entry);
@@ -80,7 +85,8 @@ export class Plugin {
   #closed = false;
   #closing;
 
-  constructor(item, info, notify, permit) {
+  constructor(item, info, notify, permit, relay) {
+    this.relay = relay;
     this.permit = permit;
     this.directory = new ToolDirectory(item.tools, notify);
     this.item = item;
@@ -94,7 +100,11 @@ export class Plugin {
     if (root && (await fs.realpath(root.path) !== root.path || !this.permit?.(root.mount) || this.#closed)) {
       throw Error('Root unavailable');
     }
-    const client = new Client(this.info, root ? { capabilities: { roots: {} } } : undefined);
+    const capabilities = {};
+    if (root) capabilities.roots = {};
+    if (this.relay) capabilities.elicitation = { form: {} };
+    const client = new Client(this.info, { capabilities });
+    if (this.relay) client.setRequestHandler(ElicitRequestSchema, this.relay.handle);
     if (root) {
       client.setRequestHandler(ListRootsRequestSchema, () => ({
         roots: !this.#closed && this.permit(root.mount) ? [{ uri: pathToFileURL(root.path).href }] : []
@@ -138,6 +148,7 @@ export class Plugin {
   async close() {
     if (this.#closed) return this.#closing;
     this.#closed = true;
+    this.relay?.close();
     this.onShutdown?.();
     return this.#closing = this.#client?.close();
   }

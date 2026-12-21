@@ -1,4 +1,4 @@
-# UAMB 0.12.0 · local gateway preview
+# UAMB 0.13.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -33,6 +33,33 @@ Enable Require matching MCP Roots or append `--client-roots`. Default mode keeps
 客户端需声明 roots 能力并响应请求。支持变更通知时发送 `notifications/roots/list_changed`，网关会通知客户端刷新工具清单。无能力、空列表、请求失败、超过 128 项或超时（5 秒）均不提供本地工具。严格模式只接受逐项绑定目录的第三方工具注册表。目录声明不会创建挂载或覆盖令牌授权。
 
 Clients must advertise Roots and respond. Send notifications/roots/list_changed after updates to trigger tool rediscovery. Missing support, empty or failed replies, over 128 entries or a five-second timeout expose no local tools. Strict mode requires explicit per-peer root bindings for registered tools. Roots never add mounts or override token grants.
+
+## Elicitation · 已审核表单 / Approved forms
+
+在一个只含单个工具且没有 catalog 的可信服务注册项中增加下列 form 字段，重新审核并固定注册表哈希。示例用于工具 choose。客户端负责显示表单。仅在客户端声明 elicitation.form 或兼容的空 elicitation 能力时提供该工具。HTTP/SSE 仍需授权对应工具。
+
+Add the form field to a reviewed one-tool registry entry without a catalog and renew registry approval. This example uses choose. A form-capable MCP client renders the prompt. Empty elicitation capabilities also support legacy forms. HTTP/SSE still require the tool grant.
+
+```json
+{
+  "tools": ["choose"],
+  "form": {
+    "message": "Choose a format",
+    "requestedSchema": {
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" },
+        "format": { "type": "string", "enum": ["json", "csv"] }
+      },
+      "required": ["ok", "format"]
+    }
+  }
+}
+```
+
+每次调用仅允许一个与注册表一致的表单，显示服务和工具名。允许 1–8 个必填布尔或固定单选字段，不支持自由文本、URL 或默认填写。45 秒超时。拒绝、关闭或答复不符合约束时不转发填写内容，工具调用返回失败。accept 表示提交表单，布尔值 false 仍为 false，服务须正确处理。该机制传递用户选择，不阻止服务在询问前执行代码，仅使用可信服务。不要收集凭据。
+
+Each isolated tool call supports one exact approved form with a service/tool prefix, 1–8 required boolean or single-choice fields and a 45-second deadline. No free text, URLs or defaults. Declined, cancelled and invalid replies send no field values and fail the call. Accept submits values, including false. Services remain responsible for interpreting them. Form routing cannot prevent a peer from acting before it asks. Use trusted peers only and never request credentials.
 
 ## 第三方 Roots 转发 / Per-peer forwarding
 
