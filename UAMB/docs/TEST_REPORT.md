@@ -83,3 +83,8 @@ Local checks 43/43. Source and ZIP entry tests 28/28 each. Both Electron CI plat
 
 Linux 本地 npm run check 43/43；npm run test:gateway 源码和 npm run build:gateway 解压后 GATEWAY_ENTRY 各 33/33。独立超时实验约 5012 ms 后返回空列表，下次请求恢复。Windows、Linux Electron 通过 SDK 实测权限撤销、读取、目录、语法及诊断，目录选择器用替身。
 Linux local checks passed 43/43, source and extracted gateway 33/33 each. A separate unresponsive client case returned no tools after 5012 ms and recovered on the next request. Windows and Linux Electron tested Roots withdrawal and existing tools via SDK with a stub folder picker.
+
+## UAMB-012 · a222deb · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50791550477)
+
+Linux Node 24 · npm run check 43/43，npm run test:gateway 35/35，npm run build:gateway 完成。SHA-256 校验通过，GATEWAY_ENTRY 指向解压包 35/35。官方 @modelcontextprotocol/server-filesystem 2.5.0 只传 --read-only，源码及解压包均能通过 Roots 读取临时项目并在撤销后拒绝。双服务夹具使用 HTTP 和 SSE，验证错配拒绝、跨目录读取失败、只转发单一 URI、元数据过滤、在途撤销和会话隔离。
+Linux checks passed 43/43. Source and extracted gateway tests passed 35/35. The official filesystem server received no project path in its arguments and read the temporary project through Roots. Withdrawal blocked subsequent access in both runs. HTTP/SSE fixtures checked bindings, sibling denial, one-URI forwarding, metadata removal, in-flight withdrawal and session isolation.

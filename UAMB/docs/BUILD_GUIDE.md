@@ -44,3 +44,15 @@ Enable browsing for local_file_info and separately enable syntax checks for loca
 
 按 D01 启动，按需勾选“要求客户端声明相同目录”。让支持 Roots 的客户端把同一个规范目录加入工作区。若工具为空，检查客户端能力、file URI、大小写和令牌权限。旧客户端保留默认设置。见[示例](../app/GATEWAY.md)。
 Launch as in D01. Optionally require matching Roots and configure the same canonical workspace in the client. If no tools appear, verify capabilities, file URI, case and token grants. Leave unchecked for legacy clients.
+
+## UAMB-012 · 官方服务复测 / Official server check
+
+使用独立目录中已审核的 @modelcontextprotocol/server-filesystem 2.5.0 和预先核准的入口 SHA-256。在 app 目录运行以下命令。测试自动创建临时数据和测试注册表，生产注册表仍需人工审核。
+Use a reviewed standalone installation and its preapproved entry digest. Run from app. The check generates only a temporary test project and registry. Review production manifests separately.
+
+```sh
+node scripts/check-roots-filesystem.mjs /absolute/package/index.js APPROVED_ENTRY_SHA256
+```
+
+此测试仅传 --read-only 给服务，项目路径由 roots/list 协商。设置 GATEWAY_ENTRY 可测试解压包。
+Only --read-only is passed to the server. Project access is negotiated via roots/list. Set GATEWAY_ENTRY to verify an extracted preview.

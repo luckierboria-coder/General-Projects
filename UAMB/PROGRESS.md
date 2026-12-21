@@ -57,3 +57,8 @@ File metadata, syntax checks and tool logging integrated. M1 remains partial. Se
 
 内置工具接入可选 Roots 协商。M1 部分完成，见[本阶段审查](docs/devlogs/2026-12-21-UAMB-011.md)。
 Built-in tools now support optional Roots negotiation. M1 remains partial.
+
+## UAMB-012 · agent/codex/uamb-roots-02
+
+严格模式支持工具型服务的单目录转发，M1 部分完成。见[复审记录](docs/devlogs/2026-12-21-UAMB-012.md)。
+Strict mode supports a single bound Root per tools-only service. M1 remains partial.

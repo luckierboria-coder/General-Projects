@@ -46,5 +46,13 @@ Events cover dispatched tool calls only, with time, fixed category and outcome. 
 
 ## UAMB-011 · Roots
 
-客户端能自行声明目录，不能把声明当成身份认证。严格模式在原有挂载及令牌权限内按目录匹配，既不探测客户端路径，也不把它传给下游。声明子目录不会自动收窄父目录，需要本机单独挂载子目录。撤销通知令在途校验失效，不能撤回已经发送的数据。即便客户端不通知，每次调用仍重新查询。第三方注册表暂不能与严格模式同时启用。
-Client assertions are untrusted. Strict mode filters existing grants only. Client paths are neither probed nor sent downstream. Mount narrower subfolders explicitly. Change notifications invalidate pending checks but cannot recall data already sent. Every call rechecks even without notifications. Nonempty third-party registries cannot run in strict mode.
+客户端能自行声明目录，不能把声明当成身份认证。严格模式在原有挂载及令牌权限内按目录匹配，既不探测客户端路径，也不把它传给下游。声明子目录不会自动收窄父目录，需要本机单独挂载子目录。撤销通知令在途校验失效，不能撤回已经发送的数据。即便客户端不通知，每次调用仍重新查询。自 0.12 起，第三方工具需按下文显式绑定。
+Client assertions are untrusted. Strict mode filters existing grants only. Client paths are neither probed nor sent downstream. Mount narrower subfolders explicitly. Change notifications invalidate pending checks but cannot recall data already sent. Every call rechecks even without notifications. Since 0.12, strict registries require the binding described below.
+
+## UAMB-012 · 第三方目录授权 / Peer Roots
+
+严格模式下，注册表哈希涵盖目录别名和规范绝对路径。挂载、已批准的服务和工具、令牌范围及客户端声明均须匹配。下游只能从 Roots 响应收到本机生成的单个 URI，不包含客户端名称和元数据。绑定意味着该服务在本次请求期间可读取整个目录，包括工具发现期间。服务包目录始终可读。不要使用含敏感数据、链接或不可信写入者的目录。仅适用于受信任的服务，Node 权限不保证网络隔离，令牌撤销不能收回已披露的数据。
+A pinned registry binds both alias and path. The tool allowlist, mount, token and client declaration must agree. The gateway constructs one URI without client metadata. The worker may read its entire project and package even during discovery. Keep secrets, links and untrusted writers out. Use trusted peers only. Node permissions cannot ensure network isolation or recall disclosed data.
+
+每会话最多四个同时运行的绑定进程。每次发现和调用都重新协商，收到目录变更通知时关闭当前会话的全部绑定进程。未发通知时在下次请求重新验证。该模式不支持持久服务状态、资源和提示词。
+Up to four bound workers per session. Each list or call rechecks grants. A Roots notification stops all bound workers in the affected session. Silent changes take effect at the next request. No persistent peer state, resources or prompts in this mode.
