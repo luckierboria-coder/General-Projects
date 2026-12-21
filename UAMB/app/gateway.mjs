@@ -1,4 +1,4 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { ReadBackend } from './read-backend.mjs';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -11,52 +11,66 @@ import path from 'node:path';
 import { z } from 'zod';
 import { resolveInside } from './bundled/local-mcp/security.js';
 
-const [, , directory, option, ...extra] = process.argv;
-if (!directory || !path.isAbsolute(directory) || extra.length ||
-    (option !== undefined && option !== '--terminal')) {
-  throw Error('Usage: node gateway.mjs <absolute-workspace-directory> [--terminal]');
+const [directory, ...args] = process.argv.slice(2);
+const mounts = new Map();
+let terminal = false;
+async function mount(name, folder) {
+  if (!/^[a-z][a-z0-9_]{0,23}$/.test(name || '') || mounts.has(name) ||
+      mounts.size >= 8 || !folder || !path.isAbsolute(folder)) {
+    throw Error('Expected a unique namespace and an absolute project path (max 8 roots)');
+  }
+  const real = await fs.realpath(folder);
+  if (path.parse(real).root === real || !(await fs.stat(real)).isDirectory()) {
+    throw Error('Choose a project directory below the volume root');
+  }
+  mounts.set(name, real);
 }
-const root = await fs.realpath(directory);
-if (path.parse(root).root === root || !(await fs.stat(root)).isDirectory()) {
-  throw Error('Choose a project directory below the volume root');
+await mount('local', directory);
+while (args.length) {
+  const flag = args.shift();
+  if (flag === '--terminal' && !terminal) terminal = true;
+  else if (flag === '--mount') await mount(args.shift(), args.shift());
+  else throw Error('Expected --terminal or --mount <name> <absolute-path>');
 }
-const info = { name: 'uamb', version: '0.1.0' };
+const root = mounts.get('local');
+const info = { name: 'uamb', version: '0.2.0' };
 const server = new McpServer(info);
-const local = new Client(info);
+const backends = [];
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'uamb-'));
-const config = path.join(temp, 'folders.json');
+
 const text = value => ({ content: [{ type: 'text', text: value }] });
 const denied = () => ({ ...text('Operation unavailable or denied'), isError: true });
 let closing;
 function close() {
   return closing ??= (async () => {
-    await local.close();
+    await Promise.allSettled(backends.map(backend => backend.close()));
     await fs.rm(temp, { recursive: true, force: true });
   })();
 }
 try {
-  await fs.writeFile(config, JSON.stringify({ roots: { project: { path: root, mode: 'read-only' } } }), { mode: 0o600 });
   const worker = fileURLToPath(new URL('./bundled/local-mcp/server.js', import.meta.url));
-  await local.connect(new StdioClientTransport({
-    command: process.execPath, args: [worker], env: { LOCAL_FOLDER_MCP_CONFIG: config }
-  }));
-  if (!(await local.listTools()).tools.some(tool => tool.name === 'read_file')) {
-    throw Error('Missing upstream read_file');
+  for (const [namespace, base] of mounts) {
+    const config = path.join(temp, 'root-' + namespace + '.json');
+    const roots = { project: { path: base, mode: 'read-only' } };
+    await fs.writeFile(config, JSON.stringify({ roots }), { mode: 0o600 });
+    const backend = new ReadBackend(info, () => new StdioClientTransport({
+      command: process.execPath, args: [worker], env: { LOCAL_FOLDER_MCP_CONFIG: config }
+    }));
+    backends.push(backend);
+    await backend.connect();
+    server.registerTool(namespace + '_read_file', {
+      description: '读取项目文本文件 / Read a UTF-8 project file (max 512000 bytes)',
+      inputSchema: z.strictObject({ path: z.string().min(1).max(4096) })
+    }, async ({ path: name }, { signal }) => {
+      try {
+        if (path.isAbsolute(name) || name.includes(':') || name.includes('\0')) return denied();
+        const { target } = await resolveInside(base, name);
+        const result = await backend.read(path.relative(base, target), signal);
+        return result.isError ? denied() : result;
+      } catch { return denied(); }
+    });
   }
-  server.registerTool('local_read_file', {
-    description: '读取项目文本文件 / Read a UTF-8 project file (max 512000 bytes)',
-    inputSchema: z.strictObject({ path: z.string().min(1).max(4096) })
-  }, async ({ path: name }, { signal }) => {
-    try {
-      if (path.isAbsolute(name) || name.includes(':') || name.includes('\0')) return denied();
-      const { target } = await resolveInside(root, name);
-      const result = await local.callTool({
-        name: 'read_file', arguments: { root: 'project', path: path.relative(root, target) }
-      }, undefined, { signal, timeout: 10000 });
-      return result.isError ? denied() : result;
-    } catch { return denied(); }
-  });
-  if (option === '--terminal') {
+  if (terminal) {
     const commands = { node_version: ['--version'], pwd: ['-p', 'process.cwd()'] };
     server.registerTool('local_terminal', {
       description: '运行固定诊断命令 / Run a fixed diagnostic command without a shell',

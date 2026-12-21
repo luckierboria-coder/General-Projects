@@ -39,3 +39,27 @@ for (const terminal of [false, true]) {
     }
   });
 }
+
+test('same tool on two isolated MCP servers', async t => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'multi-'));
+  const client = new Client({ name: 'router-test', version: '1' });
+  t.after(async () => {
+    await client.close();
+    await fs.rm(temp, { recursive: true, force: true });
+  });
+  for (const name of ['local', 'docs']) {
+    await fs.mkdir(path.join(temp, name));
+    await fs.writeFile(path.join(temp, name, 'same.txt'), name);
+  }
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: [process.env.GATEWAY_ENTRY || 'gateway.mjs', path.join(temp, 'local'),
+      '--mount', 'docs', path.join(temp, 'docs')]
+  }));
+  assert.deepEqual((await client.listTools()).tools.map(t => t.name).sort(),
+    ['docs_read_file', 'local_read_file']);
+  const read = (name, file) => client.callTool({ name: name + '_read_file', arguments: { path: file } });
+  const results = await Promise.all(['docs', 'local', 'docs'].map(n => read(n, 'same.txt')));
+  assert.deepEqual(results.map(r => r.content[0].text), ['docs', 'local', 'docs']);
+  assert.equal((await read('docs', '../local/same.txt')).isError, true);
+});

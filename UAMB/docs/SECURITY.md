@@ -4,3 +4,6 @@
 Use trusted, non-sensitive folders only. All files beneath the root are readable. Avoid hard links and concurrent untrusted writers. Path checks and opens are not atomic. The gateway policy does not cover legacy desktop services.
 
 Terminal diagnostics require --terminal. No shell interpreter, free-form arguments or inherited command environment. This is not OS sandboxing.
+
+所有挂载对同一客户端可见。命名空间仅分流，不隔离账号。
+All mounts share one client principal. Namespaces route requests and provide no account isolation.
