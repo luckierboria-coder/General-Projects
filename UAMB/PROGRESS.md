@@ -72,3 +72,10 @@ M1 remains partial. Approved tool forms are supported. See the stage review.
 
 按服务转发单条文本 Sampling，M1 部分完成。参见[阶段复审](docs/devlogs/2026-12-21-UAMB-014.md)。
 Per-peer single-message sampling implemented. M1 remains partial. See the stage review.
+
+## UAMB-015 · agent/codex/uamb-015
+
+[首项验收与 Codex 配置 / First gate and Codex setup](docs/M1_ACCEPTANCE.md) · [阶段复审 / Review](docs/devlogs/2026-12-21-UAMB-015.md)
+
+真实 Codex CLI 通过无密钥 stdio 验收，M1 仍部分完成。未变更运行代码。
+Real Codex CLI passed keyless stdio checks. M1 remains partial. Runtime unchanged.

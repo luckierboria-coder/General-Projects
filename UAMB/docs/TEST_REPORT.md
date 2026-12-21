@@ -104,3 +104,12 @@ Local checks passed 43/43. Source and extracted gateway tests passed 45/45 each.
 
 官方 MCP SDK 与测试服务覆盖 stdio、HTTP、SSE、未授权令牌、取消、拒绝、上下文及输入篡改、重复请求、目录撤权和元数据过滤。未使用真实模型账号，桌面测试仅回归已有功能。
 SDK and fixture checks cover stdio, HTTP, SSE, token denial, cancellation, client refusal, context and input substitution, replay, Roots withdrawal and metadata filtering. No live model account. Desktop CI tests existing flows.
+
+## UAMB-015 · 0.14.0 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50801921454)
+
+Linux Node 24.22.3 · npm run check 43/43，源码与构建目录各 45/45。原 0.14.0 ZIP 的 SHA-256 校验通过。构建目录与解压包均通过 [Codex 检查](BUILD_GUIDE.md)。实验性 app-server 接口直接调用工具，未使用模型回复。
+Linux checks passed 43/43. Source and built gateway each passed 45/45. Verified the existing ZIP checksum. Both the build and extracted package passed direct Codex CLI 0.179.0 app-server calls without a model turn.
+
+- 工具发现仅有 local_read_file、local_terminal。读取随机标记，pwd 与临时目录真实路径一致。Only two tools discovered. Read a fresh marker and matched the canonical working directory.
+- 读取真实存在的目录外文件、组合命令均返回 isError。严格 Roots 服务工具集合为空。Traversal to an existing sibling file and a compound command both returned errors. Strict Roots advertised no tools.
+- [握手观察及未验收项 / Handshake observations and open gates](M1_ACCEPTANCE.md)
