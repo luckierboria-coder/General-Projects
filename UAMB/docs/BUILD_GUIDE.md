@@ -66,3 +66,13 @@ Run the targeted suite from app. For deployment review the registry and renew it
 
 在 app 下运行 `node --test tests/sampling.test.mjs`。按[配置指南](../app/GATEWAY.md)审核服务、固定注册表并显式启用 Sampling。示例测试使用受控回复，无需模型账号。
 Run the targeted test from app. Review the peer, pin its manifest and opt in using the linked guide. The fixture uses scripted completions without provider credentials.
+
+## Codex CLI · UAMB-015
+
+构建网关后在 app 目录执行。将 /tmp/uamb-client 替换为独立临时目录。测试自行创建临时配置，无需更改个人设置。
+After building in app, use a separate temporary installation path. The test creates its own configuration. See [client setup](M1_ACCEPTANCE.md).
+
+```sh
+npm install --prefix /tmp/uamb-client --ignore-scripts --no-audit --no-fund @openai/codex@0.179.0
+node scripts/check-codex.mjs /tmp/uamb-client/node_modules/@openai/codex/bin/codex.js
+```

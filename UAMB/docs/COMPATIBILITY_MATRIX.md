@@ -5,7 +5,8 @@
 | Official JS SDK stdio | 初始化、工具发现与调用 / initialize, list and call tested |
 | Streamable HTTP, SSE | 本机 SDK 测试通过 / loopback SDK tested |
 | OAuth, advanced capabilities | 待实现或验证 / pending |
-| ChatGPT, Claude, Gemini, Codex, Cursor, Antigravity | 网页及客户端均未实测 / unverified |
+| ChatGPT, Claude, Gemini, Codex Web/Desktop, Cursor, Antigravity | 网页及客户端均未实测 / unverified |
+| [Codex CLI 0.179.0](M1_ACCEPTANCE.md) | stdio 读文件、pwd、拒绝越界和组合命令，严格模式无工具 / read, pwd and denial checks, no tools in strict mode |
 | Other providers and Browser Bridge | 未验证 / unverified |
 | @modelcontextprotocol/server-filesystem 2.5.0 | Linux Node 24 stdio read_text_file and pinned resource verified / 文本工具及单文件资源已验证 |
 | Resources, templates, prompts | 同名双服务夹具通过 / tested with two fixture peers |

@@ -39,3 +39,8 @@ Check 013 and PR CI first. Review Sampling capabilities, per-peer grants, contex
 
 先核对 [014 复审](docs/devlogs/2026-12-21-UAMB-014.md)、分支和 CI。下一阶段建议复核 M1 验收表并验证真实开发客户端配置、能力协商及文件调用。不得用模拟模型结果代替真实平台验收。保留默认关闭 Sampling 的设置。
 Check 014, branch and CI. Next review the M1 gates and verify configuration, capabilities and file calls with a real developer client. Scripted sampling does not certify a provider. Keep sampling off by default.
+
+## UAMB-015 · M1
+
+检查 [015 复审](docs/devlogs/2026-12-21-UAMB-015.md)、分支及 CI。下一阶段建议先复核注册表与上游 Electron 健康检查，再实现已授权服务状态展示。不得仅为刷新状态启动未经批准的进程，严格 Roots 不自动降级。
+Check the stage review, branch and CI. Review registry and upstream Electron health checks before exposing approved peer status. Do not launch unapproved processes or downgrade strict Roots.
