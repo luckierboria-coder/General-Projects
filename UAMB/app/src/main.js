@@ -1092,7 +1092,7 @@ const gateway = require('./desktop-gateway').desktopGateway({
   }
 });
 let choosingGatewayFolder = false;
-ipcMain.handle('gateway:control', async (event, action, terminal) => {
+ipcMain.handle('gateway:control', async (event, action, terminal, browse) => {
   if (quitting || !win || event.senderFrame !== win.webContents.mainFrame ||
       event.senderFrame.url.split('#')[0] !== require('node:url').pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href) {
     throw Error('Unavailable');
@@ -1105,7 +1105,7 @@ ipcMain.handle('gateway:control', async (event, action, terminal) => {
         title: '选择只读共享目录 / Select read-only folder', properties: ['openDirectory']
       });
       if (!quitting && !result.canceled && result.filePaths.length === 1) {
-        await gateway.start(result.filePaths[0], terminal === true);
+        await gateway.start(result.filePaths[0], terminal === true, browse === true);
       }
     } finally { choosingGatewayFolder = false; }
   } else if (action === 'stop') await gateway.stop();

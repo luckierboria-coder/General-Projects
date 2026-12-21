@@ -63,3 +63,51 @@ test('same tool on two isolated MCP servers', async t => {
   assert.deepEqual(results.map(r => r.content[0].text), ['docs', 'local', 'docs']);
   assert.equal((await read('docs', '../local/same.txt')).isError, true);
 });
+
+test('scoped upstream listing and search paginate without escaping the mount', { timeout: 30000 }, async t => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'uamb-discovery-'));
+  const root = path.join(temp, 'project');
+  const folder = path.join(root, '资料');
+  const client = new Client({ name: 'browse', version: '1' });
+  t.after(async () => {
+    await client.close();
+    await fs.rm(temp, { recursive: true, force: true });
+  });
+  await fs.mkdir(folder, { recursive: true });
+  await fs.writeFile(path.join(temp, 'outside.txt'), 'outside-only');
+  await fs.symlink(temp, path.join(root, 'escape'), 'junction');
+  for (const file of ['one.txt', 'two.txt', 'three.txt']) {
+    await fs.writeFile(path.join(folder, file), 'Needle 内容');
+  }
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [process.env.GATEWAY_ENTRY || 'gateway.mjs', root, '--browse']
+  }));
+  const invoke = (name, args) => client.callTool({ name: 'local_' + name, arguments: args });
+  const page = async (name, args) => {
+    const result = await invoke(name, args);
+    assert.ok(!result.isError);
+    return JSON.parse(result.content[0].text);
+  };
+  for (const name of ['list_files', 'search_files']) {
+    const query = name === 'search_files' ? { query: 'needle' } : {};
+    const args = { path: '资料', limit: 2, ...query };
+    const first = await page(name, args);
+    assert.equal(first.next_offset, 2);
+    const second = await page(name, { ...args, offset: first.next_offset });
+    assert.equal(second.next_offset, null);
+    assert.equal(second.possibly_truncated, false);
+    const rows = [...first.results, ...second.results];
+    assert.deepEqual(rows.map(row => path.basename(row.path)).sort(), ['one.txt', 'three.txt', 'two.txt']);
+    assert.ok(rows.every(row => !path.isAbsolute(row.path)));
+    if (query.query) assert.ok(rows.every(row => row.match === 'content' && row.snippet.includes('内容')));
+    for (const invalid of [{ path: 'escape' }, { path: '../' }, { path: temp }, { path: 'missing' },
+      { path: '资料/one.txt' }, { root: 'other' }, { offset: -1 }, { limit: 101 }]) {
+      const result = await invoke(name, { ...args, ...invalid });
+      assert.equal(result.isError, true);
+      assert.ok(!JSON.stringify(result).includes('outside-only'));
+    }
+  }
+  assert.deepEqual((await page('search_files', { query: 'outside-only' })).results, []);
+  assert.equal((await page('search_files', { query: 'ONE.TXT' })).results[0].match, 'filename');
+  assert.equal((await invoke('search_files', { query: '  ' })).isError, true);
+});

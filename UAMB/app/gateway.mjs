@@ -12,11 +12,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
-import { resolveInside } from './bundled/local-mcp/security.js';
+import { relativeTarget, registerDiscovery } from './discovery.mjs';
 
 const [directory, ...args] = process.argv.slice(2);
 const mounts = new Map();
 let terminal = false;
+let browse = false;
 let port, keys, registry;
 async function mount(name, folder) {
   if (!/^[a-z][a-z0-9_]{0,23}$/.test(name || '') || mounts.has(name) ||
@@ -33,6 +34,7 @@ await mount('local', directory);
 while (args.length) {
   const flag = args.shift();
   if (flag === '--terminal' && !terminal) terminal = true;
+  else if (flag === '--browse' && !browse) browse = true;
   else if (flag === '--mount') await mount(args.shift(), args.shift());
   else if (flag === '--registry' && !registry) {
     registry = await loadRegistry(args.shift(), process.env.UAMB_REGISTRY_SHA256);
@@ -44,7 +46,7 @@ while (args.length) {
   } else throw Error('Invalid gateway arguments');
 }
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.8.0' };
+const info = { name: 'uamb', version: '0.9.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
@@ -52,13 +54,15 @@ const external = registry.flatMap(item => [
   ...item.tools.map(name => '@' + item.name + '.' + name),
   ...item.catalog.map(entry => catalogGrant(item.name, entry))
 ]);
-const grants = [...mounts.keys(), ...external, ...(terminal ? ['@terminal'] : [])];
+const discovery = browse ? Array.from(mounts.keys(), name => '@browse:' + name) : [];
+const grants = [...mounts.keys(), ...discovery, ...external, ...(terminal ? ['@terminal'] : [])];
 let scopes;
 if (keys) {
   const raw = process.env.UAMB_SCOPES;
   if (!raw && (keys.length > 1 || external.length)) throw Error('Explicit UAMB_SCOPES required');
   scopes = raw === undefined ? [grants] : raw.split(';').map(group => group.split(','));
-  if (scopes.length !== keys.length || scopes.some(group => group.some(name => !grants.includes(name)))) {
+  if (scopes.length !== keys.length || scopes.some(group => group.some(name => !grants.includes(name) ||
+      (discovery.includes(name) && !group.includes(name.slice('@browse:'.length)))))) {
     throw Error('Invalid UAMB_SCOPES');
   }
 }
@@ -119,14 +123,13 @@ function createServer(allowed = grants) {
   for (const [namespace, base] of mounts) {
     if (!allowed.includes(namespace)) continue;
     const backend = backends.get(namespace);
+    if (allowed.includes('@browse:' + namespace)) registerDiscovery(server, namespace, base, backend, denied);
     server.registerTool(namespace + '_read_file', {
       description: '读取项目文本文件 / Read a UTF-8 project file (max 512000 bytes)',
       inputSchema: z.strictObject({ path: z.string().min(1).max(4096) })
     }, async ({ path: name }, { signal, onprogress }) => {
       try {
-        if (path.isAbsolute(name) || name.includes(':') || name.includes('\0')) return denied();
-        const { target } = await resolveInside(base, name);
-        const result = await backend.read(path.relative(base, target), signal, onprogress);
+        const result = await backend.read(await relativeTarget(base, name), signal, onprogress);
         return result.isError ? denied() : result;
       } catch { return denied(); }
     });

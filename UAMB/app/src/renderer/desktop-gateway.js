@@ -4,7 +4,7 @@
     stopped: '已停止 / Stopped', starting: '启动中 / Starting',
     running: '运行中 / Running', stopping: '停止中 / Stopping'
   };
-  function render({ status, root, url, terminal }) {
+  function render({ status, root, url, terminal, browse }) {
     field('Status').dataset.state = status;
     field('Status').textContent = labels[status];
     field('Details').hidden = field('Copy').hidden = status !== 'running';
@@ -14,13 +14,15 @@
     field('Start').disabled = false;
     field('Stop').hidden = status === 'stopped';
     field('Stop').disabled = status !== 'running';
+    field('Browse').disabled = status !== 'stopped';
+    field('Browse').checked = !!browse;
     field('Terminal').checked = !!terminal;
     field('Notice').hidden = true;
   }
   async function control(action) {
     field('Start').disabled = true;
     try {
-      render(await window.bridge.gateway(action, field('Terminal').checked));
+      render(await window.bridge.gateway(action, field('Terminal').checked, field('Browse').checked));
       if (action === 'copy') {
         field('Notice').textContent = '令牌已复制，请留意剪贴板历史。Token copied. Check clipboard history.';
         field('Notice').hidden = false;
