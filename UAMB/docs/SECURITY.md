@@ -19,3 +19,6 @@ Catalog grants are scoped by session and peer. IDs reject separators, percent si
 
 订阅默认关闭。必须同时满足配置、会话授权、当前目录与下游订阅能力要求。更新按连接、服务和目标 URI 精确匹配。单会话上限 64。下游退出后重新核验入口哈希。
 Subscriptions require manifest opt-in, scope, current catalog membership and peer capability. Match events by connection, peer and exact URI. Limit 64 per session. Recheck the entry digest before restart.
+
+目录刷新仅能展示预先批准的工具名。授权按名称匹配，下游改变参数规则不会触发重新审批。需固定接口时请固定整个服务包并审核更新。撤销不能回滚已执行操作。
+Refresh never grants additional names. Approval is by name, so schema changes do not require renewed approval. Pin and review the entire service package where a fixed interface is required. Withdrawal cannot roll back side effects.
