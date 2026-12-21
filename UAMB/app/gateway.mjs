@@ -21,6 +21,7 @@ let terminal = false;
 let browse = false;
 let checkJS = false;
 let audit = false;
+let sampling = false;
 let requireRoots = false;
 let port, keys, registry;
 async function mount(name, folder) {
@@ -40,6 +41,7 @@ while (args.length) {
   if (flag === '--terminal' && !terminal) terminal = true;
   else if (flag === '--check-js' && !checkJS) checkJS = true;
   else if (flag === '--client-roots' && !requireRoots) requireRoots = true;
+  else if (flag === '--sampling' && !sampling) sampling = true;
   else if (flag === '--audit' && !audit) audit = true;
   else if (flag === '--browse' && !browse) browse = true;
   else if (flag === '--mount') await mount(args.shift(), args.shift());
@@ -54,11 +56,12 @@ while (args.length) {
 }
 validateRootBindings(registry ?? [], requireRoots ? mounts : undefined);
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.13.0' };
+const info = { name: 'uamb', version: '0.14.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
 const external = registry.flatMap(item => [
+  ...(sampling && item.sampling ? ['@sampling:' + item.name] : []),
   ...item.tools.map(name => '@' + item.name + '.' + name),
   ...item.catalog.map(entry => catalogGrant(item.name, entry))
 ]);
