@@ -7,3 +7,7 @@ Upstream source and a working stdio gateway are present. Both CI platforms passe
 
 内置服务多路读取已验证。下一步为认证传输，第三方服务注册另列 UAMB-005。
 Multi-worker reads verified. Authenticated transport is next. Third-party registration tracked separately in UAMB-005.
+
+## UAMB-004 · agent/codex/uamb-004
+
+已实现本机认证传输。独立仓库、第三方服务和 OAuth 仍待完成。Authenticated local transports verified. Separate fork, third-party servers and OAuth remain pending.
