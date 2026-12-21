@@ -14,3 +14,8 @@ Review D01 and CI. Next proposed step is scoped upstream listing/search with con
 
 先审查 [D02 日志](docs/devlogs/2026-12-21-UAMB-D02.md) 与分支 CI。建议下一步核对上游 file_info、开发命令授权及操作审计，保留 UAMB-010，不默认开放任意 Shell 或写入。
 Check D02 evidence and branch CI. Next review upstream file_info, bounded development commands and auditing. Retain UAMB-010. Keep arbitrary shell and writes disabled by default.
+
+## UAMB-D03 · M1
+
+先读 [D03 复审](docs/devlogs/2026-12-21-UAMB-D03.md)，核对分支与 CI。下一步建议按协议验收表核对 Roots 协商及客户端授权范围，避免客户端声明扩大本机授权。保留上游隧道和默认只读模式。
+Read D03 and check branch CI. Next review MCP Roots negotiation against M1. Client-advertised roots must not expand local permissions. Preserve default read-only mode and upstream tunnels.

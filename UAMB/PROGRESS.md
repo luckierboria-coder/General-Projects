@@ -47,3 +47,8 @@ Standalone mode is integrated into the existing overview. M1 remains partial. Se
 
 0.9 预览网关及桌面接入原列表和搜索工具。M1 部分完成，见[复审](docs/devlogs/2026-12-21-UAMB-D02.md)。
 Gateway 0.9 preview and desktop expose opt-in upstream listing and search. M1 remains partial.
+
+## UAMB-D03 · agent/codex/uamb-desktop-03
+
+文件详情、语法检查及工具级日志已接入，M1 仍部分完成。见[阶段复审](docs/devlogs/2026-12-21-UAMB-D03.md)。
+File metadata, syntax checks and tool logging integrated. M1 remains partial. See stage review.

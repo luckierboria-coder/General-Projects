@@ -35,3 +35,11 @@ Each launch gets an ephemeral loopback endpoint and fresh token. Copying bypasse
 
 搜索返回文件名及可能敏感的正文片段，扫描范围可超过 read_file 的 512000 字节限制。构建目录过滤仅是遍历优化，不能作为权限隔离。列表可能显示链接本身的元数据，指向授权目录外的目标不可用于读取或搜索。仅共享可信目录。参阅[授权示例](../app/GATEWAY.md)。
 Search can reveal names and snippets from files larger than the read_file limit. Skipped build folders are a traversal optimization, not access controls. Listings may include link metadata. Out-of-root link targets are denied. Only share trusted folders.
+
+## D03 · 检查与审计 / Checks and auditing
+
+仅授权可信主目录。语法检查使用固定 Node --check、独立临时工作目录、空环境和标准输入，限制为 512000 字节、5 秒及 64 KiB 输出。不接受任意参数，不回传原始解析错误。它不提供隔离运行用户程序的能力，目录竞态和硬链接限制仍适用。
+Checks use fixed Node --check arguments, a temporary working directory, empty environment and stdin. Bounds are 512000 source bytes, five seconds and 64 KiB output. No arbitrary arguments or raw parser diagnostics. Trusted directories only. Hard link and concurrent modification risks still apply.
+
+审计仅覆盖已进入工具分派的请求，记录时间、固定类别和调用结果。桌面复用滚动活动记录，命令行 --audit 写 stderr，MCP 通知仅发往设置级别的调用会话。此机制不覆盖认证失败、资源、提示词和所有协议错误，不保证持久留存。旧服务与第三方日志另行管理。
+Events cover dispatched tool calls only, with time, fixed category and outcome. Desktop uses rolling activity, CLI --audit uses stderr, and MCP notifications go to opted-in calling sessions. No durable retention guarantee or coverage of authentication, resources, prompts or all protocol errors. Legacy and third-party logs are separate.

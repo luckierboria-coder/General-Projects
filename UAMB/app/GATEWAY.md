@@ -1,4 +1,4 @@
-# UAMB 0.9.0 · local gateway preview
+# UAMB 0.10.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -24,12 +24,23 @@ Windows example / Windows 示例: ["C:/UAMB/gateway.mjs", "C:/Projects/demo", "-
 不含桌面安装程序或任意命令执行。不要允许不可信进程并发修改授权目录或其父目录。
 No desktop installer or arbitrary commands. Do not allow untrusted concurrent edits of the authorized directory or its ancestors.
 
+## 语法检查与审计 / Syntax checks and audit
+
+桌面可单独勾选“仅检查 JS 语法”，CLI 加 `--check-js`。显式 HTTP 授权需 `local,@check-js`。调用 `local_check_js`，参数 `{"path":"src/main.js","mode":"commonjs"}`。只检查主目录内最多 512000 字节的 .js、.mjs、.cjs 文件。默认 .cjs 为 commonjs，其余为 module。可显式指定 mode。Node.js 仅解析标准输入，不执行源码、导入依赖或进行类型检查。结果含 valid、mode，语法错误时尽可能返回行号。
+
+Check JS syntax in the desktop UI or pass `--check-js`. Explicit scopes require `local,@check-js`. Use `local_check_js` with the example above. Only .js, .mjs and .cjs files up to 512000 bytes in local are supported. Override mode if needed. Defaults to commonjs for .cjs and module otherwise. Node parses stdin without running code, resolving dependencies or type checking. Results include valid, mode and an optional error line.
+
+桌面活动日志记录工具调用时间、类别、结果。CLI 加 `--audit` 输出到 stderr，stdout 保留给协议。MCP 客户端调用 `logging/setLevel` 后，本会话接收符合阈值的工具事件，成功为 info，失败或拒绝为 warning。ok 表示工具调用成功，语法是否有效另看 valid。审计不记录参数、路径、源码、令牌及工具原始返回值。
+
+Desktop activity shows tool time, category and outcome. CLI `--audit` writes events to stderr. MCP clients opt in per session via `logging/setLevel` (info for completed calls, warning for failures or denials). Check valid separately for syntax results. Events omit arguments, paths, source, tokens and raw results.
+
 ## 目录和搜索 / File discovery
 
 默认关闭。桌面启动前勾选“允许列目录及搜索正文”，或在命令行添加 `--browse`。stdio 与未显式分配范围的单令牌获得所有挂载的浏览权限。显式 HTTP/SSE 授权需同时包含目录及浏览项，例如 `UAMB_SCOPES=local,@browse:local;docs` 只允许第一个令牌浏览 local，第二个只能按路径读取 docs。请勿共享含机密的目录。
 
 Off by default. Check List and search contents before desktop startup or pass `--browse`. Stdio and a single token without explicit scopes receive discovery for all mounts. Explicit HTTP/SSE grants require both the mount and its discovery scope. In the example above only the first token can browse local. The second can only read docs by path.
 
+- `local_file_info` · `{"path":"README.md"}` · 文件或目录详情 / type, size and modification time
 - `local_list_files` · `{"path":".","limit":20}` · 当前目录名称、相对路径、类型、大小、修改时间 / immediate entries and metadata
 - `local_search_files` · `{"path":"src","query":"config","limit":20,"offset":0}` · 递归匹配文件名或正文，忽略大小写 / recursive case-insensitive name or content matches
 

@@ -12,6 +12,7 @@ const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'uamb-ui-'));
 app.setPath('appData', tmp);
 const root = fs.mkdtempSync(path.join(tmp, 'project-'));
 fs.writeFileSync(path.join(root, 'sample.txt'), 'desktop');
+fs.writeFileSync(path.join(root, 'test.mjs'), 'export const n = 1;');
 dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] });
 setTimeout(() => app.exit(1), 45000).unref();
 app.once('browser-window-created', (_event, win) => {
@@ -26,7 +27,7 @@ app.once('browser-window-created', (_event, win) => {
     }
     try {
       await wait('!gatewayStart.disabled');
-      await run('gatewayBrowse.click(); gatewayTerminal.click(); gatewayStart.click()');
+      await run('gatewayCheckJS.click(); gatewayBrowse.click(); gatewayTerminal.click(); gatewayStart.click()');
       await wait("gatewayStatus.dataset.state === 'running'");
       const url = await run('gatewayUrl.textContent');
       await run('gatewayCopy.click()');
@@ -38,18 +39,23 @@ app.once('browser-window-created', (_event, win) => {
         requestInit: { headers: { Authorization: 'Bearer ' + token } }
       }));
       const listing = await client.callTool({ name: 'local_list_files', arguments: {} });
-      assert.equal(JSON.parse(listing.content[0].text).results[0].path, 'sample.txt');
+      assert.ok(JSON.parse(listing.content[0].text).results.some(row => row.path === 'sample.txt'));
+      const info = await client.callTool({ name: 'local_file_info', arguments: { path: 'test.mjs' } });
+      assert.equal(JSON.parse(info.content[0].text).type, 'file');
+      const checked = await client.callTool({ name: 'local_check_js', arguments: { path: 'test.mjs' } });
+      assert.equal(JSON.parse(checked.content[0].text).valid, true);
       const search = await client.callTool({ name: 'local_search_files', arguments: { query: 'desktop' } });
       assert.equal(JSON.parse(search.content[0].text).results[0].match, 'content');
       const read = await client.callTool({ name: 'local_read_file', arguments: { path: 'sample.txt' } });
       assert.equal(read.content[0].text, 'desktop');
       const pwd = await client.callTool({ name: 'local_terminal', arguments: { command: 'pwd' } });
       assert.equal(fs.realpathSync.native(pwd.content[0].text), fs.realpathSync.native(root));
+      await wait("window.bridge.getState().then(s => s.logs.some(line => line.includes('[gateway] check_js ok')))");
       await client.close();
       await run('gatewayStop.click()');
       await wait("gatewayStatus.dataset.state === 'stopped'");
       await assert.rejects(fetch(url));
-      console.log('Electron start, copy, SDK list, search, read, pwd and stop passed');
+      console.log('Electron start, copy, SDK info, JS check, list, search, read, pwd and stop passed');
       app.quit();
     } catch (error) {
       console.error(error.message);

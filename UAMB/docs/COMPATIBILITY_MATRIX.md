@@ -14,3 +14,4 @@
 | Progress and cancellation | stdio, Streamable HTTP, legacy SSE / 测试服务验证 |
 | Electron D01 | Windows + Linux CI · 选择器替身，实际读文件、pwd、停止 / picker stub, real SDK read, pwd and stop |
 | Electron D02 | Windows + Linux CI · 可选目录列表与正文搜索 / opt-in listing and text search via SDK |
+| D03 · Electron + MCP | Windows / Linux · 文件详情、JS 语法检查和活动记录 / metadata, JS checks and activity verified |

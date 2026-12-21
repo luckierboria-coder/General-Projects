@@ -73,3 +73,8 @@ Added auth denial, rotation, read, optional pwd, stop and clipboard checks. Elec
 
 Windows、Linux 网关源码和构建产物各 27/27，Electron 选择器替身启动后真实 SDK 列表、正文搜索、读取、pwd、停止通过。Linux 本地 npm run check 43/43，解压 ZIP 入口 27/27。另建 1501 个文件，验证第 1500 项与第 200 个匹配均正确提示可能截断。
 Windows and Linux source and build suites passed 27/27 each. Electron used a stub picker and real SDK calls. Linux local checks passed 43/43 and the extracted gateway passed 27/27. A separate 1501-file case confirmed truncation flags at both caps.
+
+## D03 · bcffd8e · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50737777880)
+
+Linux 本地 npm run check 43/43、npm run test:gateway 28/28。npm run build:gateway 后打包，SHA-256 校验及 GATEWAY_ENTRY 指向解压网关的复测 28/28 通过。Windows/Linux Electron 验证文件详情、语法检查、活动日志及 D02 原流程。系统目录对话框用替身。会话阈值测试使用双令牌 HTTP，脱敏事件测试使用 stdio。
+Local checks 43/43. Source and ZIP entry tests 28/28 each. Both Electron CI platforms validated metadata, syntax checks, activity records and D02 with a stub picker. Two HTTP sessions tested log thresholds. Stdio covered event redaction.

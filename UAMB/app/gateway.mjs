@@ -1,3 +1,4 @@
+import { registerCheck } from './check-js.mjs';
 import { catalogGrant } from './catalog.mjs';
 import { credentials, listen } from './loopback.mjs';
 import { ReadBackend } from './read-backend.mjs';
@@ -18,6 +19,8 @@ const [directory, ...args] = process.argv.slice(2);
 const mounts = new Map();
 let terminal = false;
 let browse = false;
+let checkJS = false;
+let audit = false;
 let port, keys, registry;
 async function mount(name, folder) {
   if (!/^[a-z][a-z0-9_]{0,23}$/.test(name || '') || mounts.has(name) ||
@@ -34,6 +37,8 @@ await mount('local', directory);
 while (args.length) {
   const flag = args.shift();
   if (flag === '--terminal' && !terminal) terminal = true;
+  else if (flag === '--check-js' && !checkJS) checkJS = true;
+  else if (flag === '--audit' && !audit) audit = true;
   else if (flag === '--browse' && !browse) browse = true;
   else if (flag === '--mount') await mount(args.shift(), args.shift());
   else if (flag === '--registry' && !registry) {
@@ -46,7 +51,7 @@ while (args.length) {
   } else throw Error('Invalid gateway arguments');
 }
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.9.0' };
+const info = { name: 'uamb', version: '0.10.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
@@ -55,13 +60,14 @@ const external = registry.flatMap(item => [
   ...item.catalog.map(entry => catalogGrant(item.name, entry))
 ]);
 const discovery = browse ? Array.from(mounts.keys(), name => '@browse:' + name) : [];
-const grants = [...mounts.keys(), ...discovery, ...external, ...(terminal ? ['@terminal'] : [])];
+const grants = [...mounts.keys(), ...discovery, ...external, ...(checkJS ? ['@check-js'] : []), ...(terminal ? ['@terminal'] : [])];
 let scopes;
 if (keys) {
   const raw = process.env.UAMB_SCOPES;
   if (!raw && (keys.length > 1 || external.length)) throw Error('Explicit UAMB_SCOPES required');
   scopes = raw === undefined ? [grants] : raw.split(';').map(group => group.split(','));
   if (scopes.length !== keys.length || scopes.some(group => group.some(name => !grants.includes(name) ||
+      (name === '@check-js' && !group.includes('local')) ||
       (discovery.includes(name) && !group.includes(name.slice('@browse:'.length)))))) {
     throw Error('Invalid UAMB_SCOPES');
   }
@@ -119,7 +125,11 @@ try {
 }
 
 function createServer(allowed = grants) {
-  const server = toolServer(info, registry, allowed);
+  const server = toolServer(info, registry, allowed, event => {
+    if (audit) console.error(JSON.stringify(event));
+    if (process.connected && process.send) process.send({ audit: event }, () => {});
+  });
+  if (allowed.includes('@check-js')) registerCheck(server, root, temp, denied);
   for (const [namespace, base] of mounts) {
     if (!allowed.includes(namespace)) continue;
     const backend = backends.get(namespace);

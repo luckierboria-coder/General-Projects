@@ -111,3 +111,58 @@ test('scoped upstream listing and search paginate without escaping the mount', {
   assert.equal((await page('search_files', { query: 'ONE.TXT' })).results[0].match, 'filename');
   assert.equal((await invoke('search_files', { query: '  ' })).isError, true);
 });
+
+test('metadata, JS parse-only checks and redacted stdio audit', { timeout: 25000 }, async t => {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'uamb-check-'));
+  const root = path.join(temp, 'root');
+  const client = new Client({ name: 'syntax-test', version: '1' });
+  t.after(async () => {
+    await client.close();
+    await fs.rm(temp, { recursive: true, force: true });
+  });
+  await fs.mkdir(root);
+  const marker = path.join(temp, 'must-not-exist');
+  await fs.writeFile(path.join(root, 'private.cjs'),
+    "require('node:fs').writeFileSync(" + JSON.stringify(marker) + ", 'executed')");
+  await fs.writeFile(path.join(root, 'broken.js'), 'export const PRIVATE_SOURCE = ;');
+  await fs.writeFile(path.join(root, 'big.js'), Buffer.alloc(512001, 65));
+  await fs.symlink(temp, path.join(root, 'escape'), 'junction');
+  const transport = new StdioClientTransport({
+    command: process.execPath, stderr: 'pipe',
+    args: [process.env.GATEWAY_ENTRY || 'gateway.mjs', root, '--browse', '--check-js', '--audit']
+  });
+  let stderr = '';
+  transport.stderr.on('data', chunk => stderr += chunk.toString());
+  const events = [];
+  const { LoggingMessageNotificationSchema } = await import('@modelcontextprotocol/sdk/types.js');
+  client.setNotificationHandler(LoggingMessageNotificationSchema, event => events.push(event.params));
+  await client.connect(transport);
+  const call = (name, file, more = {}) => client.callTool({ name, arguments: { path: file, ...more } });
+  const info = JSON.parse((await call('local_file_info', 'private.cjs')).content[0].text);
+  assert.equal(info.type, 'file');
+  assert.equal(info.path, 'private.cjs');
+  assert.ok(!('root' in info));
+  assert.equal(JSON.parse((await call('local_file_info', '.')).content[0].text).type, 'directory');
+  assert.deepEqual(events, []);
+  await client.setLoggingLevel('info');
+  const syntax = file => call('local_check_js', file);
+  assert.deepEqual(JSON.parse((await syntax('private.cjs')).content[0].text), { valid: true, mode: 'commonjs' });
+  await assert.rejects(fs.stat(marker), { code: 'ENOENT' });
+  const broken = await syntax('broken.js');
+  assert.equal(JSON.parse(broken.content[0].text).valid, false);
+  assert.ok(!JSON.stringify(broken).includes('PRIVATE_SOURCE'));
+  for (const file of ['big.js', '.', 'escape/out.js', '../outside.js', 'wrong.txt']) {
+    assert.equal((await syntax(file)).isError, true);
+  }
+  assert.equal((await call('local_file_info', 'escape')).isError, true);
+  assert.equal((await call('local_check_js', 'private.cjs', { args: ['--eval'] })).isError, true);
+  assert.equal((await call('PRIVATE_TOOL', 'private.cjs')).isError, true);
+  await client.ping();
+  await client.close();
+  assert.ok(events.some(e => e.level === 'info' && e.data.operation === 'check_js'));
+  assert.ok(events.some(e => e.level === 'warning' && e.data.operation === 'unknown'));
+  const records = stderr.trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(records.length, 12);
+  for (const row of records) assert.deepEqual(Object.keys(row).sort(), ['at', 'operation', 'outcome']);
+  assert.doesNotMatch(stderr + JSON.stringify(events), /private|PRIVATE|broken|escape|outside|--eval/);
+});
