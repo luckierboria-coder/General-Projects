@@ -37,3 +37,8 @@ Verified isolated peers, dynamic withdrawal and schema changes. M1 remains parti
 Progress token mapping, frame ordering and cancellation tested. M1 remains partial. Next UAMB-010.
 
 [UAMB-R01 · 0.8.0 阶段审核及后续复审模板 / Stage review and checklist](docs/ROADMAP_REVIEW.md) · M0/M1 部分完成 / partial.
+
+## UAMB-D01 · agent/codex/uamb-desktop-01
+
+[桌面独立启动](docs/BUILD_GUIDE.md) 已接入原 Electron 概览。M1 仍部分完成。见[本阶段复审](docs/devlogs/2026-12-21-UAMB-D01.md)。
+Standalone mode is integrated into the existing overview. M1 remains partial. See the stage review above.

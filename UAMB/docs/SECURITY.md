@@ -25,3 +25,8 @@ Refresh never grants additional names. Approval is by name, so schema changes do
 
 进度令牌只在本会话当前请求内有效。仅传回进度值、总量和限长消息，不转发下游私有元数据。将消息视作不可信文本。取消不保证中止副作用。
 Progress tokens are scoped to active requests in a session. Only progress, total and a capped message are forwarded. Treat messages as untrusted text. Cancellation cannot guarantee interruption of side effects.
+
+## D01 · 桌面 / Desktop
+
+每次启动使用独立的回环端口和随机令牌。令牌不进入渲染层状态，点击复制后会进入系统剪贴板。停止时仅清除仍与本次令牌相同的当前文本，无法删除历史记录或其他应用保存的副本。共享期间仅向可信客户端提供令牌。原隧道授权与本地共享互相独立。
+Each launch gets an ephemeral loopback endpoint and fresh token. Copying bypasses renderer state but exposes the token to clipboard readers. Stopping clears matching current text only. History and other copies may remain. Legacy tunnel grants are separate.

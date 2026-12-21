@@ -58,3 +58,13 @@ Process tests ran against source and extracted entry points. Unit tests used sou
 Linux Node 24 · npm run check 43/43 · npm run build:gateway · npm run test:gateway 25/25 twice.
 进程测试分别针对源码及独立解压入口，模块测试使用源码。测试服务覆盖工具、资源和提示词并发进度，三种传输的工具取消，迟到消息及重复令牌。官方文件服务回归只读工具及单文件授权。
 Process tests ran against source and extracted gateway. Module tests used source. Fixtures covered concurrent tool, resource and prompt progress, tool cancellation over all three transports, late updates and token reuse. Official filesystem tests verified read-only tool and single-file access only.
+
+## D01 · 1cd970d / b14ddde
+
+Linux Node 24 · npm run check 43/43。npm run test:gateway 初次 25/26，复测 26/26。npm run build:gateway 成功，GATEWAY_ENTRY=dist/gateway/gateway.mjs 复测 26/26。见 [SSE 偶发问题](../KNOWN_ISSUES.md)。
+Local checks passed 43/43. Gateway tests passed 26/26 on rerun and against the build after one intermittent SSE failure.
+
+新增测试验证无令牌拒绝、重新启动令牌轮换、只读读取、可选 pwd、停止监听和剪贴板保留。Electron CI 替代目录选择对话框，操作概览按钮并实际调用 SDK。未测试安装包、物理机、第三方 AI 账号。
+Added auth denial, rotation, read, optional pwd, stop and clipboard checks. Electron CI stubs the folder picker and uses real UI buttons and SDK calls. Installer, hardware and AI accounts remain unverified.
+
+[347046e CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50735386501) · Windows 和 Linux 桌面、网关四项任务通过。Both platforms passed desktop and gateway jobs.
