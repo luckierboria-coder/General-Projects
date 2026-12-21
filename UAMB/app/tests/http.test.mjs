@@ -36,8 +36,8 @@ test('live authenticated HTTP and legacy SSE sessions', { timeout: 25000 }, asyn
     await fs.writeFile(path.join(dir, name, 'test.txt'), name);
   }
   const a = secret(), b = secret();
-  const child = spawn(process.execPath, [process.env.GATEWAY_ENTRY || 'gateway.mjs', path.join(dir, 'local'), '--browse', '--mount', 'docs', path.join(dir, 'docs'), '--http', '0'],
-    { env: { ...process.env, UAMB_TOKENS: a + ',' + b, UAMB_SCOPES: 'local,@browse:local;docs' } });
+  const child = spawn(process.execPath, [process.env.GATEWAY_ENTRY || 'gateway.mjs', path.join(dir, 'local'), '--check-js', '--browse', '--mount', 'docs', path.join(dir, 'docs'), '--http', '0'],
+    { env: { ...process.env, UAMB_TOKENS: a + ',' + b, UAMB_SCOPES: 'local,@browse:local,@check-js;docs' } });
   const clients = [];
   t.after(async () => {
     await Promise.allSettled(clients.map(c => c.close()));
@@ -68,7 +68,11 @@ test('live authenticated HTTP and legacy SSE sessions', { timeout: 25000 }, asyn
     const root = key === a ? 'local' : 'docs';
     const tool = root + '_read_file';
     assert.deepEqual((await client.listTools()).tools.map(item => item.name).sort(),
-      key === a ? ['local_list_files', 'local_read_file', 'local_search_files'] : [tool]);
+      key === a ? ['local_check_js', 'local_file_info', 'local_list_files', 'local_read_file', 'local_search_files'] : [tool]);
+    if (key === b) {
+      const refused = await client.callTool({ name: 'local_check_js', arguments: { path: 'a.js' } });
+      assert.equal(refused.isError, true);
+    }
     const list = await client.callTool({ name: root + '_list_files', arguments: {} });
     if (key === a) assert.equal(JSON.parse(list.content[0].text).results[0].path, 'test.txt');
     else assert.equal(list.isError, true);
@@ -81,6 +85,19 @@ test('live authenticated HTTP and legacy SSE sessions', { timeout: 25000 }, asyn
   }
   const first = await connect(a);
   const second = await connect(b);
+  const { LoggingMessageNotificationSchema } = await import('@modelcontextprotocol/sdk/types.js');
+  const logs = [[], []];
+  clients.forEach((client, i) => client.setNotificationHandler(LoggingMessageNotificationSchema,
+    notification => logs[i].push(notification.params.level)));
+  await clients[0].setLoggingLevel('info');
+  await clients[1].setLoggingLevel('warning');
+  for (const [i, client] of clients.entries()) {
+    const name = i === 0 ? 'local_read_file' : 'docs_read_file';
+    await client.callTool({ name, arguments: { path: 'test.txt' } });
+    await client.callTool({ name, arguments: { path: '../secret' } });
+    await client.ping();
+  }
+  assert.deepEqual(logs, [['info', 'warning'], ['warning']]);
   assert.notEqual(first.sessionId, second.sessionId);
   const remove = (key, id) => fetch(url + '/mcp', {
     method: 'DELETE', headers: { ...headers(key), 'mcp-session-id': id }

@@ -47,7 +47,7 @@ export class ReadBackend {
   }
 
   async call(name, args, signal, onprogress) {
-    if (!['read_file', 'list_files', 'search_files'].includes(name)) throw Error('Not a read tool');
+    if (!['read_file', 'list_files', 'search_files', 'file_info'].includes(name)) throw Error('Not a read tool');
     signal.throwIfAborted();
     const client = await this.connect();
     signal.throwIfAborted();
