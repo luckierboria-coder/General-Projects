@@ -44,7 +44,7 @@ while (args.length) {
   } else throw Error('Invalid gateway arguments');
 }
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.5.0' };
+const info = { name: 'uamb', version: '0.6.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];

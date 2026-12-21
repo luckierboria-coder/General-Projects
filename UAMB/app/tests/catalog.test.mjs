@@ -61,6 +61,9 @@ test('stdio routes identical peer catalogs, including paginated resources', { ti
   await client.connect(new StdioClientTransport({ command: process.execPath, ...setupData }));
   assert.ok(client.getServerCapabilities().resources);
   assert.ok(client.getServerCapabilities().prompts);
+  assert.equal(client.getServerCapabilities().resources.subscribe, undefined);
+  assert.equal(client.getServerCapabilities().resources.listChanged, undefined);
+  assert.equal(client.getServerCapabilities().prompts.listChanged, undefined);
   const resources = (await client.listResources()).resources;
   const templates = (await client.listResourceTemplates()).resourceTemplates;
   const prompts = (await client.listPrompts()).prompts;

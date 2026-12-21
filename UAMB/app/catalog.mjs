@@ -1,3 +1,4 @@
+import { catalogEvents } from './catalog-events.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import {
@@ -7,6 +8,7 @@ import {
 
 export const catalogSpec = z.array(z.strictObject({
   kind: z.enum(['resource', 'template', 'prompt', 'file']),
+  subscribe: z.boolean().default(false),
   alias: z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/),
   target: z.string().min(1).max(2048)
 })).max(32).default([]);
@@ -22,6 +24,7 @@ export function validateCatalog(item) {
     if (seen.has(grant)) throw Error('Duplicate catalog grant');
     seen.add(grant);
     const { kind, target } = entry;
+    if (kind === 'prompt' && entry.subscribe) throw Error('Prompts cannot be subscribed');
     if (kind === 'file') {
       if (!target.startsWith('file:///') || target.startsWith('file:////') ||
           pathToFileURL(fileURLToPath(target)).href !== target) throw Error('Expected canonical local file URI');
@@ -79,25 +82,63 @@ function deny() {
 
 export async function attachCatalog(server, plugins) {
   const resources = new Map(), templates = new Map(), prompts = new Map();
+  function resolve(uri) {
+    let route = resources.get(uri);
+    let target = route?.entry.target;
+    if (!route) {
+      const slash = uri.lastIndexOf('/');
+      const id = uri.slice(slash + 1);
+      route = templates.get(uri.slice(0, slash));
+      if (!route || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) deny();
+      target = route.entry.target.replace('{id}', id);
+    }
+    return { route, target };
+  }
+
+  function replace(plugin, catalog) {
+    for (const map of [resources, templates, prompts]) {
+      for (const [key, route] of map) if (route.plugin === plugin) map.delete(key);
+    }
+    const name = plugin.item.name;
+    for (const [entry, peer] of catalog) {
+      const publicName = 'ext_' + name + '__' + entry.kind + '__' + entry.alias;
+      const route = { plugin, entry, peer: { ...peer, name: publicName } };
+      const uri = 'uamb://' + name + '/' + entry.kind + '/' + entry.alias;
+      if (entry.kind === 'prompt') prompts.set('ext_' + name + '__' + entry.alias, route);
+      else if (entry.kind === 'template') templates.set(uri, route);
+      else resources.set(uri, route);
+    }
+  }
+
+  const snapshot = map => JSON.stringify([...map].sort(byName).map(([key, r]) => [key, r.peer]));
+  const events = catalogEvents(server, resolve, async (plugin, state, current, reconnect) => {
+    const catalog = reconnect ? state.catalog : await discover(state.client, plugin.item);
+    if (!current()) return;
+    const before = snapshot(resources) + snapshot(templates);
+    const oldPrompts = snapshot(prompts);
+    state.catalog = catalog;
+    replace(plugin, catalog);
+    if (events.capabilities.resources.listChanged && before !== snapshot(resources) + snapshot(templates)) {
+      await server.sendResourceListChanged().catch(() => {});
+    }
+    if (events.capabilities.prompts.listChanged && oldPrompts !== snapshot(prompts)) {
+      await server.sendPromptListChanged().catch(() => {});
+    }
+  });
+
   await Promise.all(plugins.filter(p => p.item.catalog.length).map(async plugin => {
     try {
-      const { catalog } = await plugin.ready();
-      const name = plugin.item.name;
-      for (const [entry, peer] of catalog) {
-        const publicName = 'ext_' + name + '__' + entry.kind + '__' + entry.alias;
-        const route = { plugin, entry, peer: { ...peer, name: publicName } };
-        const uri = 'uamb://' + name + '/' + entry.kind + '/' + entry.alias;
-        if (entry.kind === 'prompt') prompts.set('ext_' + name + '__' + entry.alias, route);
-        else if (entry.kind === 'resource' || entry.kind === 'file') resources.set(uri, route);
-        else templates.set(uri, route);
-      }
+      const state = await plugin.ready();
+      replace(plugin, state.catalog);
+      events.watch(plugin, state);
     } catch {
       console.error('Catalog unavailable: ' + plugin.item.name);
     }
   }));
 
-  if (resources.size || templates.size) {
-    server.registerCapabilities({ resources: {} });
+  if (resources.size || templates.size || events.capabilities.resources.listChanged) {
+    server.registerCapabilities({ resources: events.capabilities.resources });
+    events.install();
     server.setRequestHandler(ListResourcesRequestSchema, async () => ({
       resources: Array.from([...resources].sort(byName), ([uri, { peer }]) => ({ ...peer, uri }))
     }));
@@ -105,26 +146,19 @@ export async function attachCatalog(server, plugins) {
       resourceTemplates: Array.from([...templates].sort(byName), ([uri, { peer }]) => ({ ...peer, uriTemplate: uri + '/{id}' }))
     }));
     server.setRequestHandler(ReadResourceRequestSchema, async ({ params: { uri } }, { signal }) => {
-      let route = resources.get(uri);
-      let target = route?.entry.target;
-      if (!route) {
-        const slash = uri.lastIndexOf('/');
-        const id = uri.slice(slash + 1);
-        route = templates.get(uri.slice(0, slash));
-        if (!route || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) deny();
-        target = route.entry.target.replace('{id}', id);
-      }
+      const { route, target } = resolve(uri);
       try {
         const { client, catalog } = await route.plugin.ready();
         if (!catalog.has(route.entry)) deny();
         const result = await client.readResource({ uri: target }, { signal, timeout: 15000 });
+        if (resolve(uri).route.entry !== route.entry) deny();
         if (result.contents.some(part => part.uri !== target)) deny();
         return { contents: result.contents.map(part => ({ ...part, uri })) };
       } catch { deny(); }
     });
   }
-  if (prompts.size) {
-    server.registerCapabilities({ prompts: {} });
+  if (prompts.size || events.capabilities.prompts.listChanged) {
+    server.registerCapabilities({ prompts: events.capabilities.prompts });
     server.setRequestHandler(ListPromptsRequestSchema, async () => ({
       prompts: Array.from([...prompts].sort(byName), ([name, { peer }]) => ({ ...peer, name }))
     }));
@@ -140,6 +174,7 @@ export async function attachCatalog(server, plugins) {
         if (Object.keys(args).some(key => !fields.some(field => field.name === key)) ||
             fields.some(field => field.required && !Object.hasOwn(args, field.name))) deny();
         const result = await client.getPrompt({ name: route.entry.target, arguments: args }, { signal, timeout: 15000 });
+        if (prompts.get(params.name)?.entry !== route.entry) deny();
         return {
           ...result,
           messages: result.messages.map(message => {
