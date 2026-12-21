@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
-import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
+import { ToolDirectory } from './tool-directory.mjs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
@@ -50,19 +50,21 @@ export class Plugin {
   #client;
   #closed = false;
 
-  constructor(item, info) {
+  constructor(item, info, notify) {
+    this.directory = new ToolDirectory(item.tools, notify);
     this.item = item;
     this.info = info;
   }
 
   async #start() {
-    const { entry, args, tools } = this.item;
+    const { entry, args } = this.item;
     await verify(this.item);
     if (this.#closed) throw Error('Session closed');
     const client = new Client(this.info);
     this.#client = client;
     const dir = path.dirname(entry);
     client.onclose = () => {
+      this.directory.detach(client, this.#closed);
       if (this.#client === client) {
         this.#pending = undefined;
         if (!this.#closed) this.onDisconnect?.(client);
@@ -74,23 +76,8 @@ export class Plugin {
         command: process.execPath, cwd: dir, stderr: 'ignore',
         args: ['--permission', '--allow-fs-read=' + dir, '--', entry, ...args]
       }), options);
-      if (tools.length && !client.getServerCapabilities()?.tools) throw Error('No tools');
-      const available = new Map();
-      let cursor;
-      for (let page = 0; tools.length && page < 8; page++) {
-        const result = await client.listTools({ cursor }, options);
-        for (const tool of result.tools) {
-          if (tools.includes(tool.name)) available.set(tool.name, tool.inputSchema);
-        }
-        cursor = result.nextCursor;
-        if (!cursor || available.size === tools.length) break;
-      }
-      if (available.size !== tools.length) throw Error('Required tool missing');
-      const validators = new Map();
-      for (const [name, schema] of available) {
-        validators.set(name, new AjvJsonSchemaValidator().getValidator(schema));
-      }
-      const state = { client, available, validators, catalog: await discover(client, this.item) };
+      await this.directory.attach(client);
+      const state = { client, catalog: await discover(client, this.item) };
       if (this.#closed || this.#client !== client) throw Error('Session closed');
       await this.onReconnect?.(state);
       return state;

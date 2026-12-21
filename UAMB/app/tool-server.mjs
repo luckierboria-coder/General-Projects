@@ -8,7 +8,8 @@ const unavailable = () => ({ isError: true, content: [{ type: 'text', text: 'Too
 
 export function toolServer(info, registry, allowed) {
   const hasTools = allowed.some(grant => !grant.includes(':'));
-  const server = new Server(info, { capabilities: hasTools ? { tools: {} } : {} });
+  const dynamic = registry.some(item => item.tools.some(name => allowed.includes('@' + item.name + '.' + name)));
+  const server = new Server(info, { capabilities: hasTools ? { tools: dynamic ? { listChanged: true } : {} } : {} });
   const plugins = [];
   const routes = new Map();
   const builtin = [];
@@ -17,7 +18,7 @@ export function toolServer(info, registry, allowed) {
     const tools = item.tools.filter(name => allowed.includes('@' + item.name + '.' + name));
     const catalog = item.catalog.filter(entry => allowed.includes(catalogGrant(item.name, entry)));
     if (!tools.length && !catalog.length) continue;
-    const plugin = new Plugin({ ...item, tools, catalog }, info);
+    const plugin = new Plugin({ ...item, tools, catalog }, info, () => server.sendToolListChanged());
     plugins.push(plugin);
     for (const name of tools) {
       routes.set('ext_' + item.name + '__' + name, { plugin, name });
@@ -28,7 +29,8 @@ export function toolServer(info, registry, allowed) {
     for (const plugin of plugins) {
       if (!plugin.item.tools.length) continue;
       try {
-        const { available } = await plugin.ready();
+        const { client } = await plugin.ready();
+        const available = await plugin.directory.list(client);
         for (const [name, inputSchema] of available) {
           tools.push({
             name: 'ext_' + plugin.item.name + '__' + name,
@@ -48,11 +50,8 @@ export function toolServer(info, registry, allowed) {
     const args = params.arguments ?? {};
     try {
       if (route.handler) return await route.handler(route.schema.parse(args), extra);
-      const { client, validators } = await route.plugin.ready();
-      if (!validators.get(route.name)(args).valid) return unavailable();
-      extra.signal.throwIfAborted();
-      return await client.callTool({ name: route.name, arguments: args }, undefined,
-        { signal: extra.signal, timeout: 15000 });
+      const { client } = await route.plugin.ready();
+      return await route.plugin.directory.call(client, route.name, args, extra.signal);
     } catch { return unavailable(); }
   });
   server.onclose = () => Promise.allSettled(plugins.map(plugin => plugin.close()));
