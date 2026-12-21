@@ -29,3 +29,8 @@ Review 011 and CI. Next assess per-service consent and path privacy for approved
 
 先检查 [012 复审](docs/devlogs/2026-12-21-UAMB-012.md) 和 CI。建议下一步验证 Elicitation 表单协商、明确同意及拒绝路径，保留无能力客户端兼容性，不向服务自动发送用户信息。Sampling 待验证。
 Check 012 and CI. Next consider form elicitation negotiation, consent, denial and unsupported clients. Do not send user data automatically. Sampling remains pending.
+
+## UAMB-013 · M1
+
+先检查 [013 复审](docs/devlogs/2026-12-21-UAMB-013.md) 和 PR CI。建议后续评估 Sampling 的客户端能力、逐服务授权、数据边界和拒绝流程，避免自动传递其他会话上下文。仍需真实平台验证。
+Check 013 and PR CI first. Review Sampling capabilities, per-peer grants, context isolation and denial next. Real provider acceptance remains open.

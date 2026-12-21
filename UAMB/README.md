@@ -1,6 +1,6 @@
 # UAMB · Universal Agent MCP Bridge
 
-0.12 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面概览页已接入本地网关，见[启动步骤](docs/BUILD_GUIDE.md)。
+0.13 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面概览页已接入本地网关，见[启动步骤](docs/BUILD_GUIDE.md)。
 The local preview exposes read-only files and optional diagnostics over stdio or authenticated loopback Streamable HTTP and SSE with Node.js 24. No model key required. The desktop overview now launches the gateway.
 
 [客户端配置 / Client configuration](app/GATEWAY.md) · [构建 / Build](docs/BUILD_GUIDE.md) · [测试 / Tests](docs/TEST_REPORT.md) · [安全 / Security](docs/SECURITY.md) · [MIT](app/LICENSE) · [进度 / Progress](PROGRESS.md) · [交接 / Handoff](HANDOFF.md)
@@ -31,3 +31,6 @@ Optional strict MCP Roots mode limits built-in tools to exact matches within loc
 
 0.12 · 命令行严格模式可在已审核的工具注册表中为每个服务绑定一个目录。[配置示例](app/GATEWAY.md)
 In strict CLI mode, bind one approved directory per tools-only peer.
+
+0.13 · 可信单工具服务可通过支持 MCP Elicitation 的客户端请求确认或固定选项。[表单示例](app/GATEWAY.md)
+A trusted single-tool peer can ask a form-capable MCP client for boolean or enum values. See the gateway guide.

@@ -56,3 +56,11 @@ A pinned registry binds both alias and path. The tool allowlist, mount, token an
 
 每会话最多四个同时运行的绑定进程。每次发现和调用都重新协商，收到目录变更通知时关闭当前会话的全部绑定进程。未发通知时在下次请求重新验证。该模式不支持持久服务状态、资源和提示词。
 Up to four bound workers per session. Each list or call rechecks grants. A Roots notification stops all bound workers in the affected session. Silent changes take effect at the next request. No persistent peer state, resources or prompts in this mode.
+
+## UAMB-013 · 表单 / Forms
+
+仅审核明确的非敏感布尔和枚举问题。注册表中 form 必须匹配提示语和字段，限单工具、无 catalog、每次调用一个表单。客户端负责真实展示与确认。拒绝、取消或失败不传字段，额外字段或类型不符时丢弃整份答案。调用日志不写入表单内容。工具自行生成的结果和进度仍可能包含用户数据，应独立审核服务的处理方式。
+Only approve non-sensitive boolean and fixed-choice questions. Pin the message and schema for one tool without a catalog. The client is responsible for presenting each prompt and obtaining consent. Decline and cancel carry no field values. Invalid and extra fields invalidate the whole answer. Audit events omit form data. Peer-generated tool outputs and progress may still contain sensitive data.
+
+此功能限制信息转发，不能保证下游服务收到答复前没有执行操作，也不能撤回已发送的答复。不要把表单当成写入、删除或其他高风险操作的独立权限控制。表单进程与 Roots 绑定进程共用每会话四个并发名额。
+Form handling controls disclosure. It cannot prevent earlier peer actions or recall sent answers. Do not rely on forms alone to authorize destructive operations. Form and Roots workers share the limit of four concurrent processes per session.

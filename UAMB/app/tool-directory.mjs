@@ -111,7 +111,7 @@ export class ToolDirectory {
     return Array.from(this.#entries, ([name, entry]) => [name, entry.schema]);
   }
 
-  async call(client, name, args, signal, report) {
+  async call(client, name, args, signal, report, timeout = 15000) {
     const connection = this.#connection;
     if (connection?.client !== client) throw Error('Disconnected worker');
     while (connection.pending) await connection.pending;
@@ -121,7 +121,7 @@ export class ToolDirectory {
     const onprogress = report && (event => {
       if (connection === this.#connection && !connection.pending && entry === this.#entries.get(name)) report(event);
     });
-    const result = await client.callTool({ name, arguments: args }, undefined, { signal, onprogress, timeout: 15000 });
+    const result = await client.callTool({ name, arguments: args }, undefined, { signal, onprogress, timeout });
     while (connection.pending) await connection.pending;
     if (connection !== this.#connection || entry !== this.#entries.get(name)) throw Error('Tool changed');
     return result;

@@ -18,3 +18,4 @@
 | UAMB-D03 | Codex | D02 | 文件详情、语法检查与调用审计已验证 / metadata, syntax checks and tool auditing verified |
 | UAMB-011 | Codex | D03 | 内置工具 Roots 已验证 / built-in Roots verified |
 | UAMB-012 | Codex | 011 | 工具服务 Roots 已验证 / tool peer Roots verified |
+| UAMB-013 | Codex | 012 | 表单交互已验证 / restricted form elicitation verified |

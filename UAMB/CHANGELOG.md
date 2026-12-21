@@ -60,3 +60,8 @@ Optional Roots negotiation, withdrawal and tool list refresh. Compatibility mode
 
 第三方工具按请求获取单个已批准的 Roots 目录，支持通知撤销和令牌隔离。默认模式不授予额外项目访问权限。
 Approved external tools receive one pinned Root per request. Change notifications withdraw access in the session. Default mode does not grant additional project access.
+
+# 0.13.0 preview · UAMB-013
+
+新增按服务审核的 MCP 表单代理、拒绝与取消处理及跨会话测试。无表单配置的服务保持原有行为。
+Added reviewed MCP form forwarding, refusal and cancellation handling, and cross-session tests. Unconfigured peers keep existing behavior.

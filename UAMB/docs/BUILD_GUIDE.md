@@ -56,3 +56,8 @@ node scripts/check-roots-filesystem.mjs /absolute/package/index.js APPROVED_ENTR
 
 此测试仅传 --read-only 给服务，项目路径由 roots/list 协商。设置 GATEWAY_ENTRY 可测试解压包。
 Only --read-only is passed to the server. Project access is negotiated via roots/list. Set GATEWAY_ENTRY to verify an extracted preview.
+
+## UAMB-013 · 表单测试 / Form checks
+
+在 app 中运行 `node --test tests/elicitation.test.mjs`。真实接入时按[配置示例](../app/GATEWAY.md)审核注册表并重新固定哈希。使用支持 form 的客户端调用。表单由客户端显示，当前不提供 Electron 内置表单查看器。
+Run the targeted suite from app. For deployment review the registry and renew its pinned hash. The connected client renders forms. Electron has no built-in form viewer.
