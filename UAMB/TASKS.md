@@ -9,4 +9,4 @@
 | UAMB-005 | Codex | 003 | Node stdio 已验证 / approved Node stdio verified |
 | UAMB-006 | Codex | 005 | 限定目录路由已验证 / scoped catalogs verified |
 | UAMB-007 | Codex | 006 | 资源事件已验证 / scoped resource events verified |
-| UAMB-008 | Open | 007 | 工具列表变化与参数校验刷新 / tool list changes and validator refresh |
+| UAMB-008 | Codex | 007 | 工具列表变化与参数校验刷新 / tool list changes and validator refresh |
