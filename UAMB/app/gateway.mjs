@@ -4,7 +4,7 @@ import { credentials, listen } from './loopback.mjs';
 import { ReadBackend } from './read-backend.mjs';
 import { OrderedStdioClientTransport } from './progress.mjs';
 import { toolServer } from './tool-server.mjs';
-import { loadRegistry } from './registry.mjs';
+import { loadRegistry, validateRootBindings } from './registry.mjs';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -52,9 +52,9 @@ while (args.length) {
     keys = credentials(process.env.UAMB_TOKENS);
   } else throw Error('Invalid gateway arguments');
 }
-if (requireRoots && registry?.length) throw Error('Client Roots mode supports built-in tools only');
+validateRootBindings(registry ?? [], requireRoots ? mounts : undefined);
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.11.0' };
+const info = { name: 'uamb', version: '0.12.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
