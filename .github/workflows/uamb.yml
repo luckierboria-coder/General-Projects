@@ -7,6 +7,30 @@ on:
 permissions:
   contents: read
 jobs:
+  public-web:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[web-public]')
+    runs-on: windows-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: UAMB/app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: browser-actions/setup-chrome@v2
+        id: browser
+        with:
+          chrome-version: stable
+      - run: npm ci --ignore-scripts
+      - run: npm run build:web
+      - run: node tests/web-public.mjs
+        env:
+          WEB_DIR: dist/uamb-web/web
+          CHROME_PATH: ${{ steps.browser.outputs.chrome-path }}
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -30,12 +54,6 @@ jobs:
         env:
           WEB_DIR: dist/uamb-web/web
       - run: npm run test:web
-        env:
-          WEB_DIR: dist/uamb-web/web
-          CHROME_PATH: ${{ steps.browser.outputs.chrome-path }}
-      - name: Optional anonymous browser checks
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[web-public]')
-        run: node tests/web-public.mjs
         env:
           WEB_DIR: dist/uamb-web/web
           CHROME_PATH: ${{ steps.browser.outputs.chrome-path }}

@@ -16,12 +16,19 @@ const dir = mkdtempSync(join(tmpdir(), 'web-public-'));
 const web = resolve(process.env.WEB_DIR || 'web');
 const profile = join(dir, 'profile'), config = join(dir, 'config');
 mkdirSync(profile);
-execFileSync(process.execPath, [join(web, 'register-linux.mjs'), '--config-home', config, '--user-data-dir', profile]);
+const windows = process.platform === 'win32';
+if (windows && process.env.GITHUB_ACTIONS !== 'true') throw Error('Use an isolated Windows CI runner');
+const registry = 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\org.uamb.web';
+if (windows) {
+  execFileSync(process.execPath, [join(web, 'register-windows.mjs')], {env: { ...process.env, APPDATA: config }});
+} else {
+  execFileSync(process.execPath, [join(web, 'register-linux.mjs'), '--config-home', config, '--user-data-dir', profile]);
+}
 let browser;
 try {
   browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH, headless: true, pipe: true, enableExtensions: true,
-    userDataDir: profile, env: { PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: config, CHROME_USER_DATA_DIR: profile },
+    userDataDir: profile, env: { SystemRoot: process.env.SystemRoot, TEMP: dir, TMP: dir, USERPROFILE: dir, LOCALAPPDATA: dir, APPDATA: config, PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: config, CHROME_USER_DATA_DIR: profile },
     args: ['--enable-unsafe-extension-debugging','--disable-background-networking','--disable-sync']
   });
   const id = await browser.installExtension(join(web, 'extension'));
@@ -69,5 +76,6 @@ try {
   }
 } finally {
   await browser?.close();
+  if (windows) execFileSync('reg.exe', ['delete', registry, '/f']);
   rmSync(dir, { recursive: true, force: true });
 }
