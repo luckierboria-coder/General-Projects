@@ -1094,16 +1094,38 @@ const gateway = require('./desktop-gateway').desktopGateway({
     if (win && !win.isDestroyed()) win.webContents.send('gateway:changed', state);
   }
 });
-let pendingHealth;
-async function checkPeers() {
+const managePeers = require('./peer-approval').peerApproval({
+  file: process.env.UAMB_REGISTRY_PATH,
+  pin: process.env.UAMB_REGISTRY_SHA256,
+  run: checkPeers,
+  async choose() {
+    const selection = await dialog.showOpenDialog(win, {
+      title: '选择待审核注册表 / Review registry', properties: ['openFile'],
+      filters: [{ name: 'Registry', extensions: ['json'] }]
+    });
+    if (!quitting && !selection.canceled) return selection.filePaths[0];
+  },
+  async confirm(file, digest) {
+    const answer = await dialog.showMessageBox(win, {
+      type: 'warning', defaultId: 0, cancelId: 0,
+      buttons: ['取消 / Cancel', '本次运行批准 / Approve for session'],
+      message: '已审核代码、依赖和完整参数？检查时将运行服务。\nReviewed code, dependencies and all arguments? Health checks execute these programs.',
+      detail: '仅用于健康检查，将替换当前授权。仅入口文件有哈希保护。\nReplaces the health grant. Dependencies are not pinned.\n' + file + '\nSHA-256 ' + digest
+    });
+    return !quitting && answer.response === 1;
+  }
+});
+async function checkPeers(mode, file, pin) {
   const env = {};
-  for (const key of ['SystemRoot', 'PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'TMPDIR',
-    'UAMB_REGISTRY_PATH', 'UAMB_REGISTRY_SHA256']) {
+  for (const key of ['SystemRoot', 'PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'TMPDIR']) {
     if (process.env[key]) env[key] = process.env[key];
   }
+  env.UAMB_REGISTRY_PATH = file;
+  if (pin) env.UAMB_REGISTRY_SHA256 = pin;
   try {
-    const { stdout } = await execFileAsync(resolveNodeRuntime(), [path.join(__dirname, 'peer-health.mjs')],
-      { env, encoding: 'utf8', windowsHide: true, timeout: 20000, maxBuffer: 4096 });
+    const script = mode === 'review' ? 'peer-review.mjs' : 'peer-health.mjs';
+    const { stdout } = await execFileAsync(resolveNodeRuntime(), [path.join(__dirname, script)],
+      { env, encoding: 'utf8', windowsHide: true, timeout: 20000, maxBuffer: 65536 });
     return JSON.parse(stdout);
   } catch {
     return { status: 'failed' };
@@ -1115,8 +1137,8 @@ ipcMain.handle('gateway:control', async (event, action, terminal, browse, checkJ
       event.senderFrame.url.split('#')[0] !== require('node:url').pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href) {
     throw Error('Unavailable');
   }
-  if (action === 'health') {
-    return pendingHealth ??= checkPeers().finally(() => { pendingHealth = undefined; });
+  if (['health', 'review', 'choose', 'approve', 'revoke'].includes(action)) {
+    return managePeers(action);
   }
   if (action === 'start') {
     if (choosingGatewayFolder || gateway.state().status !== 'stopped') throw Error('Gateway busy');

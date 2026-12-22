@@ -127,3 +127,52 @@ test('desktop check isolates failures, skips Roots and rechecks approval on refr
   await fs.appendFile(item.entry, '\n');
   assert.deepEqual(await check(hash(data)), { status: 'invalid' });
 });
+
+test('desktop review omits arguments and refuses altered entry, bad JSON or missing file', async t => {
+  const { dir, file, item } = await fixture();
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  async function inspect() {
+    const child = spawn(process.execPath, ['src/peer-review.mjs'], {
+      env: { ...process.env, UAMB_REGISTRY_PATH: file }
+    });
+    let output = '';
+    child.stdout.on('data', chunk => { output += chunk; });
+    const [code] = await once(child, 'close');
+    assert.equal(code, 0);
+    assert(!output.includes('registry.json'));
+    assert(!output.includes('test.mjs'));
+    return JSON.parse(output);
+  }
+  const review = await inspect();
+  assert.equal(review.status, 'review');
+  assert.equal(review.peers[0].argumentCount, 1);
+  assert.deepEqual(review.peers[0].tools, ['echo']);
+  await fs.appendFile(item.entry, ' ');
+  assert.equal((await inspect()).status, 'entry');
+  await fs.writeFile(file, '{');
+  assert.equal((await inspect()).status, 'malformed');
+  await fs.unlink(file);
+  assert.equal((await inspect()).status, 'unreadable');
+});
+
+test('approval serializes native prompts and never reuses a cancelled snapshot', async () => {
+  const { peerApproval } = await import('../src/peer-approval.js');
+  const pending = Promise.withResolvers();
+  const control = peerApproval({
+    file: 'current', pin: 'old', choose: async () => 'candidate',
+    run: async (mode, file, pin) => mode === 'review'
+      ? { status: 'review', digest: 'new' } : { file, pin },
+    confirm: () => pending.promise
+  });
+  await control('choose');
+  const prompt = control('approve');
+  assert.equal((await control('approve')).status, 'busy');
+  pending.resolve(false);
+  assert.equal((await prompt).status, 'cancelled');
+  assert.equal((await control('approve')).status, 'stale');
+  assert.deepEqual(await control('health'), { file: 'current', pin: 'old' });
+  await control('review');
+  await control('revoke');
+  assert.equal((await control('approve')).status, 'stale');
+  assert.equal((await control('health')).status, 'unset');
+});

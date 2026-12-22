@@ -1,4 +1,4 @@
-// Run only on an isolated CI desktop. The native picker is the only UI stub.
+// Run only on an isolated CI desktop. Native pickers and approval dialog are stubbed.
 const { app, dialog, clipboard } = require('electron');
 const { ListRootsRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
 const { pathToFileURL } = require('node:url');
@@ -27,8 +27,17 @@ process.env.UAMB_REGISTRY_SHA256 = digest(manifest);
 const root = fs.mkdtempSync(path.join(tmp, 'project-'));
 fs.writeFileSync(path.join(root, 'sample.txt'), 'desktop');
 fs.writeFileSync(path.join(root, 'test.mjs'), 'export const n = 1;');
-dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] });
-setTimeout(() => app.exit(1), 45000).unref();
+dialog.showOpenDialog = async (_win, options) => ({
+  canceled: false, filePaths: [options.properties.includes('openFile') ? registry : root]
+});
+let response = 0;
+dialog.showMessageBox = async (_win, options) => {
+  assert.equal(options.defaultId, 0);
+  assert.equal(options.cancelId, 0);
+  assert.ok(options.detail.includes(registry));
+  return { response };
+};
+setTimeout(() => app.exit(1), 75000).unref();
 app.once('browser-window-created', (_event, win) => {
   win.webContents.once('did-finish-load', async () => {
     const run = code => win.webContents.executeJavaScript(code);
@@ -55,6 +64,34 @@ app.once('browser-window-created', (_event, win) => {
       fs.appendFileSync(registry, ' ');
       await checkHealth(/校验失败/);
       assert.equal(await run('gatewayPeers.childElementCount'), 0);
+      async function act(id, expected) {
+        await run('gateway' + id + '.click()');
+        await wait('!gatewayHealth.disabled');
+        assert.match(await run('gatewayPeers.textContent'), expected);
+      }
+      await act('Review', /注册表已变/);
+      assert.match(await run('gatewayPeers.textContent'), /echo/);
+      assert.equal(await run('gatewayApprove.hidden'), false);
+      await act('Approve', /已取消/);
+      await checkHealth(/校验失败/);
+      response = 1;
+      await act('Review', /注册表已变/);
+      fs.appendFileSync(registry, ' ');
+      await act('Approve', /已过期/);
+      await checkHealth(/校验失败/);
+      await act('Review', /注册表已变/);
+      await act('Approve', /本次运行已批准/);
+      await checkHealth(/demo · 可用/);
+      await act('Review', /已批准/);
+      assert.equal(await run('gatewayApprove.hidden'), true);
+      await act('Revoke', /已撤销/);
+      await checkHealth(/选择并批准/);
+      await act('Choose', /候选配置/);
+      await act('Approve', /本次运行已批准/);
+      await checkHealth(/demo · 可用/);
+      fs.appendFileSync(entry, ' ');
+      await act('Review', /入口文件不可读或哈希不符/);
+      assert.equal(await run('gatewayApprove.hidden'), true);
       await run('gatewayHealth.closest("details").open = false');
       await run('gatewayRoots.click(); gatewayCheckJS.click(); gatewayBrowse.click(); gatewayTerminal.click(); gatewayStart.click()');
       await wait("gatewayStatus.dataset.state === 'running'");
