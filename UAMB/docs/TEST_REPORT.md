@@ -129,3 +129,11 @@ Linux checks passed 43/43, build succeeded and source tests passed 48/48. Covera
 
 Windows、Linux Electron 界面复测通过。原生文件选择和确认框由测试替身控制，测试服务按真实 stdio 连接。审核后修改注册表无法批准，重新审核可恢复检测。未测试人工对话框操作或安装包。
 Electron checks passed on Windows and Linux using native dialog stubs and a stdio fixture. Mutation after review blocked approval, and fresh review restored checks. Manual dialog interaction and installers remain untested.
+
+## UAMB-018 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50939391779)
+
+Linux Node 24 · npm run check 43/43，构建成功，源码测试 50/50。配置与入口变化均拒绝启动。SDK 仅发现 echo，未列出的工具、内置读取和终端调用被拒。停止后旧客户端无法列工具，重启后旧令牌返回 401。
+Linux checks passed 43/43, build succeeded and source passed 50/50. Registry or entry mutation prevented startup. Only echo was visible. Private tools and built-ins were denied. The old session failed after stop and its token returned 401 on restart.
+
+Electron 通过测试替身处理原生选择和确认，真实 MCP SDK 连接本机 HTTP 测试服务。另在 Linux 通过桌面控制器、脚本选择及已知哈希确认，用 Codex CLI 0.179.0 app-server 的 mcpServerStatus/list 和 mcpServer/tool/call 调用官方 Filesystem 2.5.0 的 ext_files__read_text_file，读取 real-read。无模型请求。先停网关时客户端删除会话会报告连接失败，先退出客户端后停网关复测正常。
+Electron uses native dialog stubs and SDK calls to a fixture. Separately, a Linux controller harness with scripted selection and pinned digest confirmed a real Codex CLI HTTP read through Filesystem 2.5.0 without a model turn. Stopping the server first causes a session deletion warning. Closing Codex first avoided it.

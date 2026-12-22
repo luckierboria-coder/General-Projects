@@ -56,3 +56,68 @@ test('desktop gateway isolates sessions, closes listeners and rotates grants', a
     await assert.rejects(fetch(url));
   }
 });
+
+test('desktop sharing requires a separate tools-only confirmation and rejects mixed grants', async () => {
+  const { selectToolShare } = await import('../src/tool-sharing.js');
+  const peers = [{ name: 'demo', tools: ['echo'], catalog: [] }];
+  const options = {
+    choose: async () => 'registry',
+    review: async () => ({ status: 'review', digest: 'pin', peers }),
+    confirm: async () => false
+  };
+  assert.equal(await selectToolShare(options), undefined);
+  options.confirm = async () => true;
+  assert.deepEqual(await selectToolShare(options), { file: 'registry', digest: 'pin', tools: ['@demo.echo'] });
+  for (const grant of [{ mount: 'local' }, { sampling: true }, { form: true }, { catalog: [{}] },
+    { tools: Array(13).fill('test') }]) {
+    const invalid = { ...peers[0], ...grant };
+    await assert.rejects(selectToolShare({ ...options, review: async () => ({ status: 'review', peers: [invalid] }) }));
+  }
+});
+
+test('tool-only token excludes built-ins, rotates and rejects changes after confirmation', async t => {
+  const { createHash } = await import('node:crypto');
+  const digest = data => createHash('sha256').update(data).digest('hex');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'desktop peer '));
+  const file = path.join(dir, 'registry.json');
+  const entry = path.join(dir, 'test.mjs');
+  await fs.copyFile('tests/fixtures/approved.mjs', entry);
+  const data = JSON.stringify([{ name: 'demo', entry, tools: ['echo'], sha256: digest(await fs.readFile(entry)) }]);
+  await fs.writeFile(file, data);
+  const grant = { file, digest: digest(data), tools: ['@demo.echo'] };
+  let copied = '';
+  const gateway = desktopGateway({
+    runtime: () => process.execPath, entry: path.resolve(process.env.GATEWAY_ENTRY || 'gateway.mjs'),
+    clipboard: { writeText: text => copied = text, readText: () => copied, clear: () => copied = '' },
+    changed() {}
+  });
+  t.after(async () => { await gateway.stop(); await fs.rm(dir, { recursive: true, force: true }); });
+  await fs.appendFile(file, ' ');
+  await assert.rejects(gateway.shareTools(grant));
+  await fs.writeFile(file, data);
+  const { url } = await gateway.shareTools(grant);
+  gateway.copy();
+  const token = copied;
+  assert.equal(gateway.state().root, undefined);
+  assert(!JSON.stringify(gateway.state()).includes(token));
+  const client = new Client({ name: 'desktop-remote', version: '1' });
+  try {
+    await client.connect(new StreamableHTTPClientTransport(new URL(url), {
+      requestInit: { headers: { Authorization: 'Bearer ' + token } }
+    }));
+    assert.deepEqual((await client.listTools()).tools.map(t => t.name), ['ext_demo__echo']);
+    const call = name => client.callTool({ name, arguments: { text: 'desktop' } });
+    assert.equal(JSON.parse((await call('ext_demo__echo')).content[0].text).text, 'desktop');
+    for (const name of ['ext_demo__private', 'local_read_file', 'local_terminal']) {
+      assert.equal((await call(name)).isError, true);
+    }
+    await gateway.stop();
+    assert.equal(copied, '');
+    await assert.rejects(client.listTools());
+  } finally { await client.close(); }
+  const next = await gateway.shareTools(grant);
+  assert.equal((await fetch(next.url, { headers: { Authorization: 'Bearer ' + token } })).status, 401);
+  await gateway.stop();
+  await fs.appendFile(entry, ' ');
+  await assert.rejects(gateway.shareTools(grant));
+});

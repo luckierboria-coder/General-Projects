@@ -1,11 +1,13 @@
 const { spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
 
 function desktopGateway({ runtime, entry, clipboard, changed, audit = () => {} }) {
   let active;
   const state = () => active
-    ? { status: active.status, root: active.root, url: active.url, terminal: active.terminal, browse: active.browse, checkJS: active.checkJS, roots: active.roots }
+    ? { status: active.status, root: active.share ? undefined : active.root, tools: active.share?.tools, url: active.url, terminal: active.terminal, browse: active.browse, checkJS: active.checkJS, roots: active.roots }
     : { status: 'stopped' };
 
   function stop() {
@@ -20,16 +22,24 @@ function desktopGateway({ runtime, entry, clipboard, changed, audit = () => {} }
     return session.done;
   }
 
-  function start(root, terminal = false, browse = false, checkJS = false, roots = false) {
+  function start(root, terminal = false, browse = false, checkJS = false, roots = false, share) {
     if (active || !path.isAbsolute(root)) throw Error('Invalid gateway start');
     const token = randomBytes(32).toString('hex');
     const env = { UAMB_TOKENS: token };
+    if (share) {
+      if (terminal || browse || checkJS || roots || !share.tools.length ||
+          share.tools.some(scope => !/^@[a-z][a-z0-9]{0,19}\.[a-zA-Z0-9_.-]{1,80}$/.test(scope))) {
+        throw Error('Invalid tool-only scope');
+      }
+      env.UAMB_REGISTRY_SHA256 = share.digest;
+      env.UAMB_SCOPES = share.tools.join(',');
+    }
     for (const key of ['SystemRoot', 'PATH', 'HOME', 'USERPROFILE', 'TEMP', 'TMP', 'TMPDIR']) {
       if (process.env[key]) env[key] = process.env[key];
     }
-    const child = spawn(runtime(), [entry, root, '--http', '0', ...(roots ? ['--client-roots'] : []), ...(checkJS ? ['--check-js'] : []), ...(browse ? ['--browse'] : []), ...(terminal ? ['--terminal'] : [])],
+    const child = spawn(runtime(), [entry, root, '--http', '0', ...(share ? ['--registry', share.file] : []), ...(roots ? ['--client-roots'] : []), ...(checkJS ? ['--check-js'] : []), ...(browse ? ['--browse'] : []), ...(terminal ? ['--terminal'] : [])],
       { env, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
-    const session = active = { status: 'starting', child, root, token, terminal, browse, checkJS, roots };
+    const session = active = { status: 'starting', child, root, share, token, terminal, browse, checkJS, roots };
     let finish;
     session.done = new Promise(resolve => { finish = resolve; });
     const ready = new Promise((resolve, reject) => {
@@ -70,6 +80,20 @@ function desktopGateway({ runtime, entry, clipboard, changed, audit = () => {} }
     clipboard.writeText(active.token);
     active.copied = true;
   }
-  return { start, state, stop, copy };
+  async function shareTools(grant) {
+    if (!grant?.digest || !grant.file) throw Error('Missing approval');
+    // Gateway CLI requires a mount. Use an empty private directory with no token grant.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uamb-empty-'));
+    try {
+      return start(root, false, false, false, false, grant);
+    } finally {
+      if (active?.root === root) {
+        active.done.then(() => fs.rmdirSync(root)).catch(() => {});
+      } else {
+        fs.rmdirSync(root);
+      }
+    }
+  }
+  return { start, shareTools, state, stop, copy };
 }
 module.exports = { desktopGateway };

@@ -54,3 +54,8 @@ Check the review and CI first. Next consider desktop approval summaries and inva
 
 先核对 [017 复审](docs/devlogs/2026-12-22-UAMB-017.md)、分支和 CI。下一步建议用独立授权将已审核的工具服务显式接入桌面网关，验证令牌范围、停用及会话撤权。严禁直接沿用健康检查授权。
 Review 017 and CI. Next consider explicit desktop gateway opt-in for reviewed tool peers with separate token scope, shutdown and session revocation. Never reuse health grants as sharing permission.
+
+## UAMB-018 · M1
+
+先核对 [018 复审](docs/devlogs/2026-12-22-UAMB-018.md)及 CI。建议下一步实测服务运行中断、恢复与在途调用撤销。不得重放有副作用的请求或自动新增授权。
+Review 018 and CI. Next verify live worker failure, recovery and in-flight revocation. Do not replay side effects or expand grants automatically.

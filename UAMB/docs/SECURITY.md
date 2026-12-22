@@ -77,3 +77,8 @@ One attempt per invocation. Discovery, refusal, cancellation, over-limit request
 
 桌面选择文件和确认操作由主进程控制。渲染进程只发送操作名，不能指定要运行的文件或批准哈希。摘要检查读取文件但不启动第三方服务。确认后再校验入口和注册表，检查服务时再次验证。依赖、目录内容和链接仍需独立审查。撤销仅影响本次应用后续健康检查，不会修改环境变量、其他进程或网关权限。
 The main process owns selection and confirmation. The renderer cannot supply the executable or approved hash. Review reads files without launching peers. Validation repeats after confirmation and during checks. Review dependencies, directories and links independently. Revocation affects future checks in this app session only. Environment settings, other processes and gateway grants remain unchanged.
+
+## UAMB-018 · 工具共享 / Tool sharing
+
+确认前仅检查注册表和入口。网关启动时重新验证 SHA-256，按明确的工具列表发放本机令牌。内部空目录用于兼容现有启动参数，未授权给客户端。持有令牌的本机程序均可调用批准的工具，无逐次确认。Node 权限不能替代操作系统沙箱，依赖目录和服务参数需单独核查。停止共享不能撤回先前的操作或清空系统剪贴板历史。
+The gateway rechecks registry and entry hashes at startup and scopes the loopback token to the confirmed tool list. Its empty compatibility mount is not granted. Any local bearer can invoke approved tools without per-call confirmation. Node permissions do not replace OS isolation. Verify dependencies and arguments separately. Stopping cannot undo prior actions or clear clipboard history.

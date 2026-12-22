@@ -1140,10 +1140,35 @@ ipcMain.handle('gateway:control', async (event, action, terminal, browse, checkJ
   if (['health', 'review', 'choose', 'approve', 'revoke'].includes(action)) {
     return managePeers(action);
   }
-  if (action === 'start') {
+  if (action === 'start' || action === 'sharetools') {
     if (choosingGatewayFolder || gateway.state().status !== 'stopped') throw Error('Gateway busy');
     choosingGatewayFolder = true;
     try {
+      if (action === 'sharetools') {
+        if (roots) throw Error('Tool sharing cannot satisfy strict Roots');
+        const grant = await require('./tool-sharing').selectToolShare({
+          async choose() {
+            const chosen = await dialog.showOpenDialog(win, {
+              title: '选择仅含待共享工具的注册表 / Select tools to share',
+              properties: ['openFile'], filters: [{ name: 'Registry', extensions: ['json'] }]
+            });
+            if (!quitting && !chosen.canceled) return chosen.filePaths[0];
+          },
+          review: file => checkPeers('review', file),
+          async confirm(file, digest, tools) {
+            if (quitting) return false;
+            const answer = await dialog.showMessageBox(win, {
+              type: 'warning', defaultId: 0, cancelId: 0,
+              buttons: ['取消 / Cancel', '共享这些工具 / Share these tools'],
+              message: '令牌持有者可执行以下工具，可能产生写入或网络操作。请核对代码、依赖和参数。\nToken holders can run these tools, including their side effects. Review code, dependencies and arguments.',
+              detail: tools.join('\n') + '\nSHA-256 ' + digest + '\n' + file
+            });
+            return answer.response === 1;
+          }
+        });
+        if (!quitting && grant) await gateway.shareTools(grant);
+        return gateway.state();
+      }
       const result = await dialog.showOpenDialog(win, {
         title: '选择只读共享目录 / Select read-only folder', properties: ['openDirectory']
       });

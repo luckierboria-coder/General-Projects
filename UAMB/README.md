@@ -1,5 +1,7 @@
 # UAMB · Universal Agent MCP Bridge
 
+[仅共享工具 / Share tools only](docs/BUILD_GUIDE.md#share-tools)
+
 [M1 验收与 Codex CLI 配置 / Acceptance and Codex CLI setup](docs/M1_ACCEPTANCE.md)
 [桌面 MCP 授权与健康检查 / Desktop approvals and health](docs/BUILD_GUIDE.md#peer-approval)
 
