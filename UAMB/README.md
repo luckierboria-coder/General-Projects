@@ -2,8 +2,8 @@
 
 **网页优先 / Web first** · [通用扩展安装与自测 / Web setup](app/web/README.md) · [最新路线审核 / Roadmap review](docs/WEB_ROADMAP_REVIEW.md) · [公开页检查 / Public checks](docs/COMPATIBILITY_MATRIX.md)
 
-Web 0.3 可生成授权工具清单，打开弹窗时识别本轮请求。用户逐次批准，核对结果后复制或填入空白编辑框。无网站白名单，真实平台兼容性待验收。
-Web 0.3 lists authorized tools and detects the current turn on popup open. Approve each call and review before inserting. No site allowlist. Live platforms remain unverified.
+Web 0.4 可生成授权工具清单，打开弹窗时识别代码块或独立段落中的本轮请求。用户逐次批准，核对结果后复制或填入空白编辑框。无网站白名单，真实平台兼容性待验收。
+Web 0.4 lists authorized tools and detects current requests in code blocks or standalone paragraphs on popup open. Approve each call and review before inserting. No site allowlist. Live platforms remain unverified.
 
 [仅共享工具 / Share tools only](docs/BUILD_GUIDE.md#share-tools)
 

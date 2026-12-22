@@ -109,3 +109,8 @@ Web 0.2 links approved web turns through tool discovery and per-turn IDs. M2 rem
 
 [Web 0.3](app/web/README.md)在首轮地址变化后要求重新确认，支持空白富文本输入框。详见[复审](docs/devlogs/2026-12-22-UAMB-021.md)。
 Web 0.3 supports confirmation after first-turn navigation and focused empty editors. M2 remains partial.
+
+## UAMB-022 · agent/codex/uamb-022
+
+[Web 0.4](app/web/README.md)新增独立段落请求识别、开放 Shadow DOM 聚焦回填和聚焦后草稿检查。M2 部分完成。
+Web 0.4 adds paragraph detection, focused open shadow editor insertion and draft rechecks after focus. M2 remains partial.

@@ -162,3 +162,8 @@ Chrome exercised the actual toolbar grant and a background test page running the
 - 本地源码及解压版网关各 51/51，解压版原生通信 3/3。Source and extracted gateway suites each passed 51/51. Extracted native messaging passed 3/3.
 - [Chrome CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50945486776/job/157271766302) 在模拟页验证首轮地址变更必须重新确认，换账号标记和后续导航阻断旧请求，多编辑器聚焦与非空保护。Fixtures verified first-turn reconfirmation, marker and route invalidation, focus and overwrite prevention.
 - [16 个公开入口](COMPATIBILITY_MATRIX.md)单独记录结果。任务成功仅代表探测完成。未验证真实模型回复、网页回填和账号隔离。Public checks report individual outcomes. Job completion does not certify live replies, draft insertion or account isolation.
+
+## UAMB-022 · Web 0.4
+
+[Chrome CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51046997423/job/157609189315) 通过独立段落、围栏、隐藏与多请求、开放组件聚焦、恢复草稿保护及原有多轮测试。首次测试未确保页面获焦，复测前显式激活并断言焦点。解压版原生通信 3/3、网关 51/51。未进行真实网站对话。
+Chrome fixtures passed paragraph, fence, hidden and ambiguous request, focused open component, draft restoration and linked-turn tests. The first fixture lacked guaranteed focus. The rerun activated the page and asserted focus. Extracted native suite 3/3 and gateway 51/51. No live chats.
