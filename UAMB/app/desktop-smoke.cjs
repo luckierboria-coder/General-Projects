@@ -89,6 +89,9 @@ app.once('browser-window-created', (_event, win) => {
       await act('Choose', /候选配置/);
       await act('Approve', /本次运行已批准/);
       await checkHealth(/demo · 可用/);
+      await run('gatewayRoots.click()');
+      assert.equal(await run('gatewayShareTools.disabled'), true);
+      await run('gatewayRoots.click()');
       // Health approval cannot substitute for separate sharing confirmation.
       response = 0;
       await run('gatewayShareTools.click()');

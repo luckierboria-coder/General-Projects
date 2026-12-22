@@ -1145,6 +1145,7 @@ ipcMain.handle('gateway:control', async (event, action, terminal, browse, checkJ
     choosingGatewayFolder = true;
     try {
       if (action === 'sharetools') {
+        if (roots) throw Error('Tool sharing cannot satisfy strict Roots');
         const grant = await require('./tool-sharing').selectToolShare({
           async choose() {
             const chosen = await dialog.showOpenDialog(win, {

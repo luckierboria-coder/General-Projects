@@ -10,7 +10,7 @@
     field('Details').hidden = field('Copy').hidden = status !== 'running';
     field('Root').textContent = tools ? '共享工具 / Shared tools · ' + tools.join(', ') : root || '';
     field('ShareTools').hidden = status !== 'stopped';
-    field('ShareTools').disabled = false;
+    field('ShareTools').disabled = !!roots;
     field('Url').textContent = url || '';
     field('Start').hidden = field('Terminal').disabled = status !== 'stopped';
     field('Start').disabled = false;
@@ -34,13 +34,17 @@
         field('Notice').hidden = false;
       }
     } catch {
-      field('Start').disabled = field('ShareTools').disabled = false;
+      field('Start').disabled = false;
+      field('ShareTools').disabled = field('Roots').checked;
       field('Notice').textContent = action === 'sharetools'
         ? '未共享。请核对入口和纯工具注册表，最多 12 项。Check entries and tools-only registry (max 12).'
         : '操作失败，请检查目录与 Node.js 24。Check folder access and Node.js 24.';
       field('Notice').hidden = false;
     }
   }
+  field('Roots').onchange = () => {
+    field('ShareTools').disabled = field('Start').disabled || field('Roots').checked;
+  };
   window.bridge.onGateway(render);
   for (const action of ['Start', 'Stop', 'Copy', 'ShareTools']) {
     field(action).onclick = () => control(action.toLowerCase());
