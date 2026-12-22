@@ -99,5 +99,23 @@ Linux
 UAMB_REGISTRY_PATH=/absolute/registry.json UAMB_REGISTRY_SHA256='<approved 64-character digest>' npm start
 ```
 
-检查独立于目录共享。每次检查先验证注册表与入口，临时启动服务，执行 MCP 初始化、发现和 ping，关闭服务后重新核验。任何入口校验失败会使整份结果失效。要求客户端 Roots 的服务跳过。单服务限时 12 秒，辅助进程限时 20 秒。检查不会调用业务工具、自动重启服务或为共享网关授予新权限。变更批准哈希后需退出应用再启动。
-Each snapshot verifies the registry and entries before launch and after shutdown. It checks initialization, discovery and ping. Invalid approval invalidates the entire snapshot. Roots-bound peers are skipped. The probe budget is 12 seconds per peer and 20 seconds for the helper. No business tool calls, automatic recovery or extra gateway grants. Quit and relaunch to change the pinned digest.
+检查独立于目录共享。每次检查先验证注册表与入口，临时启动服务，执行 MCP 初始化、发现和 ping，关闭服务后重新核验。任何入口校验失败会使整份结果失效。要求客户端 Roots 的服务跳过。单服务限时 12 秒，辅助进程限时 20 秒。检查不会调用业务工具、自动重启服务或为共享网关授予新权限。通过环境变量变更批准哈希后需退出应用再启动。
+Each snapshot verifies the registry and entries before launch and after shutdown. It checks initialization, discovery and ping. Invalid approval invalidates the entire snapshot. Roots-bound peers are skipped. The probe budget is 12 seconds per peer and 20 seconds for the helper. No business tool calls, automatic recovery or extra gateway grants. Quit and relaunch to change the environment pin.
+
+<a id="peer-approval"></a>
+
+## UAMB-017 · 桌面授权 / Desktop approvals
+
+仅适用于[健康检查](#peer-health)，不改变网关路由。无需预设环境变量。先按[注册表说明](../app/GATEWAY.md)准备受信任的 JSON 文件，核对程序、依赖、参数、权限和注册表 SHA-256。
+Health checks only. Gateway routes remain unchanged. No environment variables required. Prepare a [trusted registry](../app/GATEWAY.md) and verify the program, dependencies, arguments, grants and manifest SHA-256.
+
+1. 在概览展开“已授权 MCP 服务”，点击“选择注册表”。“查看当前配置”重新读取当前文件。查看不会启动服务。Open Approved MCP servers in Overview. Select a registry or review the current file. Inspection starts no peer.
+2. 对照原文件检查服务名、入口摘要、参数数量、工具、目录别名、资源与提示词别名、表单和 Sampling。界面不显示参数值、完整路径或资源目标。Compare the summary against the source. Argument values, full entry paths and targets are omitted.
+3. 点击“审核并批准”，在系统确认框核对文件路径和摘要。默认取消，原授权不变。确认后重新校验，若内容变化，请重新查看。只有成功确认后才替换原授权。Select Review and approve. Check the path and digest in the native dialog. Cancel preserves the active grant. Changes during approval require a new review.
+4. 手动点击“检查服务”。“撤销本次授权”禁止后续检查，退出应用后本次操作失效。若环境变量仍存在，重启会重新读取环境授权。Run Check servers manually. Revoke blocks subsequent checks for this session. On relaunch any configured environment grant applies again.
+
+| 提示 / Result | 处理 / Action |
+|---|---|
+| 注册表已变 / Registry changed | 对照变更重新审核，空白符也影响哈希 / Review changes including whitespace |
+| 入口文件不可读或哈希不符 / Entry unavailable or hash mismatch | 核实来源及文件，恢复可信版本或独立审核新版本 / Verify origin and restore or separately review the update |
+| 配置无效 / Invalid registry | 检查 JSON、64 KiB 上限、最多四个服务和授权字段 / Check JSON, 64 KiB limit, four-peer limit and grant fields |

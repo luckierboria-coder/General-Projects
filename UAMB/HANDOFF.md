@@ -49,3 +49,8 @@ Check the stage review, branch and CI. Review registry and upstream Electron hea
 
 先核对 [016 复审](docs/devlogs/2026-12-21-UAMB-016.md) 和分支 CI。下一阶段建议让用户在桌面查看注册表授权摘要及失效原因，核验取消、变更和重新批准。保留手动检测，不自动信任新哈希，不向本机共享会话隐式添加服务。
 Check the review and CI first. Next consider desktop approval summaries and invalidation reasons with cancellation, mutation and reapproval checks. Keep checks manual. Never auto-approve hashes or implicitly expose peers.
+
+## UAMB-017 · M1
+
+先核对 [017 复审](docs/devlogs/2026-12-22-UAMB-017.md)、分支和 CI。下一步建议用独立授权将已审核的工具服务显式接入桌面网关，验证令牌范围、停用及会话撤权。严禁直接沿用健康检查授权。
+Review 017 and CI. Next consider explicit desktop gateway opt-in for reviewed tool peers with separate token scope, shutdown and session revocation. Never reuse health grants as sharing permission.

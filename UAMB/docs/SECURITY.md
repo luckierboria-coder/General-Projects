@@ -72,3 +72,8 @@ Use a reviewed client and one-tool peer. The approved argument goes to the worke
 
 每次调用仅允许一次尝试。服务启动、发现阶段、拒绝、取消、超限或撤权后都不能获得新回复。工具调用审计不记录输入输出。服务自身仍可能在工具结果或进度中包含敏感信息。超时或撤销不能保证提供商侧推理已经停止或已免除费用。
 One attempt per invocation. Discovery, refusal, cancellation, over-limit requests and revocation cannot release a new reply. Audit events exclude message contents. Peers can still disclose data in outputs or progress. A cancellation or timeout does not guarantee provider execution or billing stopped.
+
+## UAMB-017 · 本次运行授权 / Session grants
+
+桌面选择文件和确认操作由主进程控制。渲染进程只发送操作名，不能指定要运行的文件或批准哈希。摘要检查读取文件但不启动第三方服务。确认后再校验入口和注册表，检查服务时再次验证。依赖、目录内容和链接仍需独立审查。撤销仅影响本次应用后续健康检查，不会修改环境变量、其他进程或网关权限。
+The main process owns selection and confirmation. The renderer cannot supply the executable or approved hash. Review reads files without launching peers. Validation repeats after confirmation and during checks. Review dependencies, directories and links independently. Revocation affects future checks in this app session only. Environment settings, other processes and gateway grants remain unchanged.

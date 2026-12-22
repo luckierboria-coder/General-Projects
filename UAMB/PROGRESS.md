@@ -84,3 +84,8 @@ Real Codex CLI passed keyless stdio checks. M1 remains partial. Runtime unchange
 
 Electron 概览新增已授权 stdio 服务的按需检测。M1 仍部分完成，详见[复审](docs/devlogs/2026-12-21-UAMB-016.md)。
 Electron Overview now checks approved stdio servers on demand. M1 remains partial.
+
+## UAMB-017 · agent/codex/uamb-017
+
+[桌面授权](docs/BUILD_GUIDE.md#peer-approval)支持选择、摘要、重新批准和本次运行撤销，仅限健康检查。M1 部分完成。见[复审](docs/devlogs/2026-12-22-UAMB-017.md)。
+Session-only approval management for health checks. M1 remains partial.

@@ -121,3 +121,11 @@ Linux checks passed 43/43, build succeeded and source passed 46/46. The helper r
 
 [首轮](https://github.com/luckierboria-coder/General-Projects/actions/runs/50813857235) Windows 桌面夹具误报离线。将故障标记改为相对已授权包目录定位，未更改权限。Windows、Linux 的 Electron 测试均通过，验证正常、离线、手动复查恢复、注册表变更后清空旧结果。使用测试服务和模拟目录选择器，未验证系统安装包。
 The first Windows desktop fixture reported unavailable. Resolving the outage marker relative to the approved package fixed the test without broader permissions. Windows and Linux Electron passed ready, outage, manual recovery and clearing stale results after manifest change. Fixture service and picker stub, no installer test.
+
+## UAMB-017 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50933220739)
+
+Linux Node 24 · 原有检查 43/43，网关构建成功，源码 48/48。注册表测试覆盖隐藏参数、无效 JSON、入口变更、文件缺失、取消、重复确认及撤销后拒绝。另用官方 Filesystem 2.5.0 和已知注册表摘要，注入选择与确认回调，验证真实检查为 ready，撤销后为 unset。
+Linux checks passed 43/43, build succeeded and source tests passed 48/48. Coverage includes redaction, malformed or missing files, changed entry, cancellation, concurrent prompts and revocation. With scripted selection and confirmation, real Filesystem 2.5.0 returned ready before revocation and unset afterwards.
+
+Windows、Linux Electron 界面复测通过。原生文件选择和确认框由测试替身控制，测试服务按真实 stdio 连接。审核后修改注册表无法批准，重新审核可恢复检测。未测试人工对话框操作或安装包。
+Electron checks passed on Windows and Linux using native dialog stubs and a stdio fixture. Mutation after review blocked approval, and fresh review restored checks. Manual dialog interaction and installers remain untested.
