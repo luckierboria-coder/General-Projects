@@ -20,9 +20,6 @@ cpSync(join(web, 'extension'), ext, { recursive: true });
 const manifest = JSON.parse(readFileSync(join(ext, 'manifest.json')));
 assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'nativeMessaging', 'scripting']);
 assert(!manifest.host_permissions && !manifest.content_scripts);
-// Background test tabs cannot click a toolbar icon. Grant only the test origins in a disposable copy.
-manifest.host_permissions = ['http://127.0.0.1/*','http://localhost/*'];
-writeFileSync(join(ext, 'manifest.json'), JSON.stringify(manifest));
 const reg = JSON.parse(execFileSync(process.execPath, [join(web, 'register-linux.mjs'),
   '--config-home', config, '--user-data-dir', profile]));
 const server = createServer((req, res) => {
@@ -44,6 +41,7 @@ try {
       ...(process.env.CI ? ['--no-sandbox'] : [])] });
   const id = await browser.installExtension(ext);
   assert.equal(id, reg.extensionId);
+  const extension = (await browser.extensions()).get(id);
   const page = (await browser.pages())[0];
   const popup = await browser.newPage({ background: true });
   async function open(host, route, request) {
@@ -56,6 +54,8 @@ try {
       range.selectNodeContents(node);
       getSelection().addRange(range);
     }, JSON.stringify(request));
+    // Exercise Chrome's actual activeTab permission without adding host permissions.
+    await page.triggerExtensionAction(extension);
     await popup.goto('chrome-extension://' + id + '/popup.html');
     await popup.waitForFunction(() => !document.querySelector('#run').closest('section').hidden ||
       document.querySelector('#notice').textContent.length > 0, { polling: 100, timeout: 5000 });
