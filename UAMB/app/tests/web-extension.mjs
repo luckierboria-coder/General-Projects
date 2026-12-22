@@ -118,7 +118,7 @@ try {
   const prompt = await runShared();
   assert(prompt.includes('ext_demo__echo') && !prompt.includes(token) && !prompt.includes(url));
   const first = prompt.match(/Turn ID: ([0-9a-f]+)/)[1];
-  async function showRequest(turn) {
+  async function showRequest(turn, payload = echo) {
     await page.evaluate((id, echo) => {
       getSelection().removeAllRanges();
       const pre = document.createElement('pre');
@@ -127,7 +127,7 @@ try {
       code.textContent = JSON.stringify({ uamb: id, ...echo });
       pre.append(code);
       document.body.append(pre);
-    }, turn, echo);
+    }, turn, payload);
     await popup.reload();
     await waitPopup(() => !document.querySelector('#discover').disabled);
   }
@@ -158,6 +158,15 @@ try {
   await page.reload();
   await showRequest(result2.next);
   assert(await popup.$eval('#panel', el => el.hidden));
+  await click('#demo');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  const demo = (await popup.$eval('#value', el => el.value)).match(/Turn ID: ([0-9a-f]+)/)[1];
+  await showRequest(demo, diagnostic);
+  await click('#run');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  assert.equal(JSON.parse(await popup.$eval('#value', el => el.value)).result, process.version);
+  await click('#end');
+  await waitPopup(() => document.querySelector('#end').hidden && !document.querySelector('#discover').disabled);
   console.log('Linked turns: discovery, rotation, token binding, replay denial, account marker and reload OK');
   await open('localhost', '/b', diagnostic);
   const other = await browser.newPage();
@@ -167,7 +176,7 @@ try {
   console.log('Chromium: two origins, two editors, native stdio and HTTP, tab and route changes, denial OK');
 } catch (error) {
   if (browser) for (const p of await browser.pages()) if (p.url().startsWith('chrome-extension://')) {
-    console.log(await p.evaluate(() => document.querySelector('#notice')?.textContent));
+    console.log(await p.evaluate(() => [document.querySelector('#notice')?.textContent, document.querySelector('#notice')?.dataset.failure]));
   }
   throw error;
 } finally {

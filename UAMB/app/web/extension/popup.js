@@ -27,7 +27,7 @@ function reset() {
   port = request = undefined;
   $('token').value = $('value').value = '';
   $('panel').hidden = $('result').hidden = true;
-  $('source').disabled = $('review').disabled = $('discover').disabled = $('end').disabled = false;
+  $('source').disabled = $('review').disabled = $('discover').disabled = $('demo').disabled = $('end').disabled = false;
   $('run').textContent = '确认执行一次 / Run once';
 }
 function review() {
@@ -46,6 +46,21 @@ function review() {
     status('仅在信任请求时执行。Run only trusted requests.');
   } catch { status('请求无效或工具未支持 / Invalid or unsupported request'); }
 }
+$('demo').onclick = async () => {
+  reset();
+  $('demo').disabled = $('discover').disabled = $('review').disabled = $('source').disabled = $('end').disabled = true;
+  try {
+    page = await current('begin', { previous: page.id || '', tools: ['local_terminal'], binding: 'diagnostic' });
+    $('source').value = '';
+    showTurn();
+    $('value').value = instructions(page.id, [{
+      name: 'local_terminal', fields: [{ key: 'command', type: 'string', required: true, const: 'node_version' }]
+    }]) + '\nPlease request the Node version using this tool now.';
+    $('result').hidden = false;
+    status('演示仅允许查询 Node 版本。Send the draft to try the version check.');
+  } catch { status('请重新打开扩展。Reopen the popup.'); }
+  finally { $('demo').disabled = $('discover').disabled = $('review').disabled = $('source').disabled = $('end').disabled = false; }
+};
 $('discover').onclick = () => {
   reset();
   $('source').value = '';
@@ -65,10 +80,12 @@ $('cancel').onclick = () => { reset(); status('已取消，不会重试。已执
 $('run').onclick = async () => {
   const pending = request;
   if (!pending) return;
-  $('run').disabled = $('discover').disabled = $('end').disabled = $('review').disabled = $('source').disabled = true;
+  $('run').disabled = $('discover').disabled = $('demo').disabled = $('end').disabled = $('review').disabled = $('source').disabled = true;
+  let stage = 'context';
   const fail = () => {
     if (request !== pending) return;
     reset();
+    $('notice').dataset.failure = stage;
     status(pending.turn && page.id !== pending.turn
       ? '未完成，请核实执行结果后重新生成清单。Check outcome before starting a new session.'
       : '未完成，请检查页面、连接和执行状态再重试。Check page, connection and outcome before retrying.');
@@ -80,7 +97,7 @@ $('run').onclick = async () => {
       message.token = $('token').value.trim();
       connection(message.url, message.token);
     }
-    const key = message.token ? await binding(message) : null;
+    const key = message.token ? await binding(message) : 'diagnostic';
     if (request !== pending) return;
     const now = pending.turn
       ? await current('claim', { id: pending.turn, tool: pending.candidate.tool, binding: key })
@@ -90,16 +107,19 @@ $('run').onclick = async () => {
     $('token').value = '';
     status('执行中 / Running…');
     timer = setTimeout(fail, 22000);
+    stage = 'host';
     port = chrome.runtime.connectNative('org.uamb.web');
     port.onDisconnect.addListener(() => { void chrome.runtime.lastError; fail(); });
     port.onMessage.addListener(async reply => {
       try {
         if (!reply.ok || request !== pending) return fail();
+        stage = 'result context';
         const state = await current();
         if (state.id !== page.id || request !== pending) return fail();
         let value = reply.value;
         if (pending.listing) {
-          page = await current('begin', { previous: page.id || null, tools: reply.tools.map(t => t.name), binding: key });
+          stage = 'session start';
+          page = await current('begin', { previous: page.id || '', tools: reply.tools.map(t => t.name), binding: key });
           showTurn();
           value = instructions(page.id, reply.tools);
         } else if (pending.turn) {

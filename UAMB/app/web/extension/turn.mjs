@@ -20,7 +20,7 @@ export function pageTurn(op, input) {
     return { ended: true };
   }
   if (op === 'begin') {
-    if ((state.id || null) !== input.previous) return null;
+    if ((state.id || '') !== input.previous) return null;
     state.tools = input.tools;
     state.binding = input.binding;
     state.id = nonce();
