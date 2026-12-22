@@ -45,10 +45,19 @@
 })();
 
 (() => {
-  const button = document.getElementById('gatewayHealth');
+  const buttons = document.querySelectorAll('.peer-health button');
+  const approve = document.getElementById('gatewayApprove');
   const output = document.getElementById('gatewayPeers');
   const labels = {
-    unset: '请先配置注册表路径和批准哈希 / Set UAMB_REGISTRY_PATH and UAMB_REGISTRY_SHA256',
+    unset: '请先选择并批准注册表 / Select and approve a registry first',
+    cancelled: '已取消，原授权未变 / Cancelled, grant unchanged',
+    stale: '审核内容已变或已过期，请重新查看 / Review again before approving',
+    revoked: '本次运行已撤销授权 / Revoked for this session',
+    approved: '本次运行已批准，可手动检查 / Approved for this session. Check manually.',
+    entry: '入口文件不可读或哈希不符 / Entry unavailable or hash mismatch',
+    malformed: '注册表格式、大小或权限配置无效 / Invalid registry format, size or grants',
+    unreadable: '无法读取注册表 / Cannot read registry',
+    busy: '操作进行中 / Busy',
     invalid: '注册表或入口校验失败，请核对授权 / Check registry and entry approvals',
     failed: '检查失败，请检查 Node.js 24 / Check Node.js 24',
     ready: '可用 / Ready',
@@ -57,11 +66,42 @@
     missing: '部分授权能力缺失 / Missing capabilities',
     roots: '已跳过，需要客户端目录授权 / Client Roots required'
   };
-  button.onclick = async () => {
-    button.disabled = true;
-    output.textContent = '检查中 / Checking…';
+  function line(text) {
+    const row = document.createElement('div');
+    row.textContent = text;
+    output.append(row);
+  }
+  function showReview(result) {
+    line(result.current ? '已批准 / Approved' : result.changed
+      ? '注册表已变，需重新批准 / Registry changed, review required'
+      : '候选配置，尚未批准 / Pending review');
+    line('SHA-256 ' + result.digest);
+    for (const peer of result.peers) {
+      line(peer.name + ' · ' + peer.argumentCount + ' 个参数 / arguments');
+      line('入口 / Entry SHA-256 ' + peer.sha256);
+      if (peer.tools.length) line('工具 / Tools · ' + peer.tools.join(', '));
+      for (const item of peer.catalog) {
+        line(item.kind + ' · ' + item.alias + (item.subscribe ? ' · 订阅 / Subscribe' : ''));
+      }
+      if (peer.mount) line('Roots · ' + peer.mount);
+      if (peer.sampling) line('模型请求 / Sampling');
+      if (peer.form) line('表单 / Elicitation');
+    }
+    line('参数和目标已隐藏，请另行核对原文件。Arguments and targets hidden. Review the original file.');
+    approve.hidden = result.current;
+  }
+  for (const button of buttons) button.onclick = async () => {
+    buttons.forEach(item => { item.disabled = true; });
+    approve.hidden = true;
+    output.textContent = '处理中 / Working…';
     try {
-      const result = await window.bridge.gateway('health');
+      const action = button.id.slice('gateway'.length).toLowerCase();
+      const result = await window.bridge.gateway(action);
+      if (result.status === 'review') {
+        output.replaceChildren();
+        showReview(result);
+        return;
+      }
       if (result.status !== 'checked') {
         output.textContent = labels[result.status] || labels.failed;
         return;
@@ -76,7 +116,7 @@
     } catch {
       output.textContent = labels.failed;
     } finally {
-      button.disabled = false;
+      buttons.forEach(item => { item.disabled = false; });
     }
   };
 })();

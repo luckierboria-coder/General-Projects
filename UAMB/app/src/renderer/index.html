@@ -85,8 +85,14 @@ Use this URL and Bearer token in a trusted Streamable HTTP client.</p>
 <details class="peer-health">
 <summary>已授权 MCP 服务 / Approved MCP servers</summary>
 <p>临时启动已批准的服务进行检测，完成后关闭。Starts approved servers briefly for a one-time check.</p>
+<div class="gateway-row">
+<button id="gatewayChoose" class="ghost-btn">选择注册表 / Select registry</button>
+<button id="gatewayReview" class="ghost-btn">查看当前配置 / Review current</button>
 <button id="gatewayHealth" class="ghost-btn">检查服务 / Check servers</button>
+<button id="gatewayRevoke" class="ghost-btn">撤销本次授权 / Revoke for session</button>
+</div>
 <div id="gatewayPeers" role="status" aria-live="polite"></div>
+<button id="gatewayApprove" class="primary-btn" hidden>审核并批准 / Review and approve</button>
 </details>
 </section>
 <section class="stats-grid">
