@@ -34,6 +34,11 @@ async function current(op = 'check', input = {}) {
       }
       throw error;
     }
+    if (op === 'open' && now.id && (now.id !== saved?.id || now.document !== saved.document)) {
+      // A history-cache document cannot revive a superseded or spent turn.
+      await inject('end', {}, now);
+      now = await inject('open', {});
+    }
     if (op === 'open' && saved && !now.id) {
       if (now.reload && now.document !== saved.document && saved.until > Date.now() &&
           saved.scope === await digest(now.context)) {
@@ -41,11 +46,6 @@ async function current(op = 'check', input = {}) {
       } else {
         await store.remove(key);
       }
-    }
-    if (op === 'open' && now.id && now.id !== saved?.id) {
-      // A history-cache document cannot revive a superseded or spent turn.
-      await inject('end', {}, now);
-      now = await inject('open', {});
     }
     if (op === 'claim' || (op === 'end' && saved?.document === page.document && saved.id === page.id)) {
       // No native call starts until the old checkpoint has been consumed.

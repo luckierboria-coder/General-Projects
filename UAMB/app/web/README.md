@@ -1,4 +1,4 @@
-# UAMB Web 0.4 · 通用网页预览 / Website-independent preview
+# UAMB Web 0.5 · 通用网页预览 / Website-independent preview
 
 任何允许扩展运行的普通 HTTP(S) 顶层网页均可尝试。无需站点白名单、模型密钥、登录信息或网页私有 API。当前为用户选取、逐次确认、手动发送的 Browser Bridge。尚未逐站验证，不能保证所有网页兼容。仅在站点规则允许时使用。
 Try on ordinary HTTP(S) top-level pages that allow extensions. No provider allowlist, model key, login data or private API required. This is a user-mediated Browser Bridge. Site compatibility is unverified. Respect site rules.
@@ -33,8 +33,8 @@ In the extensions manager, enable developer mode, load unpacked web/extension an
 4. 返回的 uambResult 标记原请求，next 用于下一次请求。核对后复制或填入并自行发送。每次调用都需要确认。点击“结束”清除当前会话，不会停止桌面共享。
    The result references the original turn and supplies the next ID. Review and send it manually. Each call needs fresh approval. End clears the conversation binding only.
 
-会话有效期为创建后十分钟。首条消息若在同一文档内改变网址且账号和原有会话标记未变，重新打开弹窗，核对当前请求并勾选“同一账号的同一对话”后才能执行。若不是同一对话，请结束会话。整页刷新、后续换网址或可识别账号变化后需重开会话。执行请求一经接受就消耗编号。失败或中途取消后先核对副作用，再重新生成清单。不要在共享设备上依赖网页标记进行身份验证。
-Sessions expire ten minutes after creation. After a first-message URL change within the same document, reopen and confirm the same account and chat before running. Existing account and conversation markers must match. End if unsure. Reload, later navigation or detectable account changes require a fresh session. IDs are consumed before invocation. Verify side effects before restarting after failures. Page markers are not identity verification.
+会话有效期为创建后十分钟。首条消息若在同一文档内改变网址且账号和原有会话标记未变，重新打开弹窗，核对当前请求并勾选“同一账号的同一对话”后才能执行。若不是同一对话，请结束会话。后续换网址或可识别账号变化后需重开会话。执行请求一经接受就消耗编号。失败或中途取消后先核对副作用，再重新生成清单。不要在共享设备上依赖网页标记进行身份验证。
+Sessions expire ten minutes after creation. After a first-message URL change within the same document, reopen and confirm the same account and chat before running. Existing account and conversation markers must match. End if unsure. Later navigation or detectable account changes require a fresh session. IDs are consumed before invocation. Verify side effects before restarting after failures. Page markers are not identity verification.
 
 ## 两分钟自测 / Quick check
 
@@ -71,3 +71,11 @@ Remove the extension and its registered manifest. On Linux remove the wrapper. O
 
 支持独立 JSON 和完整的 Markdown JSON 围栏。针对开放 Shadow DOM，先聚焦空白编辑器，再打开扩展。聚焦时恢复草稿会阻止填入。封闭组件请手动复制。
 Standalone JSON and complete JSON fences are supported. Focus an empty editor in an open shadow root before opening the popup. Restored drafts block insertion. Copy manually for closed components.
+
+## Web 0.5 · 刷新恢复 / Reload recovery
+
+在同一个标签页刷新后重新打开扩展。完整网址和可见的账号、会话标记必须与保存时一致。当前轮次仍有效时，核对账号和对话后勾选确认，重新提供共享连接信息并逐次批准。演示无需连接信息。不会恢复批准、自动重试或延长十分钟期限。若未恢复，先确认上次执行结果，再生成新清单。
+Reopen after reloading the same tab. The exact URL and available account and conversation markers must match. For a valid turn, confirm the account and chat, re-enter share details unless using Demo, and approve once. No approval restoration, automatic retry or extension of the ten-minute deadline. If recovery fails, verify the last outcome before starting again.
+
+新增 storage 权限，仅在浏览器会话内保存标签对应的轮次编号、工具名、文档编号、期限和校验摘要。未保存令牌原文、请求、结果或聊天内容。结束会话、关闭标签或浏览器重启后不能恢复。无法判断账号时请结束会话。
+The new storage permission keeps per-tab turn IDs, tool names, document IDs, deadlines and fingerprints in browser session memory. No plaintext tokens, tool payloads, results or chats are saved. End, tab close and browser restart prevent recovery. End if identity is uncertain.

@@ -289,6 +289,31 @@ try {
   await waitPopup(() => !document.querySelector('#result').hidden);
   await click('#end');
   await waitPopup(() => document.querySelector('#end').hidden && !document.querySelector('#discover').disabled);
+  assert.deepEqual(await checkpoints(), {});
+  // Identical URL with a different account must fail even on a genuine reload.
+  await page.reload();
+  await reopen();
+  await click('#demo');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  const accountTurn = Object.values(await checkpoints())[0].id;
+  await page.reload();
+  await page.evaluate(() => { document.body.dataset.accountId = 'different'; });
+  await showRequest(accountTurn, diagnostic);
+  assert.deepEqual(await checkpoints(), {});
+  assert(await popup.$eval('#panel', el => el.hidden));
+  await click('#demo');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  const expired = await popup.evaluate(async () => {
+    const [[key, record]] = Object.entries(await chrome.storage.session.get(null));
+    await chrome.storage.session.set({ [key]: { ...record, until: Date.now() - 1 } });
+    return record.id;
+  });
+  await page.reload();
+  await page.evaluate(() => { document.body.dataset.accountId = 'different'; });
+  await showRequest(expired, diagnostic);
+  assert.deepEqual(await checkpoints(), {});
+  assert(await popup.$eval('#panel', el => el.hidden));
+  console.log('Reload denial: explicit end, account marker mismatch and expired checkpoint OK');
   console.log('Linked turns: discovery, rotation, token binding, replay denial, account marker and reload OK');
   await open('localhost', '/b', diagnostic);
   const other = await browser.newPage();
