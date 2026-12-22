@@ -75,6 +75,31 @@ $('run').onclick = async () => {
     port.postMessage(message);
   } catch { fail(); }
 };
+$('insert').onclick = async () => {
+  try {
+    const now = await current(false);
+    if (now.tab !== page.tab || now.href !== page.href || now.document !== page.document) throw Error();
+    const [frame] = await chrome.scripting.executeScript({
+      target: { tabId: page.tab, documentIds: [page.document] },
+      args: [page.href, $('value').value],
+      func: (href, value) => {
+        if (!value || location.href !== href || document.visibilityState !== 'visible') return false;
+        const editors = [...document.querySelectorAll('textarea,[contenteditable="true"],[contenteditable="plaintext-only"]')]
+          .filter(el => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+            el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0);
+        if (editors.length !== 1) return false;
+        const el = editors[0];
+        if (el.matches(':disabled,[readonly],[aria-disabled=true]') ||
+            (el instanceof HTMLTextAreaElement ? el.value : el.textContent)) return false;
+        el.focus();
+        if (document.activeElement !== el || location.href !== href) return false;
+        return document.execCommand('insertText', false, value);
+      }
+    });
+    if (!frame.result) throw Error();
+    status('已填入，请自行检查。Draft inserted. Review before sending.');
+  } catch { status('未找到唯一空白输入框，或页面已变化。Copy manually instead.'); }
+};
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('value').value);

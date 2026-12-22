@@ -26,6 +26,9 @@ jobs:
           chrome-version: stable
       - run: npm ci --ignore-scripts
       - run: npm run build:web
+      - run: node --test tests/web-native.test.mjs
+        env:
+          WEB_DIR: dist/uamb-web/web
       - run: npm run test:web
         env:
           WEB_DIR: dist/uamb-web/web
@@ -52,6 +55,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm run check
+      - run: node --test tests/web-native.test.mjs
       - run: npm run test:gateway
       - run: npm run build:gateway
       - run: npm run test:gateway
