@@ -78,9 +78,12 @@ Use this URL and Bearer token in a trusted Streamable HTTP client.</p>
 <label><input id="gatewayCheckJS" type="checkbox"/> 仅检查 JS 语法 / Check JS syntax</label>
 <label><input id="gatewayTerminal" type="checkbox"/> 允许诊断 / Diagnostics (pwd, node_version)</label>
 <button id="gatewayStart" class="primary-btn" disabled>选择目录并启动 / Start</button>
+<button id="gatewayShareTools" class="ghost-btn" disabled>仅共享工具 / Share tools only</button>
 <button id="gatewayCopy" class="ghost-btn" hidden>复制令牌 / Copy token</button>
 <button id="gatewayStop" class="ghost-btn" hidden>停止共享 / Stop</button>
 </div>
+<p>仅共享工具时不授予内置目录或终端权限。第三方工具可能写入或联网。停止共享会撤销令牌。<br/>
+Tool-only mode excludes built-in files and diagnostics. External tools may write or use the network. Stop to revoke access.</p>
 <p id="gatewayNotice" role="alert" hidden></p>
 <details class="peer-health">
 <summary>已授权 MCP 服务 / Approved MCP servers</summary>
@@ -89,7 +92,7 @@ Use this URL and Bearer token in a trusted Streamable HTTP client.</p>
 <button id="gatewayChoose" class="ghost-btn">选择注册表 / Select registry</button>
 <button id="gatewayReview" class="ghost-btn">查看当前配置 / Review current</button>
 <button id="gatewayHealth" class="ghost-btn">检查服务 / Check servers</button>
-<button id="gatewayRevoke" class="ghost-btn">撤销本次授权 / Revoke for session</button>
+<button id="gatewayRevoke" class="ghost-btn">撤销检测授权 / Revoke health grant</button>
 </div>
 <div id="gatewayPeers" role="status" aria-live="polite"></div>
 <button id="gatewayApprove" class="primary-btn" hidden>审核并批准 / Review and approve</button>

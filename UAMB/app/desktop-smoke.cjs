@@ -89,6 +89,30 @@ app.once('browser-window-created', (_event, win) => {
       await act('Choose', /候选配置/);
       await act('Approve', /本次运行已批准/);
       await checkHealth(/demo · 可用/);
+      // Health approval cannot substitute for separate sharing confirmation.
+      response = 0;
+      await run('gatewayShareTools.click()');
+      await wait('!gatewayShareTools.disabled');
+      assert.equal(await run('gatewayStatus.dataset.state'), 'stopped');
+      response = 1;
+      await run('gatewayShareTools.click()');
+      await wait("gatewayStatus.dataset.state === 'running'");
+      assert.match(await run('gatewayRoot.textContent'), /@demo.echo/);
+      const remoteUrl = await run('gatewayUrl.textContent');
+      await run('gatewayCopy.click()');
+      await wait('!gatewayNotice.hidden');
+      const remoteToken = clipboard.readText();
+      const remote = new Client({ name: 'desktop-tools', version: '1' });
+      await remote.connect(new StreamableHTTPClientTransport(new URL(remoteUrl), {
+        requestInit: { headers: { Authorization: 'Bearer ' + remoteToken } }
+      }));
+      assert.deepEqual((await remote.listTools()).tools.map(t => t.name), ['ext_demo__echo']);
+      const echoed = await remote.callTool({ name: 'ext_demo__echo', arguments: { text: 'remote' } });
+      assert.equal(JSON.parse(echoed.content[0].text).text, 'remote');
+      await run('gatewayStop.click()');
+      await wait("gatewayStatus.dataset.state === 'stopped'");
+      await assert.rejects(remote.listTools());
+      await remote.close();
       fs.appendFileSync(entry, ' ');
       await act('Review', /入口文件不可读或哈希不符/);
       assert.equal(await run('gatewayApprove.hidden'), true);
@@ -99,6 +123,8 @@ app.once('browser-window-created', (_event, win) => {
       await run('gatewayCopy.click()');
       await wait('!gatewayNotice.hidden');
       const token = clipboard.readText();
+      assert.notEqual(token, remoteToken);
+      assert.equal((await fetch(url, { headers: { Authorization: 'Bearer ' + remoteToken } })).status, 401);
       assert.ok(/^[0-9a-f]{64}$/.test(token));
       const client = new Client({ name: 'ui-test', version: '1' }, { capabilities: { roots: { listChanged: true } } });
       let roots = [{ uri: pathToFileURL(fs.realpathSync.native(root)).href }];
