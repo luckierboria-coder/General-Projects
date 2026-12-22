@@ -69,3 +69,8 @@ Read the review and log first. Keep web access provider-independent. Next verify
 
 复查 [020 证据](docs/devlogs/2026-12-22-UAMB-020.md)和 CI。下阶段优先覆盖真实网页差异、首条消息导致的导航、编辑器降级及账号隔离。恢复时重新授权，不重放调用。不得将模拟页面当作在线平台验证。
 Review 020 and CI. Next prioritize live site differences, first-message navigation, editor fallbacks and account boundaries. Require fresh approval on recovery. Never replay pending calls or count fixtures as live sites.
+
+## UAMB-021 · 网页验收 / Web acceptance
+
+先读[兼容性记录](docs/COMPATIBILITY_MATRIX.md)。下一阶段优先验证真实回答识别、逐轮审批、结果回填及下一轮请求。验证同网址换账号与刷新失效，禁止自动重放。公开页检测不代表真实对话通过。
+Review the compatibility matrix. Verify actual replies, per-call approval, result insertion and follow-up requests. Test account switches at unchanged URLs and reload invalidation. Never replay. Public checks do not certify live chat.

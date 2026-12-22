@@ -8,9 +8,15 @@ export function pageTurn(op, input) {
     return [el, el?.getAttribute(key)];
   });
   let state = globalThis.__uambTurn;
-  if (!state || state.href !== location.href || state.anchor !== anchor ||
-      markers.some(([node, id], i) => state.markers[i][0] !== node || state.markers[i][1] !== id) ||
-      state.until < Date.now()) {
+  // Only an unused first turn may follow a same-document transition. A previous
+  // account or conversation marker must never be replaced or disappear.
+  const changed = ([node, id], i) => state.markers[i][0] !== node || state.markers[i][1] !== id;
+  const fresh = state && state.until > Date.now();
+  if (fresh && state.first && state.href !== location.href && !state.resume &&
+      markers.every((marker, i) => !changed(marker, i) || (i > 0 && !state.markers[i][0]))) {
+    state = globalThis.__uambTurn = { ...state, href: location.href, anchor, markers,
+      epoch: nonce(), resume: true };
+  } else if (!fresh || state.href !== location.href || state.anchor !== anchor || markers.some(changed)) {
     state = globalThis.__uambTurn = { href: location.href, anchor, markers,
       epoch: nonce(), until: Date.now() + 600000 };
   }
@@ -21,6 +27,8 @@ export function pageTurn(op, input) {
   }
   if (op === 'begin') {
     if ((state.id || '') !== input.previous) return null;
+    state.first = true;
+    state.resume = false;
     state.tools = input.tools;
     state.binding = input.binding;
     state.id = nonce();
@@ -28,7 +36,8 @@ export function pageTurn(op, input) {
   }
   if (op === 'claim') {
     if (!state.id || state.id !== input.id || !state.tools.includes(input.tool) ||
-        state.binding !== input.binding) return null;
+        state.binding !== input.binding || (state.resume && input.confirmRoute !== true)) return null;
+    state.resume = state.first = false;
     state.id = nonce();
   }
   let selection = '', detected = '', ambiguous = false;
@@ -54,7 +63,7 @@ export function pageTurn(op, input) {
       ambiguous = matches.length > 1;
     }
   }
-  return { epoch: state.epoch, origin: location.origin, id: state.id, tools: state.tools, selection, detected, ambiguous };
+  return { epoch: state.epoch, origin: location.origin, resume: !!state.resume, id: state.id, tools: state.tools, selection, detected, ambiguous };
 }
 
 export function instructions(id, tools) {

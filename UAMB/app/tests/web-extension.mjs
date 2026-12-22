@@ -161,10 +161,48 @@ try {
   await click('#demo');
   await waitPopup(() => !document.querySelector('#result').hidden);
   const demo = (await popup.$eval('#value', el => el.value)).match(/Turn ID: ([0-9a-f]+)/)[1];
+  await page.evaluate(() => {
+    history.pushState({}, '', '/chat/new-id');
+    document.body.dataset.conversationId = 'new-id';
+  });
   await showRequest(demo, diagnostic);
+  assert(await popup.$eval('#run', el => el.disabled));
+  assert(!await popup.$eval('#route', el => el.hidden));
+  await click('#confirmRoute');
+  assert(!await popup.$eval('#run', el => el.disabled));
   await click('#run');
   await waitPopup(() => !document.querySelector('#result').hidden);
   assert.equal(JSON.parse(await popup.$eval('#value', el => el.value)).result, process.version);
+  const draft = await popup.$eval('#value', el => el.value);
+  await page.evaluate(() => {
+    const draft = document.createElement('div');
+    draft.id = 'draft';
+    draft.setAttribute('contenteditable', '');
+    draft.innerHTML = '<p><br></p>';
+    document.body.append(draft);
+  });
+  await click('#insert');
+  await waitPopup(() => document.querySelector('#notice').textContent.includes('Copy manually'));
+  await page.focus('#draft');
+  await click('#insert');
+  await page.waitForFunction(() => !!document.querySelector('#draft').textContent, { timeout: 5000 });
+  assert.equal(await page.$eval('#draft', el => el.textContent), draft);
+  await page.evaluate(() => history.pushState({}, '', '/chat/different'));
+  await showRequest(JSON.parse(draft).next, diagnostic);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  await click('#demo');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  const blocked = (await popup.$eval('#value', el => el.value)).match(/Turn ID: ([0-9a-f]+)/)[1];
+  await page.evaluate(() => {
+    document.body.dataset.accountId = 'other';
+    history.pushState({}, '', '/chat/second-id');
+  });
+  await showRequest(blocked, diagnostic);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  assert(await popup.$eval('#route', el => el.hidden));
+  console.log('Route recovery: initial confirmation, later route denial, account change, editor fallback OK');
+  await click('#demo');
+  await waitPopup(() => !document.querySelector('#result').hidden);
   await click('#end');
   await waitPopup(() => document.querySelector('#end').hidden && !document.querySelector('#discover').disabled);
   console.log('Linked turns: discovery, rotation, token binding, replay denial, account marker and reload OK');

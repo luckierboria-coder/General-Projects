@@ -3,3 +3,6 @@
 textarea,input,pre{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:white;font:12px/1.5 monospace;padding:8px;margin:5px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 pre{max-height:140px;overflow:auto}#origin{overflow-wrap:anywhere;font-weight:600;color:var(--ink)}
 #notice,#cancel{margin-top:8px}[hidden]{display:none!important}textarea{resize:vertical}
+
+#route{display:block;padding:10px;background:#fff4d6;color:#623c0a;border-radius:8px}
+#confirmRoute{display:inline;width:auto;vertical-align:middle;margin:0 5px 0 0}
