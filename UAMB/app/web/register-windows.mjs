@@ -15,7 +15,7 @@ function main(){
  if(process.platform!=='win32')throw Error('Run this installer helper on Windows.');
  const root=path.dirname(fileURLToPath(import.meta.url)),appData=process.env.APPDATA;
  const key=JSON.parse(fs.readFileSync(path.join(root,'extension','manifest.json'),'utf8')).key;
- const plan=registrationPlan({root,appData,key,edge=false});
+ const plan=registrationPlan({root,appData,key,edge:process.argv.includes('--edge')});
  const runtime=process.execPath;
  for(const p of [runtime,path.join(root,'native-host.mjs')])if(!fs.existsSync(p))throw Error('Installed file missing: '+p);
  fs.mkdirSync(plan.folder,{recursive:true});
