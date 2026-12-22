@@ -159,18 +159,35 @@ $('insert').onclick = async () => {
         if (!valid()) return false;
         const href = state.href;
         if (!value || location.href !== href || document.visibilityState !== 'visible') return false;
-        const editors = [...document.querySelectorAll('textarea,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]')]
-          .filter(el => !el.closest('[inert],[aria-hidden=true]') && !el.matches(':disabled,[readonly],[aria-disabled=true]') &&
+        const selector = 'textarea,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]';
+        const focused = () => {
+          let node = document.activeElement;
+          while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement;
+          return node;
+        };
+        const eligible = el => {
+          for (let n = el; n; n = n.getRootNode().host) {
+            if (n.closest('[inert],[aria-hidden=true],[aria-disabled=true],[aria-readonly=true]')) return false;
+          }
+          return el.isConnected && !el.matches(':disabled,[readonly]') &&
             el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
-            el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0);
-        // Multiple editors require explicit focus by the user before opening the popup.
-        const el = editors.length === 1 ? editors[0] : editors.find(node => node === document.activeElement);
-        if (!el) return false;
-        if (el.querySelector('img,video,audio,iframe,svg,[contenteditable=false]') ||
-            el.matches(':disabled,[readonly],[aria-disabled=true]') ||
-            (el instanceof HTMLTextAreaElement ? el.value : el.textContent)) return false;
+            el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
+        };
+        const active = focused();
+        // Within a web component only the explicitly focused editor is eligible.
+        let el = active?.matches(selector) ? active : null;
+        if (!el) {
+          if (active !== document.body && active !== document.documentElement) return false;
+          const editors = [...document.querySelectorAll(selector)].filter(eligible);
+          if (editors.length !== 1) return false;
+          el = editors[0];
+        }
+        const empty = () => eligible(el) && !el.querySelector('img,video,audio,iframe,svg,[contenteditable=false]') &&
+          !(el instanceof HTMLTextAreaElement ? el.value : el.textContent);
+        if (!empty()) return false;
         el.focus();
-        if (!valid() || document.activeElement !== el || location.href !== href) return false;
+        // Focus handlers can restore drafts or switch conversations synchronously.
+        if (!valid() || focused() !== el || location.href !== href || !empty()) return false;
         return document.execCommand('insertText', false, value);
       }
     });

@@ -46,14 +46,20 @@ export function pageTurn(op, input) {
     if (text && text.length <= 4096) selection = text;
     if (!selection && state.id) {
       const matches = [];
-      for (const node of [...anchor.querySelectorAll('pre,code')].slice(-80)) {
-        if (node.isContentEditable || node.closest('textarea,[aria-hidden=true]') ||
+      // Separate budgets keep long plain-text histories from displacing code blocks.
+      const recent = selector => [...anchor.querySelectorAll(selector)].slice(-80);
+      for (const node of [...recent('pre,code'), ...recent('p,[role=paragraph],div:not(:has(*))')]) {
+        if (!node.matches('pre,code') && (node.closest('pre,code') ||
+            node.querySelector('pre,code,p,[role=paragraph],div'))) continue;
+        if (node.isContentEditable || node.closest('textarea,[aria-hidden=true],[inert],[role=textbox],button') ||
             (node.tagName === 'PRE' && node.querySelector('code'))) continue;
         const box = node.getBoundingClientRect();
         if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight ||
             box.right <= 0 || box.left >= innerWidth ||
             !node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
-        const raw = node.innerText.trim();
+        const text = node.innerText.trim();
+        const fenced = text.match(/^`{3}(?:json)?[ \t]*\r?\n([\s\S]+?)\r?\n`{3}$/i);
+        const raw = fenced ? fenced[1].trim() : text;
         if (raw.length > 4096 || !raw.includes(state.id)) continue;
         try {
           if (JSON.parse(raw)?.uamb === state.id) matches.push(raw);
