@@ -122,13 +122,22 @@ try {
     await page.evaluate((id, echo) => {
       getSelection().removeAllRanges();
       const pre = document.createElement('pre');
-      pre.textContent = JSON.stringify({ uamb: id, ...echo });
+      pre.textContent = 'Copy code';
+      const code = document.createElement('code');
+      code.textContent = JSON.stringify({ uamb: id, ...echo });
+      pre.append(code);
       document.body.append(pre);
     }, turn, echo);
     await popup.reload();
     await waitPopup(() => !document.querySelector('#discover').disabled);
   }
   await showRequest(first);
+  await showRequest(first);
+  assert.match(await read('#notice'), /Select one/);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  await page.evaluate(() => document.querySelector('pre').remove());
+  await popup.reload();
+  await waitPopup(() => !document.querySelector('#discover').disabled);
   assert.match(await read('#preview'), /ext_demo__echo/);
   assert.equal(await runShared('a'.repeat(64)), '');
   await popup.reload();

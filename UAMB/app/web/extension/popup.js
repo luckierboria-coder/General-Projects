@@ -1,8 +1,8 @@
 import { validate, connection } from './request.mjs';
+import { pageTurn, instructions } from './turn.mjs';
 const $ = id => document.getElementById(id);
 const status = text => { $('notice').textContent = text; };
 let page, request, port, timer;
-import { pageTurn, instructions } from './turn.mjs';
 async function current(op = 'check', input = {}) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (page && tab.id !== page.tab) throw Error('Tab changed');
@@ -69,7 +69,9 @@ $('run').onclick = async () => {
   const fail = () => {
     if (request !== pending) return;
     reset();
-    status('未完成，请检查页面、连接和执行状态再重试。Check page, connection and outcome before retrying.');
+    status(pending.turn && page.id !== pending.turn
+      ? '未完成，请核实执行结果后重新生成清单。Check outcome before starting a new session.'
+      : '未完成，请检查页面、连接和执行状态再重试。Check page, connection and outcome before retrying.');
   };
   try {
     const message = pending.listing ? { action: 'list' } : { request: pending.candidate };
@@ -97,7 +99,7 @@ $('run').onclick = async () => {
         if (state.id !== page.id || request !== pending) return fail();
         let value = reply.value;
         if (pending.listing) {
-          page = await current('begin', { tools: reply.tools.map(t => t.name), binding: key });
+          page = await current('begin', { previous: page.id || null, tools: reply.tools.map(t => t.name), binding: key });
           showTurn();
           value = instructions(page.id, reply.tools);
         } else if (pending.turn) {
@@ -119,10 +121,16 @@ $('insert').onclick = async () => {
     if (now.id !== page.id) throw Error();
     const [frame] = await chrome.scripting.executeScript({
       target: { tabId: page.tab, documentIds: [page.document] },
-      args: [page.epoch, $('value').value],
-      func: (epoch, value) => {
+      args: [page.epoch, page.id || null, $('value').value],
+      func: (epoch, turn, value) => {
         const state = globalThis.__uambTurn;
-        if (state?.epoch !== epoch) return false;
+        const valid = () => state?.epoch === epoch && (state.id || null) === turn &&
+          state.until >= Date.now() && state.anchor === (document.querySelector('main,[role=main]') || document.body) &&
+          ['data-account-id','data-conversation-id','data-session-id'].every((key, i) => {
+            const el = document.querySelector('[' + key + ']');
+            return state.markers[i][0] === el && state.markers[i][1] === el?.getAttribute(key);
+          });
+        if (!valid()) return false;
         const href = state.href;
         if (!value || location.href !== href || document.visibilityState !== 'visible') return false;
         const editors = [...document.querySelectorAll('textarea,[contenteditable="true"],[contenteditable="plaintext-only"]')]
@@ -133,7 +141,7 @@ $('insert').onclick = async () => {
         if (el.matches(':disabled,[readonly],[aria-disabled=true]') ||
             (el instanceof HTMLTextAreaElement ? el.value : el.textContent)) return false;
         el.focus();
-        if (document.activeElement !== el || location.href !== href) return false;
+        if (!valid() || document.activeElement !== el || location.href !== href) return false;
         return document.execCommand('insertText', false, value);
       }
     });
@@ -155,4 +163,5 @@ try {
   $('source').value = page.selection || page.detected || '';
   reset();
   if ($('source').value) review();
+  else if (page.ambiguous) status('本轮有多个请求，请选中其中一个。Select one matching request.');
 } catch { status('无法访问当前页面 / This page is unavailable'); }

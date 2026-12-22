@@ -20,6 +20,7 @@ export function pageTurn(op, input) {
     return { ended: true };
   }
   if (op === 'begin') {
+    if ((state.id || null) !== input.previous) return null;
     state.tools = input.tools;
     state.binding = input.binding;
     state.id = nonce();
@@ -30,16 +31,18 @@ export function pageTurn(op, input) {
         state.binding !== input.binding) return null;
     state.id = nonce();
   }
-  let selection = '', detected = '';
+  let selection = '', detected = '', ambiguous = false;
   if (op === 'open') {
     const text = window.getSelection()?.toString().trim();
     if (text && text.length <= 4096) selection = text;
     if (!selection && state.id) {
       const matches = [];
       for (const node of [...anchor.querySelectorAll('pre,code')].slice(-80)) {
-        if (node.closest('textarea,[contenteditable=true]') || node.closest('pre') && node.tagName === 'CODE') continue;
+        if (node.isContentEditable || node.closest('textarea,[aria-hidden=true]') ||
+            (node.tagName === 'PRE' && node.querySelector('code'))) continue;
         const box = node.getBoundingClientRect();
         if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight ||
+            box.right <= 0 || box.left >= innerWidth ||
             !node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
         const raw = node.innerText.trim();
         if (raw.length > 4096 || !raw.includes(state.id)) continue;
@@ -48,9 +51,10 @@ export function pageTurn(op, input) {
         } catch { /* Incomplete streamed responses are never submitted. */ }
       }
       if (matches.length === 1) detected = matches[0];
+      ambiguous = matches.length > 1;
     }
   }
-  return { epoch: state.epoch, origin: location.origin, id: state.id, tools: state.tools, selection, detected };
+  return { epoch: state.epoch, origin: location.origin, id: state.id, tools: state.tools, selection, detected, ambiguous };
 }
 
 export function instructions(id, tools) {
