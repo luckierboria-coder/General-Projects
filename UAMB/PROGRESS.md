@@ -114,3 +114,8 @@ Web 0.3 supports confirmation after first-turn navigation and focused empty edit
 
 [Web 0.4](app/web/README.md)新增独立段落请求识别、开放 Shadow DOM 聚焦回填和聚焦后草稿检查。M2 部分完成。
 Web 0.4 adds paragraph detection, focused open shadow editor insertion and draft rechecks after focus. M2 remains partial.
+
+## UAMB-023 · agent/codex/uamb-023
+
+[Web 0.5](app/web/README.md)在同一标签刷新后保留未使用的轮次，重新核对账号和对话。见[路线复审](docs/devlogs/2026-12-22-UAMB-023.md)。M2 部分完成。
+Web 0.5 offers same-tab reload recovery for an unused turn with fresh confirmation. M2 remains partial.

@@ -158,3 +158,8 @@ Use the 019 build instructions. Browser fixtures cover first-route confirmation,
 
 沿用 019 的构建与检查命令。解压到独立目录后设置 WEB_DIR 指向该目录下的 web，GATEWAY_ENTRY 指向 gateway.mjs。测试需允许加载本地未打包扩展。
 Reuse the 019 build and test commands. For extracted archives set WEB_DIR to the extracted web folder and GATEWAY_ENTRY to the extracted gateway.mjs. Browser checks require permission to load unpacked extensions.
+
+## Web 0.5
+
+沿用 Web 0.4 构建流程。更新解压目录并重新加载扩展后核对 storage 权限。Chrome 测试使用临时配置和两个同网址标签，不能用公开网页探测替代。
+Use the 0.4 build flow. Reload the updated unpacked extension and review the storage permission. Chrome tests use an isolated profile and two tabs with the same URL. Public probes cannot cover these checks.

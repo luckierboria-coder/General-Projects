@@ -167,3 +167,8 @@ Chrome exercised the actual toolbar grant and a background test page running the
 
 [Chrome CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51046997423/job/157609189315) 通过独立段落、围栏、隐藏与多请求、开放组件聚焦、恢复草稿保护及原有多轮测试。首次测试未确保页面获焦，复测前显式激活并断言焦点。解压版原生通信 3/3、网关 51/51。未进行真实网站对话。
 Chrome fixtures passed paragraph, fence, hidden and ambiguous request, focused open component, draft restoration and linked-turn tests. The first fixture lacked guaranteed focus. The rerun activated the page and asserted focus. Extracted native suite 3/3 and gateway 51/51. No live chats.
+
+## UAMB-023 · Web 0.5
+
+[Chrome CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51075111336/job/157705415440) 通过同网址标签隔离和关闭清理、刷新后重新授权、过期时间不延长、旧编号拒绝及轮次轮换。显式结束、过期和账号标记不符均不恢复。检查会话存储字段不含原始网址、令牌、工具结果。解压包网关 51/51、原生通信 3/3。新增 storage 权限，仅使用会话存储。十分钟内仍无法可靠识别无标记的账号切换。
+Chrome fixtures passed same-URL isolation, close cleanup, reload confirmation, unchanged deadline, spent ID rejection and rotation. End, expiry and marker mismatch block recovery. Checked session fields for raw URLs, tokens and results. Extracted gateway 51/51 and native 3/3. Added storage permission for session memory only. Unmarked identity changes remain unreliable within the ten-minute window.

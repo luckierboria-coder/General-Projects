@@ -79,3 +79,8 @@ Review the compatibility matrix. Verify actual replies, per-call approval, resul
 
 [复审](docs/devlogs/2026-12-22-UAMB-022.md)后继续处理真实网页差异。用户计划自行测试在线账号。优先改善跨页面恢复和安装流程，保留逐轮授权。不得从公开诊断推断真实模型已完成调用。
 Review the 022 log before continuing live compatibility work. The user plans to test signed-in accounts. Prioritize recovery and setup with fresh approval. Public diagnostics do not prove actual model calls.
+
+## UAMB-023 · Web 0.5
+
+先读[复审](docs/devlogs/2026-12-22-UAMB-023.md)。继续桌面安装与注册检查，保留用户确认和浏览器管理策略。真实账号由用户后续验证。不要扩大站点权限。
+Review 023, then improve desktop setup and registration checks while preserving user approval and browser policy. The user plans live account checks. Keep site permissions narrow.
