@@ -22,3 +22,4 @@
 | UAMB-014 | Codex | 013 | 文本 Sampling 已验证 / scoped text sampling verified |
 | UAMB-015 | Codex | 014 | M1 部分完成，Codex CLI 已验证 / partial M1, Codex CLI verified |
 | UAMB-016 | Codex | 015 | 桌面按需检查已验证 / on-demand desktop checks verified |
+| UAMB-017 | Codex | 016 | 桌面授权管理 / desktop approvals WIP |
