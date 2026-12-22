@@ -22,3 +22,4 @@
 | Sampling · 0.14 | 单次文本，SDK 模拟回复，未调用付费模型 / one text request, scripted SDK replies, no paid model |
 | Electron · UAMB-016 | 手动检查本地 Node stdio 服务，Linux 官方 Filesystem 2.5.0 实测 / on-demand stdio checks, real Filesystem 2.5.0 on Linux |
 | Electron · UAMB-017 | Windows / Linux · 会话审批、取消、撤销，原生对话框替身 / session approval, cancellation and revocation with native dialog stubs |
+| Electron · UAMB-018 | SDK 测试服务，Linux Codex CLI 0.179.0 → HTTP → Filesystem 2.5.0 读取 / SDK fixture and separate Linux controller round trip |

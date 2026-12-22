@@ -89,3 +89,8 @@ Electron Overview now checks approved stdio servers on demand. M1 remains partia
 
 [桌面授权](docs/BUILD_GUIDE.md#peer-approval)支持选择、摘要、重新批准和本次运行撤销，仅限健康检查。M1 部分完成。见[复审](docs/devlogs/2026-12-22-UAMB-017.md)。
 Session-only approval management for health checks. M1 remains partial.
+
+## UAMB-018 · agent/codex/uamb-018
+
+[仅共享工具](docs/BUILD_GUIDE.md#share-tools)已接入桌面，按次确认，停止后撤权。M1 部分完成，见[复审](docs/devlogs/2026-12-22-UAMB-018.md)。
+Desktop tool sharing requires fresh approval per launch. Stop revokes the token. M1 remains partial.

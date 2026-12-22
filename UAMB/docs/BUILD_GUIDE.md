@@ -119,3 +119,15 @@ Health checks only. Gateway routes remain unchanged. No environment variables re
 | 注册表已变 / Registry changed | 对照变更重新审核，空白符也影响哈希 / Review changes including whitespace |
 | 入口文件不可读或哈希不符 / Entry unavailable or hash mismatch | 核实来源及文件，恢复可信版本或独立审核新版本 / Verify origin and restore or separately review the update |
 | 配置无效 / Invalid registry | 检查 JSON、64 KiB 上限、最多四个服务和授权字段 / Check JSON, 64 KiB limit, four-peer limit and grant fields |
+
+<a id="share-tools"></a>
+
+## UAMB-018 · 仅共享工具 / Share tools only
+
+1. 按[注册表说明](../app/GATEWAY.md)准备单独的 JSON 清单，只列出愿意共享的工具。核对入口、依赖、完整参数、服务权限和注册表哈希。最多四个服务、12 个工具，确认框的授权列表总长限 600 字符。Prepare a separate tools-only registry. Verify the entry, dependencies, arguments, permissions and registry digest. The dialog accepts up to four peers and 12 tools with up to 600 characters in the grant list.
+2. 在概览停止已有共享，点击“仅共享工具”。选中清单，核对系统对话框中的工具、摘要和路径。默认取消，每次启动独立确认。健康检查授权不适用。Stop any running share. Select Share tools only. Verify every grant, digest and path before confirming. Cancel is the default. Health approval does not authorize sharing.
+3. 在可信客户端选择 Streamable HTTP，填入显示的本机地址并用“复制令牌”设置 Bearer 令牌。清单中的 @files.read_text_file 对应 ext_files__read_text_file。Use the displayed loopback address and Copy token for Bearer authentication. The example grant maps to the namespaced tool above.
+4. “停止共享”关闭整个会话并撤销令牌。变更权限时先停止，再重新审核启动。仅编辑磁盘文件或撤销健康检查不会终止现有会话。Stop sharing closes the session and invalidates its token. Stop before changing grants. Editing files or revoking health access does not terminate a live share.
+
+此模式不授予内置目录、终端、搜索或语法检查权限，不能与目录共享同时运行。不接受带 Roots、表单、Sampling 或资源目录的清单。若需要严格 Roots，请保持该设置并使用支持对应授权的客户端与网关配置。工具自身可能读写或联网，详见[安全说明](SECURITY.md)。
+No built-in file, terminal, browse or JS grants. This mode is exclusive with folder sharing and rejects Roots, form, sampling or catalog registrations. Keep strict Roots enabled where required and use compatible clients and gateway configuration. Review external tools for side effects.
