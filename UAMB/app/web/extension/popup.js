@@ -26,7 +26,8 @@ function reset() {
   port?.disconnect();
   port = request = undefined;
   $('token').value = $('value').value = '';
-  $('panel').hidden = $('result').hidden = true;
+  $('route').hidden = $('panel').hidden = $('result').hidden = true;
+  $('confirmRoute').checked = false;
   $('source').disabled = $('review').disabled = $('discover').disabled = $('demo').disabled = $('end').disabled = false;
   $('run').textContent = '确认执行一次 / Run once';
 }
@@ -43,6 +44,8 @@ function review() {
     $('preview').textContent = JSON.stringify(candidate, null, 2);
     request = { candidate, turn };
     $('panel').hidden = $('run').disabled = false;
+    $('route').hidden = !page.resume;
+    $('run').disabled = page.resume;
     status('仅在信任请求时执行。Run only trusted requests.');
   } catch { status('请求无效或工具未支持 / Invalid or unsupported request'); }
 }
@@ -74,6 +77,9 @@ $('end').onclick = async () => {
   try { await current('end'); } catch { /* stale context */ }
   location.reload();
 };
+$('confirmRoute').onchange = () => {
+  if (!$('source').disabled) $('run').disabled = !$('confirmRoute').checked;
+};
 $('review').onclick = review;
 $('source').oninput = () => { reset(); status(''); };
 $('cancel').onclick = () => { reset(); status('已取消，不会重试。已执行的操作无法撤回。Cancelled. No retry.'); };
@@ -100,7 +106,7 @@ $('run').onclick = async () => {
     const key = message.token ? await binding(message) : 'diagnostic';
     if (request !== pending) return;
     const now = pending.turn
-      ? await current('claim', { id: pending.turn, tool: pending.candidate.tool, binding: key })
+      ? await current('claim', { id: pending.turn, tool: pending.candidate.tool, binding: key, confirmRoute: $('confirmRoute').checked })
       : await current();
     if (pending.turn) { page = now; showTurn(); }
     if (request !== pending || now.id !== page.id) return fail();
@@ -153,12 +159,15 @@ $('insert').onclick = async () => {
         if (!valid()) return false;
         const href = state.href;
         if (!value || location.href !== href || document.visibilityState !== 'visible') return false;
-        const editors = [...document.querySelectorAll('textarea,[contenteditable="true"],[contenteditable="plaintext-only"]')]
-          .filter(el => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+        const editors = [...document.querySelectorAll('textarea,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]')]
+          .filter(el => !el.closest('[inert],[aria-hidden=true]') && !el.matches(':disabled,[readonly],[aria-disabled=true]') &&
+            el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
             el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0);
-        if (editors.length !== 1) return false;
-        const el = editors[0];
-        if (el.matches(':disabled,[readonly],[aria-disabled=true]') ||
+        // Multiple editors require explicit focus by the user before opening the popup.
+        const el = editors.length === 1 ? editors[0] : editors.find(node => node === document.activeElement);
+        if (!el) return false;
+        if (el.querySelector('img,video,audio,iframe,svg,[contenteditable=false]') ||
+            el.matches(':disabled,[readonly],[aria-disabled=true]') ||
             (el instanceof HTMLTextAreaElement ? el.value : el.textContent)) return false;
         el.focus();
         if (!valid() || document.activeElement !== el || location.href !== href) return false;
@@ -167,7 +176,7 @@ $('insert').onclick = async () => {
     });
     if (!frame.result) throw Error();
     status('已填入，请自行检查。Draft inserted. Review before sending.');
-  } catch { status('未找到唯一空白输入框，或页面已变化。Copy manually instead.'); }
+  } catch { status('请先聚焦空白编辑框，或手动复制。Copy manually instead.'); }
 };
 $('copy').onclick = async () => {
   try {
