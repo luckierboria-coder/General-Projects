@@ -98,3 +98,11 @@ The isolated extension world keeps per-document metadata for ten minutes includi
 
 主区域或可识别的账号、会话标记变化时失效。无法识别无标记且 URL 和页面结构不变的账号切换。切换账号前结束会话。结束网页会话不撤销桌面令牌。扩展不会自动发送结果、重试失败的调用或恢复刷新前的执行权限。
 Changes to the main container or detectable account and conversation markers invalidate the session. Invisible same-page identity changes remain undetectable. End before switching accounts. Ending does not revoke the desktop token. No automatic sending, retry or restoring permission after reload.
+
+## UAMB-021 · 首轮导航 / First navigation
+
+仅限同一文档内首次发出工具调用之前的地址变化。若仍能匹配未使用的首轮编号、工具、连接摘要和原账号及会话标记，用户可在新地址重新确认仍为同一对话。不会恢复旧弹窗的执行权限。后续切换对话、刷新或账号标记变化仍需新会话。网页标记不等同可靠身份，若对话或账号不确定请点“结束”。
+An unused first ID may follow a same-document route change only with fresh user confirmation, matching tool, connection fingerprint and existing identity markers. Old popup approvals expire. Later navigation, reloads and account marker changes require a new session. End if unsure about identity.
+
+同页多个编辑框时，仅在用户点击填入且目标为空、可见、处于焦点时尝试插入。网页脚本也能改变焦点。敏感结果请手动复制并核对目的地。公开站点测试不提交对话，不向网页插入诊断结果。
+With multiple editors, insertion needs a focused visible empty target and an explicit click. Sites can also change focus. Copy sensitive results manually and verify the destination. Public page tests do not submit messages or insert results.

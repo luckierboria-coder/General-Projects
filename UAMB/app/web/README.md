@@ -1,4 +1,4 @@
-# UAMB Web 0.2 · 通用网页预览 / Website-independent preview
+# UAMB Web 0.3 · 通用网页预览 / Website-independent preview
 
 任何允许扩展运行的普通 HTTP(S) 顶层网页均可尝试。无需站点白名单、模型密钥、登录信息或网页私有 API。当前为用户选取、逐次确认、手动发送的 Browser Bridge。尚未逐站验证，不能保证所有网页兼容。仅在站点规则允许时使用。
 Try on ordinary HTTP(S) top-level pages that allow extensions. No provider allowlist, model key, login data or private API required. This is a user-mediated Browser Bridge. Site compatibility is unverified. Respect site rules.
@@ -33,8 +33,8 @@ In the extensions manager, enable developer mode, load unpacked web/extension an
 4. 返回的 uambResult 标记原请求，next 用于下一次请求。核对后复制或填入并自行发送。每次调用都需要确认。点击“结束”清除当前会话，不会停止桌面共享。
    The result references the original turn and supplies the next ID. Review and send it manually. Each call needs fresh approval. End clears the conversation binding only.
 
-会话有效期为创建后十分钟。替换主区域、刷新、变更地址或可识别的账号和会话标记会使原会话失效。新对话若在首条消息后改变地址，请在地址稳定后重新开始。执行请求一经接受就消耗编号。失败或中途取消后先核对副作用，再重新生成清单。不要在共享设备上依赖网页标记进行身份验证。
-Sessions expire ten minutes after creation. Main-container replacement, reload, route changes and detectable account or conversation marker changes invalidate the binding. Start again once the chat URL stabilizes. IDs are consumed before invocation. Verify side effects before restarting after failures. Page markers are not identity verification.
+会话有效期为创建后十分钟。首条消息若在同一文档内改变网址且账号和原有会话标记未变，重新打开弹窗，核对当前请求并勾选“同一账号的同一对话”后才能执行。若不是同一对话，请结束会话。整页刷新、后续换网址或可识别账号变化后需重开会话。执行请求一经接受就消耗编号。失败或中途取消后先核对副作用，再重新生成清单。不要在共享设备上依赖网页标记进行身份验证。
+Sessions expire ten minutes after creation. After a first-message URL change within the same document, reopen and confirm the same account and chat before running. Existing account and conversation markers must match. End if unsure. Reload, later navigation or detectable account changes require a fresh session. IDs are consumed before invocation. Verify side effects before restarting after failures. Page markers are not identity verification.
 
 ## 两分钟自测 / Quick check
 
@@ -45,7 +45,7 @@ Sessions expire ten minutes after creation. Main-container replacement, reload, 
 ```
 
 2. 核对来源和请求，点击“确认执行一次”。扩展临时启动本机网关，仅查询 Node 版本，不会开放 Shell。Review the origin and payload, then choose Run once. This fixed diagnostic starts a temporary local gateway and returns the Node version.
-3. 检查返回值，按需复制，或点击“填入空白输入框”。输入框必须唯一、可见且为空。网站可能立即读取或处理已填入的内容。扩展不会点击发送。Review the result. Copy it or insert it into one visible empty editor. Sites may process input immediately. The extension does not press Send.
+3. 检查返回值，按需复制，或点击“填入空白输入框”。输入框必须可见且为空。多个编辑框时请先聚焦目标输入框再打开扩展，无法确定时手动复制。网站可能立即读取或处理已填入的内容。扩展不会点击发送。Review the result. Copy it or insert it into a visible empty editor. With multiple editors, focus the intended one before opening the popup. Copy manually if unsure. Sites may process input immediately. The extension does not press Send.
 
 ## 调用自选工具 / Shared tools
 

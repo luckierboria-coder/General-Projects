@@ -156,3 +156,9 @@ Linux checks passed 43/43, source and extracted gateway each 51/51, extracted we
 
 Chrome 使用未修改的扩展清单，通过自动化触发工具栏动作，以后台测试页驱动同一弹窗脚本。两种本地来源和两种编辑器，实际 Native Messaging 和 HTTP 测试服务。验证仅列出获准的 echo、不同令牌不通过、嵌套代码块、多个匹配不自动选取、重开弹窗后两轮调用、旧编号失效、模拟账号标记变化、刷新、切换标签及演示模式。测试未使用真实 AI 对话或账号。
 Chrome exercised the actual toolbar grant and a background test page running the popup script. Two local origins and editors used real native messaging with a fixture HTTP peer. Coverage includes scoped listing, token mismatch, nested and ambiguous code, two linked calls across popup reloads, replay denial, changed account marker, refresh, tab switch and demo. No live AI account or model.
+
+## UAMB-021 · Web 0.3
+
+- 本地源码及解压版网关各 51/51，解压版原生通信 3/3。Source and extracted gateway suites each passed 51/51. Extracted native messaging passed 3/3.
+- [Chrome CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50945486776/job/157271766302) 在模拟页验证首轮地址变更必须重新确认，换账号标记和后续导航阻断旧请求，多编辑器聚焦与非空保护。Fixtures verified first-turn reconfirmation, marker and route invalidation, focus and overwrite prevention.
+- [16 个公开入口](COMPATIBILITY_MATRIX.md)单独记录结果。任务成功仅代表探测完成。未验证真实模型回复、网页回填和账号隔离。Public checks report individual outcomes. Job completion does not certify live replies, draft insertion or account isolation.
