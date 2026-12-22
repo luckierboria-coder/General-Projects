@@ -33,6 +33,12 @@ jobs:
         env:
           WEB_DIR: dist/uamb-web/web
           CHROME_PATH: ${{ steps.browser.outputs.chrome-path }}
+      - name: Optional anonymous browser checks
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[web-public]')
+        run: node tests/web-public.mjs
+        env:
+          WEB_DIR: dist/uamb-web/web
+          CHROME_PATH: ${{ steps.browser.outputs.chrome-path }}
       - uses: actions/upload-artifact@v4
         with:
           name: uamb-web-preview
