@@ -27,3 +27,4 @@
 | UAMB-019 | Codex | 018 | 通用网页预览与中断回归已验证 / generic web preview and recovery checks |
 | UAMB-020 | Codex | 019 | 通用网页多轮调用已验证（模拟页） / linked turns on fixtures verified |
 | UAMB-021 | Codex | 020 | 公开页探测、模拟页首轮导航与多编辑器验证 / public probes and fixture recovery checks |
+| UAMB-022 | Codex | 021 | 网页请求与回填 / web detection and insertion WIP |
