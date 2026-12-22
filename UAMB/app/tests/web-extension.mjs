@@ -198,11 +198,13 @@ try {
   await click('#insert');
   await page.waitForFunction(() => !!document.querySelector('#component').shadowRoot.querySelector('textarea').value, { timeout: 5000 });
   assert.equal(await page.$eval('#component', el => el.shadowRoot.querySelector('textarea').value), draft);
+  await page.bringToFront();
   await page.evaluate(() => {
     document.querySelector('#component').remove();
     document.querySelector('#draft').remove();
     const editor = document.querySelector('textarea,[contenteditable]');
     editor.replaceWith(document.createElement('textarea'));
+    if (!document.hasFocus()) throw Error('Fixture page lacks focus');
     document.querySelector('textarea').onfocus = event => { event.target.value = 'saved draft'; };
   });
   await click('#insert');
