@@ -1,4 +1,4 @@
-# UAMB Web 0.1 · 通用网页预览 / Website-independent preview
+# UAMB Web 0.2 · 通用网页预览 / Website-independent preview
 
 任何允许扩展运行的普通 HTTP(S) 顶层网页均可尝试。无需站点白名单、模型密钥、登录信息或网页私有 API。当前为用户选取、逐次确认、手动发送的 Browser Bridge。尚未逐站验证，不能保证所有网页兼容。仅在站点规则允许时使用。
 Try on ordinary HTTP(S) top-level pages that allow extensions. No provider allowlist, model key, login data or private API required. This is a user-mediated Browser Bridge. Site compatibility is unverified. Respect site rules.
@@ -16,6 +16,25 @@ Use Node.js 24. Extract the whole archive to a stable location. Run one command 
 
 在扩展管理页开启开发者模式，加载已解压的 web/extension 文件夹。核对 ID。受管理设备若禁止此操作，请遵守管理员策略。不要加载来源不明的副本。
 In the extensions manager, enable developer mode, load unpacked web/extension and verify the ID. Respect managed browser restrictions. Use a trusted copy only.
+
+## 多轮会话 / Linked turns
+
+1. 打开任意允许此类交互的聊天网页，先进入固定会话。点击扩展，选择“体验”可用内置的 Node 版本查询演示流程，无需令牌。若想使用自己的 MCP 工具，选择“生成工具清单”，填写自己桌面端的共享地址和令牌，点击“读取清单”。只有外部工具会列出。核对后再将清单填入网页。工具名和参数名可能包含敏感信息。
+   Start in a stable conversation. Demo uses a fixed Node version query without a token. For shared tools choose Start session, enter the trusted desktop share URL and token, then select List tools. Review names and argument summaries before sharing.
+2. 手动发送清单和任务。要求助手仅返回一个 JSON 代码块，例如下方格式。用清单中的实际编号、工具和参数替换示例。清单只提供顶层参数名、类型及必填标志。网关仍校验完整参数。
+   Send the instructions and task manually. Ask for one JSON code block using the current ID and a listed tool. The catalog summarizes top-level fields. Full validation stays at the gateway.
+
+```json
+{"uamb":"<Turn ID>","tool":"ext_demo__echo","arguments":{"text":"hello"}}
+```
+
+3. 回复完整显示后重新打开扩展。未选中文本时，扩展在最近 80 个 pre 或 code 元素中查找本轮可见请求。多个匹配项或特殊排版请选中需要的 JSON，或手动粘贴。检查参数，再次填写同一连接信息并确认一次。网页无法自行触发调用。
+   Reopen after the reply renders. With no selection, the popup checks visible matches among the last 80 pre or code elements. Select or paste JSON when ambiguous. Verify the arguments and re-enter the same credentials before approving. Pages cannot initiate calls.
+4. 返回的 uambResult 标记原请求，next 用于下一次请求。核对后复制或填入并自行发送。每次调用都需要确认。点击“结束”清除当前会话，不会停止桌面共享。
+   The result references the original turn and supplies the next ID. Review and send it manually. Each call needs fresh approval. End clears the conversation binding only.
+
+会话有效期为创建后十分钟。替换主区域、刷新、变更地址或可识别的账号和会话标记会使原会话失效。新对话若在首条消息后改变地址，请在地址稳定后重新开始。执行请求一经接受就消耗编号。失败或中途取消后先核对副作用，再重新生成清单。不要在共享设备上依赖网页标记进行身份验证。
+Sessions expire ten minutes after creation. Main-container replacement, reload, route changes and detectable account or conversation marker changes invalidate the binding. Start again once the chat URL stabilizes. IDs are consumed before invocation. Verify side effects before restarting after failures. Page markers are not identity verification.
 
 ## 两分钟自测 / Quick check
 

@@ -148,3 +148,11 @@ Chrome used a disposable copy with temporary permissions for two loopback origin
 
 工具进程在记录调用后退出，原请求失败，下一次请求另起进程成功，观察器记录每次调用各一次。执行中停止共享曾触发 30 秒测试超时。现在客户端收到结果未知提示，进程退出且令牌清除。异常断网时仍无法保证错误消息送达。
 A loopback observer saw each call once across worker failure and recovery. Shutdown during pending work previously hit a 30-second test timeout. Connected clients now receive an unknown-outcome error and the worker exits. Network loss can still prevent delivery.
+
+## UAMB-020 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50943813877)
+
+Linux Node 24 原有检查 43/43、网关源码与解压入口各 51/51、解压宿主 3/3。UAMB-Web-0.2.0.zip SHA-256 为 9411e119011b3d2bfc86db713361df398a745d00410fa884c16f982d14af06b6。
+Linux checks passed 43/43, source and extracted gateway each 51/51, extracted web host 3/3.
+
+Chrome 使用未修改的扩展清单，通过自动化触发工具栏动作，以后台测试页驱动同一弹窗脚本。两种本地来源和两种编辑器，实际 Native Messaging 和 HTTP 测试服务。验证仅列出获准的 echo、不同令牌不通过、嵌套代码块、多个匹配不自动选取、重开弹窗后两轮调用、旧编号失效、模拟账号标记变化、刷新、切换标签及演示模式。测试未使用真实 AI 对话或账号。
+Chrome exercised the actual toolbar grant and a background test page running the popup script. Two local origins and editors used real native messaging with a fixture HTTP peer. Coverage includes scoped listing, token mismatch, nested and ambiguous code, two linked calls across popup reloads, replay denial, changed account marker, refresh, tab switch and demo. No live AI account or model.

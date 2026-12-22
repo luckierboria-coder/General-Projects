@@ -25,3 +25,4 @@
 | UAMB-017 | Codex | 016 | 桌面检测授权已验证 / desktop health approvals verified |
 | UAMB-018 | Codex | 017 | 桌面独立工具共享已验证 / desktop sharing verified |
 | UAMB-019 | Codex | 018 | 通用网页预览与中断回归已验证 / generic web preview and recovery checks |
+| UAMB-020 | Codex | 019 | 通用网页多轮调用已验证（模拟页） / linked turns on fixtures verified |

@@ -5,7 +5,11 @@
 <header><div class="mark">U</div><div><h1>UAMB · Web</h1><p>手动授权 / Manual approval</p></div></header>
 <main>
 <p id="origin"></p>
-<p>选中网页上的工具请求后打开扩展，也可手动粘贴。<br>Select a JSON request or paste it below.</p>
+<button id="discover" disabled>生成工具清单 / Start session</button>
+<button id="demo" disabled>体验 / Demo</button>
+<button id="end" hidden>结束 / End</button>
+<p id="turn"></p>
+<p>打开时识别本轮可见代码块，也可选中或粘贴请求。<br>Detect a turn or paste JSON.</p>
 <textarea id="source" rows="4" maxlength="4096" spellcheck="false" aria-label="JSON request"></textarea>
 <button id="review">检查请求 / Review</button>
 <section id="panel" hidden>
@@ -14,7 +18,7 @@
 <p>仅填写 UAMB「仅共享工具」窗口显示的地址与令牌，切勿使用网页提供的连接信息。Use only your desktop share details.</p>
 <label>本机地址 / URL<input id="url" autocomplete="off" placeholder="http://127.0.0.1:…/mcp"></label>
 <label>工具令牌 / Token<input type="password" id="token" autocomplete="off" maxlength="64"></label>
-<p>第三方工具可能写入或联网。Tools may modify data or access the network.</p>
+<p id="risk">第三方工具可能写入或联网。Tools may modify data or access the network.</p>
 </div>
 <button class="primary" id="run">确认执行一次 / Run once</button>
 <button id="cancel">取消 / Cancel</button>

@@ -20,9 +20,6 @@ cpSync(join(web, 'extension'), ext, { recursive: true });
 const manifest = JSON.parse(readFileSync(join(ext, 'manifest.json')));
 assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'nativeMessaging', 'scripting']);
 assert(!manifest.host_permissions && !manifest.content_scripts);
-// Background test tabs cannot click a toolbar icon. Grant only the test origins in a disposable copy.
-manifest.host_permissions = ['http://127.0.0.1/*','http://localhost/*'];
-writeFileSync(join(ext, 'manifest.json'), JSON.stringify(manifest));
 const reg = JSON.parse(execFileSync(process.execPath, [join(web, 'register-linux.mjs'),
   '--config-home', config, '--user-data-dir', profile]));
 const server = createServer((req, res) => {
@@ -44,6 +41,7 @@ try {
       ...(process.env.CI ? ['--no-sandbox'] : [])] });
   const id = await browser.installExtension(ext);
   assert.equal(id, reg.extensionId);
+  const extension = (await browser.extensions()).get(id);
   const page = (await browser.pages())[0];
   const popup = await browser.newPage({ background: true });
   async function open(host, route, request) {
@@ -56,6 +54,8 @@ try {
       range.selectNodeContents(node);
       getSelection().addRange(range);
     }, JSON.stringify(request));
+    // Exercise Chrome's actual activeTab permission without adding host permissions.
+    await page.triggerExtensionAction(extension);
     await popup.goto('chrome-extension://' + id + '/popup.html');
     await popup.waitForFunction(() => !document.querySelector('#run').closest('section').hidden ||
       document.querySelector('#notice').textContent.length > 0, { polling: 100, timeout: 5000 });
@@ -102,6 +102,72 @@ try {
   assert(!await page.evaluate(token => document.body.innerText.includes(token), token));
   await click('#insert');
   await page.waitForFunction(() => document.querySelector('[contenteditable]').textContent.includes('通用'), { timeout: 5000 });
+  // Start a scoped conversation. Reopen the popup between turns, as users do.
+  const waitPopup = fn => popup.waitForFunction(fn, { polling: 100, timeout: 12000 });
+  const runShared = async (key = token) => {
+    await popup.evaluate((url, key) => {
+      document.querySelector('#url').value = url;
+      document.querySelector('#token').value = key;
+      document.querySelector('#run').click();
+    }, url, key);
+    await waitPopup(() => !document.querySelector('#result').hidden ||
+      document.querySelector('#notice').textContent.includes('未完成'));
+    return popup.$eval('#value', el => el.value);
+  };
+  await click('#discover');
+  const prompt = await runShared();
+  assert(prompt.includes('ext_demo__echo') && !prompt.includes(token) && !prompt.includes(url));
+  const first = prompt.match(/Turn ID: ([0-9a-f]+)/)[1];
+  async function showRequest(turn, payload = echo) {
+    await page.evaluate((id, echo) => {
+      getSelection().removeAllRanges();
+      const pre = document.createElement('pre');
+      pre.textContent = 'Copy code';
+      const code = document.createElement('code');
+      code.textContent = JSON.stringify({ uamb: id, ...echo });
+      pre.append(code);
+      document.body.append(pre);
+    }, turn, payload);
+    await popup.reload();
+    await waitPopup(() => !document.querySelector('#discover').disabled);
+  }
+  await showRequest(first);
+  await showRequest(first);
+  assert.match(await read('#notice'), /Select one/);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  await page.evaluate(() => document.querySelector('pre').remove());
+  await popup.reload();
+  await waitPopup(() => !document.querySelector('#discover').disabled);
+  assert.match(await read('#preview'), /ext_demo__echo/);
+  assert.equal(await runShared('a'.repeat(64)), '');
+  await popup.reload();
+  await waitPopup(() => !document.querySelector('#discover').disabled);
+  const result1 = JSON.parse(await runShared());
+  assert.equal(result1.uambResult, first);
+  assert.notEqual(result1.next, first);
+  await popup.reload();
+  await waitPopup(() => !document.querySelector('#discover').disabled);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  await showRequest(result1.next);
+  const result2 = JSON.parse(await runShared());
+  assert.equal(result2.uambResult, result1.next);
+  assert.equal(JSON.parse(result2.result).text, '通用');
+  await showRequest(result2.next);
+  await page.evaluate(() => { document.body.dataset.accountId = 'changed'; });
+  assert.equal(await runShared(), '');
+  await page.reload();
+  await showRequest(result2.next);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  await click('#demo');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  const demo = (await popup.$eval('#value', el => el.value)).match(/Turn ID: ([0-9a-f]+)/)[1];
+  await showRequest(demo, diagnostic);
+  await click('#run');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  assert.equal(JSON.parse(await popup.$eval('#value', el => el.value)).result, process.version);
+  await click('#end');
+  await waitPopup(() => document.querySelector('#end').hidden && !document.querySelector('#discover').disabled);
+  console.log('Linked turns: discovery, rotation, token binding, replay denial, account marker and reload OK');
   await open('localhost', '/b', diagnostic);
   const other = await browser.newPage();
   await other.bringToFront();
@@ -110,7 +176,7 @@ try {
   console.log('Chromium: two origins, two editors, native stdio and HTTP, tab and route changes, denial OK');
 } catch (error) {
   if (browser) for (const p of await browser.pages()) if (p.url().startsWith('chrome-extension://')) {
-    console.log(await p.evaluate(() => document.querySelector('#notice')?.textContent));
+    console.log(await p.evaluate(() => [document.querySelector('#notice')?.textContent, document.querySelector('#notice')?.dataset.failure]));
   }
   throw error;
 } finally {

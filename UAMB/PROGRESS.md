@@ -99,3 +99,8 @@ Desktop tool sharing requires fresh approval per launch. Stop revokes the token.
 
 [复审](docs/WEB_ROADMAP_REVIEW.md)确认交付顺序偏离，转为通用网页优先。[Web 0.1](app/web/README.md)及 Gateway 0.15 提供手动网页调用和中断反馈。M1/M2 均部分完成。
 Generic web access now takes priority. The preview supports manual calls and shutdown feedback. M1 and M2 remain partial.
+
+## UAMB-020 · agent/codex/uamb-020
+
+[Web 0.2](app/web/README.md)支持清单发现、按轮识别与结果关联。M2 部分完成，见[阶段复审](docs/devlogs/2026-12-22-UAMB-020.md)。
+Web 0.2 links approved web turns through tool discovery and per-turn IDs. M2 remains partial.
