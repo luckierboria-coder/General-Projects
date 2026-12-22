@@ -28,7 +28,7 @@ let browser;
 try {
   browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH, headless: true, pipe: true, enableExtensions: true,
-    userDataDir: profile, env: { SystemRoot: process.env.SystemRoot, TEMP: dir, TMP: dir, USERPROFILE: dir, LOCALAPPDATA: dir, APPDATA: config, PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: config, CHROME_USER_DATA_DIR: profile },
+    userDataDir: profile, env: { SystemRoot: process.env.SystemRoot, ComSpec: process.env.ComSpec, PATHEXT: process.env.PATHEXT, TEMP: dir, TMP: dir, USERPROFILE: dir, LOCALAPPDATA: dir, APPDATA: config, PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: config, CHROME_USER_DATA_DIR: profile },
     args: ['--enable-unsafe-extension-debugging','--disable-background-networking','--disable-sync']
   });
   const id = await browser.installExtension(join(web, 'extension'));
@@ -45,7 +45,7 @@ try {
       await delay(3500);
       if (new URL(page.url()).origin !== url.origin) { row.stage = 'redirect'; continue; }
       row.stage = 'editor';
-      row.editors = await page.evaluate(() => [...document.querySelectorAll('textarea,[contenteditable=true],[contenteditable=plaintext-only]')]
+      row.editors = await page.evaluate(() => [...document.querySelectorAll('textarea,[contenteditable=""],[contenteditable=true],[contenteditable=plaintext-only]')]
         .filter(el => !el.matches(':disabled,[readonly],[aria-disabled=true]') &&
           el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
           el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0)
@@ -64,7 +64,10 @@ try {
         document.querySelector('#review').click();
         document.querySelector('#run').click();
       });
-      await popup.waitForFunction(() => !document.querySelector('#result').hidden, { polling: 100, timeout: 10000 });
+      await popup.waitForFunction(() => !document.querySelector('#result').hidden ||
+        !!document.querySelector('#notice').dataset.failure, { polling: 100, timeout: 10000 });
+      row.failure = await popup.$eval('#notice', el => el.dataset.failure);
+      if (row.failure) continue;
       if (await popup.$eval('#value', el => el.value) === process.version &&
           new URL(page.url()).origin === url.origin) row.stage = 'local-ok';
     } catch (error) {
