@@ -64,3 +64,8 @@ Review 018 and CI. Next verify live worker failure, recovery and in-flight revoc
 
 先读[路线复审](docs/WEB_ROADMAP_REVIEW.md)和[阶段日志](docs/devlogs/2026-12-22-UAMB-019.md)。用户要求市面上所有 AI 网页均有通用入口，不绑定单一厂商。下一阶段推进真实工具栏 activeTab 验证、同地址会话防串用、刷新和编辑器回退。模拟站点不能代替真实平台验收。
 Read the review and log first. Keep web access provider-independent. Next verify real toolbar permissions, same-URL session boundaries, reload handling and editor fallback. Do not count simulated pages as live provider certification.
+
+## UAMB-020 · 网页优先 / Web first
+
+复查 [020 证据](docs/devlogs/2026-12-22-UAMB-020.md)和 CI。下阶段优先覆盖真实网页差异、首条消息导致的导航、编辑器降级及账号隔离。恢复时重新授权，不重放调用。不得将模拟页面当作在线平台验证。
+Review 020 and CI. Next prioritize live site differences, first-message navigation, editor fallbacks and account boundaries. Require fresh approval on recovery. Never replay pending calls or count fixtures as live sites.

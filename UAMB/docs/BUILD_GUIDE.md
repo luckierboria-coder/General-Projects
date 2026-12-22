@@ -143,3 +143,8 @@ npm run build:web
 WEB_DIR=dist/uamb-web/web node --test tests/web-native.test.mjs
 WEB_DIR=dist/uamb-web/web CHROME_PATH=/absolute/path/to/chrome npm run test:web
 ```
+
+## UAMB-020 · Web 0.2
+
+沿用 019 构建命令。解压后先运行[多轮体验](../app/web/README.md)。Chrome 测试通过 Puppeteer 的 triggerExtensionAction 触发 activeTab，原始扩展清单无需添加测试站点权限。
+Reuse the Web 0.1 build commands. Follow the linked-turn demo after extraction. Chrome tests trigger the toolbar action on the original manifest without extra host permissions.

@@ -90,3 +90,11 @@ The popup uses activeTab, scripting and nativeMessaging. No persistent site acce
 
 只向自有本机共享输入令牌，切勿向网页提供令牌。授权信息不写入扩展存储。手动复制须注意系统剪贴板历史。浏览器安装开发版仅使用可信来源，保护宿主目录、配置及扩展密钥对应的身份。
 Enter tokens only in the trusted popup for your own loopback share. No extension storage is used. Consider clipboard history. Protect the unpacked extension and host registration from replacement.
+
+## UAMB-020 · 多轮边界 / Turn boundaries
+
+浏览器隔离环境按文档保留十分钟的轮次信息，包括编号、工具名、页面上下文和地址与令牌的组合摘要。不将令牌明文写入持久存储或生成的清单。每轮重新输入连接信息。清单本身包含工具名与参数名，复制前请确认允许披露。扩展不信任网页声明的角色，不假定可见代码一定来自 AI。执行前必须检查参数并确认。只对带编号的多轮协议防止旧编号重复使用，独立手动请求仍可重复提交。
+The isolated extension world keeps per-document metadata for ten minutes including IDs, tool names, context and an endpoint/token fingerprint. No plaintext token is persisted or placed in the generated catalog. Re-enter credentials each turn. Review names before disclosure. Visible code may come from any page author. Only linked calls consume single-use IDs. Standalone manual requests may be repeated.
+
+主区域或可识别的账号、会话标记变化时失效。无法识别无标记且 URL 和页面结构不变的账号切换。切换账号前结束会话。结束网页会话不撤销桌面令牌。扩展不会自动发送结果、重试失败的调用或恢复刷新前的执行权限。
+Changes to the main container or detectable account and conversation markers invalidate the session. Invisible same-page identity changes remain undetectable. End before switching accounts. Ending does not revoke the desktop token. No automatic sending, retry or restoring permission after reload.
