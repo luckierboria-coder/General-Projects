@@ -1,4 +1,4 @@
-# UAMB Web 0.3 · 通用网页预览 / Website-independent preview
+# UAMB Web 0.4 · 通用网页预览 / Website-independent preview
 
 任何允许扩展运行的普通 HTTP(S) 顶层网页均可尝试。无需站点白名单、模型密钥、登录信息或网页私有 API。当前为用户选取、逐次确认、手动发送的 Browser Bridge。尚未逐站验证，不能保证所有网页兼容。仅在站点规则允许时使用。
 Try on ordinary HTTP(S) top-level pages that allow extensions. No provider allowlist, model key, login data or private API required. This is a user-mediated Browser Bridge. Site compatibility is unverified. Respect site rules.
@@ -28,8 +28,8 @@ In the extensions manager, enable developer mode, load unpacked web/extension an
 {"uamb":"<Turn ID>","tool":"ext_demo__echo","arguments":{"text":"hello"}}
 ```
 
-3. 回复完整显示后重新打开扩展。未选中文本时，扩展在最近 80 个 pre 或 code 元素中查找本轮可见请求。多个匹配项或特殊排版请选中需要的 JSON，或手动粘贴。检查参数，再次填写同一连接信息并确认一次。网页无法自行触发调用。
-   Reopen after the reply renders. With no selection, the popup checks visible matches among the last 80 pre or code elements. Select or paste JSON when ambiguous. Verify the arguments and re-enter the same credentials before approving. Pages cannot initiate calls.
+3. 回复完整显示后重新打开扩展。未选中文本时，扩展在代码块和普通段落（含纯文本 div）各最近 80 项中查找本轮可见请求。多个匹配项或特殊排版请选中需要的 JSON，或手动粘贴。检查参数，再次填写同一连接信息并确认一次。网页无法自行触发调用。
+   Reopen after the reply renders. With no selection, the popup checks visible matches among the last 80 code elements and last 80 paragraph or text-only div elements. Select or paste JSON when ambiguous. Verify the arguments and re-enter the same credentials before approving. Pages cannot initiate calls.
 4. 返回的 uambResult 标记原请求，next 用于下一次请求。核对后复制或填入并自行发送。每次调用都需要确认。点击“结束”清除当前会话，不会停止桌面共享。
    The result references the original turn and supplies the next ID. Review and send it manually. Each call needs fresh approval. End clears the conversation binding only.
 
@@ -66,3 +66,8 @@ One JSON object up to 4096 characters. Bounded text results only. Re-select afte
 
 移除扩展后删除注册输出中的宿主清单。Linux 可删除对应 wrapper。Windows 仅删除相应浏览器当前用户 NativeMessagingHosts 下的 org.uamb.web 子键。若共用宿主，先移除所有相关注册再删除程序目录。
 Remove the extension and its registered manifest. On Linux remove the wrapper. On Windows remove only the org.uamb.web subkey under the selected browser's current-user NativeMessagingHosts. Remove all registrations sharing the host before deleting its directory.
+
+## Web 0.4
+
+支持独立 JSON 和完整的 Markdown JSON 围栏。针对开放 Shadow DOM，先聚焦空白编辑器，再打开扩展。聚焦时恢复草稿会阻止填入。封闭组件请手动复制。
+Standalone JSON and complete JSON fences are supported. Focus an empty editor in an open shadow root before opening the popup. Restored drafts block insertion. Copy manually for closed components.

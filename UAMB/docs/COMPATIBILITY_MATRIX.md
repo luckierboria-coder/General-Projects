@@ -51,3 +51,8 @@ Anonymous Chrome on Windows CI. Seven pages reached the popup and timed out wait
 2. 等回复完整后重新打开扩展，检查本轮 ID 和 node_version。首次跳转须确认账号和会话未变。Reopen after generation. Check the turn ID and node_version. Reconfirm identity and conversation after the first URL change.
 3. 确认执行一次，核对版本，填入空白框或复制并发送。检查下一轮是否使用 next。Approve once, verify the version and insert or copy it. Send manually and verify the next turn ID.
 4. 分别记录自动识别、手动粘贴、填入和多轮结果。勿记录令牌和私人对话。Report automatic detection, paste fallback, insertion and follow-up separately. Omit tokens and private chats.
+
+## Web 0.4 · Chrome
+
+[模拟页验证](TEST_REPORT.md)覆盖段落、JSON 围栏和开放组件内已聚焦的空编辑器。未复测上方 16 个公开入口。真实对话仍待验证。
+Fixtures cover paragraphs, JSON fences and focused empty editors in open shadow roots. The 16 public probes above were not repeated. Live chat verification is pending.

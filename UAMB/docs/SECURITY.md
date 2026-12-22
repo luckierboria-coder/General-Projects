@@ -106,3 +106,8 @@ An unused first ID may follow a same-document route change only with fresh user 
 
 同页多个编辑框时，仅在用户点击填入且目标为空、可见、处于焦点时尝试插入。网页脚本也能改变焦点。敏感结果请手动复制并核对目的地。公开站点测试不提交对话，不向网页插入诊断结果。
 With multiple editors, insertion needs a focused visible empty target and an explicit click. Sites can also change focus. Copy sensitive results manually and verify the destination. Public page tests do not submit messages or insert results.
+
+## Web 0.4
+
+网页内容不可信。只有独立 JSON 或完整围栏可以进入预览，无法验证作者身份。逐次核对参数。扩展只向已聚焦的开放组件编辑器或唯一可用的普通空编辑器填入内容，聚焦后重新检查。网页可能读取已填入的草稿。
+Page text is untrusted. Standalone JSON and complete fences can reach preview without author verification. Review each call. Focused open component editors and unambiguous empty page editors are checked again after focus. Sites can read inserted drafts.

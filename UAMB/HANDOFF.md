@@ -74,3 +74,8 @@ Review 020 and CI. Next prioritize live site differences, first-message navigati
 
 先读[兼容性记录](docs/COMPATIBILITY_MATRIX.md)。下一阶段优先验证真实回答识别、逐轮审批、结果回填及下一轮请求。验证同网址换账号与刷新失效，禁止自动重放。公开页检测不代表真实对话通过。
 Review the compatibility matrix. Verify actual replies, per-call approval, result insertion and follow-up requests. Test account switches at unchanged URLs and reload invalidation. Never replay. Public checks do not certify live chat.
+
+## UAMB-022 · Web 0.4
+
+[复审](docs/devlogs/2026-12-22-UAMB-022.md)后继续处理真实网页差异。用户计划自行测试在线账号。优先改善跨页面恢复和安装流程，保留逐轮授权。不得从公开诊断推断真实模型已完成调用。
+Review the 022 log before continuing live compatibility work. The user plans to test signed-in accounts. Prioritize recovery and setup with fresh approval. Public diagnostics do not prove actual model calls.

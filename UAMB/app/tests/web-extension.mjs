@@ -187,6 +187,60 @@ try {
   await click('#insert');
   await page.waitForFunction(() => !!document.querySelector('#draft').textContent, { timeout: 5000 });
   assert.equal(await page.$eval('#draft', el => el.textContent), draft);
+  await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.id = 'component';
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<textarea></textarea>';
+    root.querySelector('textarea').focus();
+  });
+  await click('#insert');
+  await page.waitForFunction(() => !!document.querySelector('#component').shadowRoot.querySelector('textarea').value, { timeout: 5000 });
+  assert.equal(await page.$eval('#component', el => el.shadowRoot.querySelector('textarea').value), draft);
+  await page.bringToFront();
+  await page.evaluate(() => {
+    document.querySelector('#component').remove();
+    document.querySelector('#draft').remove();
+    const editor = document.querySelector('textarea,[contenteditable]');
+    editor.replaceWith(document.createElement('textarea'));
+    if (!document.hasFocus()) throw Error('Fixture page lacks focus');
+    document.querySelector('textarea').onfocus = event => { event.target.value = 'saved draft'; };
+  });
+  await click('#insert');
+  await waitPopup(() => document.querySelector('#notice').textContent.includes('Copy manually'));
+  assert.equal(await page.$eval('textarea', el => el.value), 'saved draft');
+  const raw = JSON.stringify({ uamb: JSON.parse(draft).next, ...diagnostic });
+  async function reopen() {
+    await popup.reload();
+    await waitPopup(() => !document.querySelector('#discover').disabled);
+  }
+  await page.evaluate(raw => {
+    getSelection().removeAllRanges();
+    const el = document.createElement('p');
+    el.id = 'plain';
+    el.textContent = raw;
+    document.body.append(el);
+    const hidden = el.cloneNode(true);
+    hidden.id = 'hidden';
+    hidden.setAttribute('aria-hidden', 'true');
+    document.body.append(hidden);
+  }, raw);
+  await reopen();
+  assert.equal(await popup.$eval('#source', el => el.value), raw);
+  await page.evaluate(raw => {
+    const div = document.createElement('div');
+    div.style.whiteSpace = 'pre-wrap';
+    div.textContent = '```json\n' + raw + '\n```';
+    document.body.append(div);
+  }, raw);
+  await reopen();
+  assert.match(await read('#notice'), /Select one/);
+  await page.$eval('#plain', el => el.remove());
+  await reopen();
+  assert.equal(await popup.$eval('#source', el => el.value), raw);
+  assert.equal(await popup.$eval('#run', el => el.disabled), false);
+  console.log('Plain and fenced JSON, ambiguity, focused shadow editor and restored draft OK');
   await page.evaluate(() => history.pushState({}, '', '/chat/different'));
   await showRequest(JSON.parse(draft).next, diagnostic);
   assert(await popup.$eval('#panel', el => el.hidden));

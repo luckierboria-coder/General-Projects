@@ -153,3 +153,8 @@ Reuse the Web 0.1 build commands. Follow the linked-turn demo after extraction. 
 
 沿用 019 构建命令。网页测试覆盖同文档首轮确认、后续导航拒绝及多编辑器回退。真实公开入口检查独立于常规测试，只有推送提交标题包含 `[web-public]` 时在独立 Windows CI 执行。参见 [tests/web-public.mjs](../app/tests/web-public.mjs)。测试只记录域名、响应状态、编辑器类型和检查阶段。不要在日常账户中运行。
 Use the 019 build instructions. Browser fixtures cover first-route confirmation, later route denial and multiple editors. A push with the explicit marker runs the public probe on an isolated Windows runner. Do not run it in a personal profile.
+
+## UAMB-022 · Web 0.4
+
+沿用 019 的构建与检查命令。解压到独立目录后设置 WEB_DIR 指向该目录下的 web，GATEWAY_ENTRY 指向 gateway.mjs。测试需允许加载本地未打包扩展。
+Reuse the 019 build and test commands. For extracted archives set WEB_DIR to the extracted web folder and GATEWAY_ENTRY to the extracted gateway.mjs. Browser checks require permission to load unpacked extensions.
