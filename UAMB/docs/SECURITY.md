@@ -85,11 +85,11 @@ The gateway rechecks registry and entry hashes at startup and scopes the loopbac
 
 ## UAMB-019 · 通用网页 / Browser Bridge
 
-仅请求 activeTab、scripting、nativeMessaging。无常驻网站权限、后台浏览监听或页面消息执行入口。打开弹窗时读取当前选区。仅授权当前标签、文档和地址的一次调用。检查前后若页面已变化不展示结果。相同地址的账号切换无法可靠检测。确认框必须由本人逐项审查。对话内容及工具输出都视为不可信。仅在选择填入时才将结果交给网页，页面可立即处理输入。取消不保证撤销已发生的行为。
-The popup uses activeTab, scripting and nativeMessaging. No persistent site access or page-triggered calls. It checks the tab, document and URL before execution and result display. Same-URL account changes are not reliably detectable. Review untrusted requests and results. Sites can act on inserted drafts. Cancellation cannot undo completed effects.
+0.5 请求 activeTab、scripting、nativeMessaging 和 storage。无常驻网站权限、后台浏览监听或页面消息执行入口。打开弹窗时读取当前选区。仅授权当前标签、文档和地址的一次调用。检查前后若页面已变化不展示结果。相同地址的账号切换无法可靠检测。确认框必须由本人逐项审查。对话内容及工具输出都视为不可信。仅在选择填入时才将结果交给网页，页面可立即处理输入。取消不保证撤销已发生的行为。
+The popup uses activeTab, scripting, nativeMessaging and storage. No persistent site access or page-triggered calls. It checks the tab, document and URL before execution and result display. Same-URL account changes are not reliably detectable. Review untrusted requests and results. Sites can act on inserted drafts. Cancellation cannot undo completed effects.
 
-只向自有本机共享输入令牌，切勿向网页提供令牌。授权信息不写入扩展存储。手动复制须注意系统剪贴板历史。浏览器安装开发版仅使用可信来源，保护宿主目录、配置及扩展密钥对应的身份。
-Enter tokens only in the trusted popup for your own loopback share. No extension storage is used. Consider clipboard history. Protect the unpacked extension and host registration from replacement.
+只向自有本机共享输入令牌，切勿向网页提供令牌。不保存令牌明文或调用批准。手动复制须注意系统剪贴板历史。浏览器安装开发版仅使用可信来源，保护宿主目录、配置及扩展密钥对应的身份。
+Enter tokens only in the trusted popup for your own loopback share. Plaintext tokens and approvals are never saved. Consider clipboard history. Protect the unpacked extension and host registration from replacement.
 
 ## UAMB-020 · 多轮边界 / Turn boundaries
 
@@ -101,8 +101,8 @@ Changes to the main container or detectable account and conversation markers inv
 
 ## UAMB-021 · 首轮导航 / First navigation
 
-仅限同一文档内首次发出工具调用之前的地址变化。若仍能匹配未使用的首轮编号、工具、连接摘要和原账号及会话标记，用户可在新地址重新确认仍为同一对话。不会恢复旧弹窗的执行权限。后续切换对话、刷新或账号标记变化仍需新会话。网页标记不等同可靠身份，若对话或账号不确定请点“结束”。
-An unused first ID may follow a same-document route change only with fresh user confirmation, matching tool, connection fingerprint and existing identity markers. Old popup approvals expire. Later navigation, reloads and account marker changes require a new session. End if unsure about identity.
+仅限同一文档内首次发出工具调用之前的地址变化。若仍能匹配未使用的首轮编号、工具、连接摘要和原账号及会话标记，用户可在新地址重新确认仍为同一对话。不会恢复旧弹窗的执行权限。后续切换对话或账号标记变化仍需新会话。网页标记不等同可靠身份，若对话或账号不确定请点“结束”。
+An unused first ID may follow a same-document route change only with fresh user confirmation, matching tool, connection fingerprint and existing identity markers. Old popup approvals expire. Later navigation and account marker changes require a new session. End if unsure about identity.
 
 同页多个编辑框时，仅在用户点击填入且目标为空、可见、处于焦点时尝试插入。网页脚本也能改变焦点。敏感结果请手动复制并核对目的地。公开站点测试不提交对话，不向网页插入诊断结果。
 With multiple editors, insertion needs a focused visible empty target and an explicit click. Sites can also change focus. Copy sensitive results manually and verify the destination. Public page tests do not submit messages or insert results.
@@ -111,3 +111,11 @@ With multiple editors, insertion needs a focused visible empty target and an exp
 
 网页内容不可信。只有独立 JSON 或完整围栏可以进入预览，无法验证作者身份。逐次核对参数。扩展只向已聚焦的开放组件编辑器或唯一可用的普通空编辑器填入内容，聚焦后重新检查。网页可能读取已填入的草稿。
 Page text is untrusted. Standalone JSON and complete fences can reach preview without author verification. Review each call. Focused open component editors and unambiguous empty page editors are checked again after focus. Sites can read inserted drafts.
+
+## Web 0.5 · 刷新 / Reload
+
+chrome.storage.session 以标签编号区分未使用的轮次，保存轮次和文档编号、工具名、过期时间、连接摘要及完整网址与页面标记的组合摘要。摘要不提供身份认证。十分钟后不可恢复，过期记录可能留在内存中直至下次打开、标签关闭或浏览器会话结束。未保存网页原文、工具参数、结果或令牌原文。
+Session memory stores per-tab unspent turn and document IDs, tool names, expiration and fingerprints of the connection and URL with markers. Fingerprints do not authenticate identity. Recovery expires after ten minutes. Expired entries may remain in memory until next access, tab close or browser exit. No page text, arguments, results or plaintext tokens are saved.
+
+按标签串行更新。已编号请求在启动本地调用之前删除旧记录，成功收到结果并复核文档后才记录下一轮。刷新后须再次确认账号与对话。切换账号前请主动结束。若执行时刷新，先核查实际结果，禁止自动重放。
+Updates serialize per tab. A linked call removes the old record before native execution and saves the next only after success and document checks. Confirm account and chat after reload. End before switching accounts. If interrupted during execution, verify the outcome before continuing. No automatic replay.

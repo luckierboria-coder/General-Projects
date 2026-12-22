@@ -6,19 +6,67 @@ let page, request, port, timer;
 async function current(op = 'check', input = {}) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (page && tab.id !== page.tab) throw Error('Tab changed');
-  const [frame] = await chrome.scripting.executeScript({
-    target: page ? { tabId: tab.id, documentIds: [page.document] } : { tabId: tab.id },
-    args: [op, { ...input, epoch: page?.epoch || null }], func: pageTurn
+  const key = 'turn:' + tab.id;
+  return navigator.locks.request(key, async () => {
+    const store = chrome.storage.session;
+    const saved = (await store.get(key))[key];
+    async function inject(action, args, previous = page) {
+      const [frame] = await chrome.scripting.executeScript({
+        target: previous ? { tabId: tab.id, documentIds: [previous.document] } : { tabId: tab.id },
+        args: [action, { ...args, epoch: previous?.epoch || null }], func: pageTurn
+      });
+      if (!frame.result) throw Error('Session changed');
+      return { ...frame.result, tab: tab.id, document: frame.documentId };
+    }
+    if (op === 'claim' && (!saved || saved.id !== input.id || saved.document !== page.document ||
+        saved.until <= Date.now()))
+      throw Error('Expired turn');
+    let now;
+    try {
+      now = await inject(op, input);
+    } catch (error) {
+      if (saved && saved.document === page?.document && saved.id === page?.id &&
+          op !== 'claim') await store.remove(key);
+      // Wrong credentials must not consume an unused turn. Check for context loss.
+      if (op === 'claim') {
+        const check = await inject('check', {}).catch(() => null);
+        if (check?.id !== saved.id) await store.remove(key);
+      }
+      throw error;
+    }
+    if (op === 'open' && now.id && (now.id !== saved?.id || now.document !== saved.document)) {
+      // A history-cache document cannot revive a superseded or spent turn.
+      await inject('end', {}, now);
+      now = await inject('open', {});
+    }
+    if (op === 'open' && saved && !now.id) {
+      if (now.reload && now.document !== saved.document && saved.until > Date.now() &&
+          saved.scope === await digest(now.context)) {
+        now = await inject('restore', saved, now);
+      } else {
+        await store.remove(key);
+      }
+    }
+    if (op === 'claim' || (op === 'end' && saved?.document === page.document && saved.id === page.id)) {
+      // No native call starts until the old checkpoint has been consumed.
+      await store.remove(key);
+    } else if (op === 'begin' || (op === 'open' && now.id && now.document !== saved.document) ||
+               (op === 'complete' && now.id === input.id && !saved)) {
+      const { id, tools, binding, until, document } = now;
+      await store.set({ [key]: { id, tools, binding, until, document, scope: await digest(now.context) } });
+    }
+    return now;
   });
-  if (!frame.result) throw Error('Session changed');
-  return { ...frame.result, tab: tab.id, document: frame.documentId };
 }
 function showTurn() {
   $('end').hidden = !page.id;
   $('turn').textContent = page.id ? '当前轮次 / Turn · ' + page.id.slice(0, 8) : '';
 }
-async function binding(message) {
-  const data = new TextEncoder().encode(message.url + ' ' + message.token);
+function binding(message) {
+  return digest(message.url + ' ' + message.token);
+}
+async function digest(text) {
+  const data = new TextEncoder().encode(text);
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].join('.');
 }
 function reset() {
@@ -120,7 +168,7 @@ $('run').onclick = async () => {
       try {
         if (!reply.ok || request !== pending) return fail();
         stage = 'result context';
-        const state = await current();
+        const state = pending.turn ? await current('complete', { id: page.id }) : await current();
         if (state.id !== page.id || request !== pending) return fail();
         let value = reply.value;
         if (pending.listing) {
@@ -209,5 +257,6 @@ try {
   $('source').value = page.selection || page.detected || '';
   reset();
   if ($('source').value) review();
+  else if (page.resume && !page.ambiguous) status('请确认同一账号与对话，再检查本轮请求。Verify the account and conversation before reviewing.');
   else if (page.ambiguous) status('本轮有多个请求，请选中其中一个。Select one matching request.');
 } catch { status('无法访问当前页面 / This page is unavailable'); }

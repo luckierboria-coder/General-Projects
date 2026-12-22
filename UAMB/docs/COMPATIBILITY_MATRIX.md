@@ -56,3 +56,8 @@ Anonymous Chrome on Windows CI. Seven pages reached the popup and timed out wait
 
 [模拟页验证](TEST_REPORT.md)覆盖段落、JSON 围栏和开放组件内已聚焦的空编辑器。未复测上方 16 个公开入口。真实对话仍待验证。
 Fixtures cover paragraphs, JSON fences and focused empty editors in open shadow roots. The 16 public probes above were not repeated. Live chat verification is pending.
+
+## Web 0.5
+
+Chrome 模拟页已验证同网址双标签隔离及刷新后重新确认。[测试记录](TEST_REPORT.md)。16 个公开入口的数据仍为 0.3，真实账号对话和无标记账号切换未验收。
+Chrome fixtures passed same-URL isolation and reload reconfirmation. Public probes remain from 0.3. Live accounts and unmarked identity switches are unverified.

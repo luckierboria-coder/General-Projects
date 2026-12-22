@@ -28,3 +28,4 @@
 | UAMB-020 | Codex | 019 | 通用网页多轮调用已验证（模拟页） / linked turns on fixtures verified |
 | UAMB-021 | Codex | 020 | 公开页探测、模拟页首轮导航与多编辑器验证 / public probes and fixture recovery checks |
 | UAMB-022 | Codex | 021 | 段落识别及组件回填通过模拟页验证 / paragraph detection and component insertion verified on fixtures |
+| UAMB-023 | Codex | 022 | 刷新恢复和标签隔离通过模拟页验证 / reload and tab isolation verified on fixtures |
