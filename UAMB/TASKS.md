@@ -23,3 +23,4 @@
 | UAMB-015 | Codex | 014 | M1 部分完成，Codex CLI 已验证 / partial M1, Codex CLI verified |
 | UAMB-016 | Codex | 015 | 桌面按需检查已验证 / on-demand desktop checks verified |
 | UAMB-017 | Codex | 016 | 桌面检测授权已验证 / desktop health approvals verified |
+| UAMB-018 | Codex | 017 | 桌面独立工具共享 / desktop tool sharing WIP |
