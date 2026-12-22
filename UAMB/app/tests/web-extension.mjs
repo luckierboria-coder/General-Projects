@@ -18,7 +18,7 @@ const ext = join(temp, 'extension');
 mkdirSync(profile);
 cpSync(join(web, 'extension'), ext, { recursive: true });
 const manifest = JSON.parse(readFileSync(join(ext, 'manifest.json')));
-assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'nativeMessaging', 'scripting']);
+assert.deepEqual(manifest.permissions.sort(), ['activeTab', 'nativeMessaging', 'scripting', 'storage']);
 assert(!manifest.host_permissions && !manifest.content_scripts);
 const reg = JSON.parse(execFileSync(process.execPath, [join(web, 'register-linux.mjs'),
   '--config-home', config, '--user-data-dir', profile]));
@@ -148,9 +148,39 @@ try {
   await popup.reload();
   await waitPopup(() => !document.querySelector('#discover').disabled);
   assert(await popup.$eval('#panel', el => el.hidden));
+  // A second tab at the identical URL cannot inherit or destroy the first tab's turn.
+  const checkpoints = () => popup.evaluate(() => chrome.storage.session.get(null));
+  const before = await checkpoints();
+  const record = Object.values(before).find(entry => entry.id === result1.next);
+  assert(record);
+  assert.deepEqual(Object.keys(record).sort(), ['binding', 'document', 'id', 'scope', 'tools', 'until']);
+  for (const secret of [url, token, page.url(), result1.result, first]) assert(!JSON.stringify(before).includes(secret));
+  const sibling = await browser.newPage();
+  await sibling.goto(page.url());
+  await sibling.reload();
+  await sibling.bringToFront();
+  await sibling.triggerExtensionAction(extension);
+  await reopen();
+  assert.equal(await read('#turn'), '');
+  await click('#demo');
+  await waitPopup(() => !document.querySelector('#result').hidden);
+  assert.equal(Object.keys(await checkpoints()).length, 2);
+  await sibling.close();
+  await page.bringToFront();
+  await popup.waitForFunction(async () => Object.keys(await chrome.storage.session.get(null)).length === 1,
+    { polling: 100, timeout: 5000 });
+  await page.reload();
+  await showRequest(first);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  assert.equal(Object.values(await checkpoints())[0].until, record.until);
   await showRequest(result1.next);
+  assert(await popup.$eval('#run', el => el.disabled));
+  await click('#confirmRoute');
+  assert.equal(await popup.$eval('#run', el => el.disabled), false);
   const result2 = JSON.parse(await runShared());
   assert.equal(result2.uambResult, result1.next);
+  assert.equal(Object.values(await checkpoints())[0].id, result2.next);
+  console.log('Reload: separate same-URL tabs, close cleanup, expiry preserved, approval and rotation OK');
   assert.equal(JSON.parse(result2.result).text, '通用');
   await showRequest(result2.next);
   await page.evaluate(() => { document.body.dataset.accountId = 'changed'; });

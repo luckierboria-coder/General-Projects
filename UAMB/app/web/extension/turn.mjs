@@ -8,6 +8,7 @@ export function pageTurn(op, input) {
     return [el, el?.getAttribute(key)];
   });
   let state = globalThis.__uambTurn;
+  const reload = !state && performance.getEntriesByType('navigation')[0]?.type === 'reload';
   // Only an unused first turn may follow a same-document transition. A previous
   // account or conversation marker must never be replaced or disappear.
   const changed = ([node, id], i) => state.markers[i][0] !== node || state.markers[i][1] !== id;
@@ -25,6 +26,11 @@ export function pageTurn(op, input) {
     delete globalThis.__uambTurn;
     return { ended: true };
   }
+  if (op === 'restore') {
+    if (state.id || input.until <= Date.now()) return null;
+    Object.assign(state, { id: input.id, tools: input.tools, binding: input.binding,
+      until: input.until, first: false, resume: true });
+  }
   if (op === 'begin') {
     if ((state.id || '') !== input.previous) return null;
     state.first = true;
@@ -41,7 +47,7 @@ export function pageTurn(op, input) {
     state.id = nonce();
   }
   let selection = '', detected = '', ambiguous = false;
-  if (op === 'open') {
+  if (op === 'open' || op === 'restore') {
     const text = window.getSelection()?.toString().trim();
     if (text && text.length <= 4096) selection = text;
     if (!selection && state.id) {
@@ -69,7 +75,9 @@ export function pageTurn(op, input) {
       ambiguous = matches.length > 1;
     }
   }
-  return { epoch: state.epoch, origin: location.origin, resume: !!state.resume, id: state.id, tools: state.tools, selection, detected, ambiguous };
+  // Context is hashed in the popup before entering extension session storage.
+  const context = JSON.stringify([location.href, ...markers.map(([, value]) => value)]);
+  return { context, reload, until: state.until, binding: state.binding, epoch: state.epoch, origin: location.origin, resume: !!state.resume, id: state.id, tools: state.tools, selection, detected, ambiguous };
 }
 
 export function instructions(id, tools) {
