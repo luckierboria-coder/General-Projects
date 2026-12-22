@@ -94,3 +94,8 @@ Session-only approval management for health checks. M1 remains partial.
 
 [仅共享工具](docs/BUILD_GUIDE.md#share-tools)已接入桌面，按次确认，停止后撤权。M1 部分完成，见[复审](docs/devlogs/2026-12-22-UAMB-018.md)。
 Desktop tool sharing requires fresh approval per launch. Stop revokes the token. M1 remains partial.
+
+## UAMB-019 · agent/codex/uamb-019
+
+[复审](docs/WEB_ROADMAP_REVIEW.md)确认交付顺序偏离，转为通用网页优先。[Web 0.1](app/web/README.md)及 Gateway 0.15 提供手动网页调用和中断反馈。M1/M2 均部分完成。
+Generic web access now takes priority. The preview supports manual calls and shutdown feedback. M1 and M2 remain partial.

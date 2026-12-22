@@ -121,3 +121,60 @@ test('tool-only token excludes built-ins, rotates and rejects changes after conf
   await fs.appendFile(entry, ' ');
   await assert.rejects(gateway.shareTools(grant));
 });
+
+test('a crashed tool is not replayed and stopping retires an in-flight worker', { timeout: 30000 }, async t => {
+  const { createHash } = await import('node:crypto');
+  const { createServer } = await import('node:net');
+  const { once } = await import('node:events');
+  const { createInterface } = await import('node:readline');
+  const digest = data => createHash('sha256').update(data).digest('hex');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'uamb recovery '));
+  const starts = [], calls = [];
+  const held = Promise.withResolvers();
+  const observer = createServer(socket => {
+    createInterface({ input: socket }).on('line', line => {
+      if (line.startsWith('start ')) starts.push(Number(line.slice(6)));
+      else calls.push(line);
+      if (line === 'hold') held.resolve();
+    });
+  });
+  observer.listen(0, '127.0.0.1');
+  await once(observer, 'listening');
+  let token;
+  const gateway = desktopGateway({
+    runtime: () => process.execPath, entry: path.resolve(process.env.GATEWAY_ENTRY || 'gateway.mjs'),
+    clipboard: { writeText: text => token = text, readText: () => token, clear: () => token = '' },
+    changed() {}
+  });
+  const client = new Client({ name: 'recovery-test', version: '1' });
+  t.after(async () => {
+    await gateway.stop();
+    await client.close();
+    observer.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  const entry = path.join(dir, 'peer.mjs');
+  await fs.copyFile('tests/fixtures/interrupted.mjs', entry);
+  const data = JSON.stringify([{ name: 'demo', entry, sha256: digest(await fs.readFile(entry)),
+    args: [String(observer.address().port)], tools: ['work'] }]);
+  const file = path.join(dir, 'registry.json');
+  await fs.writeFile(file, data);
+  const { url } = await gateway.shareTools({ file, digest: digest(data), tools: ['@demo.work'] });
+  gateway.copy();
+  await client.connect(new StreamableHTTPClientTransport(new URL(url), {
+    requestInit: { headers: { Authorization: 'Bearer ' + token } }
+  }));
+  const call = step => client.callTool({ name: 'ext_demo__work', arguments: { step } });
+  assert.equal((await call('crash')).isError, true);
+  assert.equal((await call('next')).content[0].text, 'next');
+  const pending = call('hold').catch(() => null);
+  await held.promise;
+  await gateway.stop();
+  const stopped = await pending;
+  assert.equal(stopped?.isError, true);
+  assert.match(stopped.content[0].text, /Outcome unknown/);
+  assert.equal(token, '');
+  assert.deepEqual(calls, ['crash', 'next', 'hold']);
+  assert.equal(starts.length, 2);
+  assert.throws(() => process.kill(starts[1], 0), { code: 'ESRCH' });
+});

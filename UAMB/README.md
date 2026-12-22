@@ -1,11 +1,16 @@
 # UAMB · Universal Agent MCP Bridge
 
+**网页优先 / Web first** · [通用扩展安装与自测 / Web setup](app/web/README.md) · [最新路线审核 / Roadmap review](docs/WEB_ROADMAP_REVIEW.md)
+
+选中或粘贴 JSON，逐次批准调用，核对后复制或填入空白编辑框。无网站白名单，真实平台兼容性待验收。
+Select or paste JSON, approve each call and review results before copying or inserting. No site allowlist. Live platforms remain unverified.
+
 [仅共享工具 / Share tools only](docs/BUILD_GUIDE.md#share-tools)
 
 [M1 验收与 Codex CLI 配置 / Acceptance and Codex CLI setup](docs/M1_ACCEPTANCE.md)
 [桌面 MCP 授权与健康检查 / Desktop approvals and health](docs/BUILD_GUIDE.md#peer-approval)
 
-0.14 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面概览页已接入本地网关，见[启动步骤](docs/BUILD_GUIDE.md)。
+0.15 预览版提供 stdio、令牌认证的本机 Streamable HTTP 和 SSE、只读文件和可选终端诊断。使用 Node.js 24，无需模型密钥。桌面概览页已接入本地网关，见[启动步骤](docs/BUILD_GUIDE.md)。
 The local preview exposes read-only files and optional diagnostics over stdio or authenticated loopback Streamable HTTP and SSE with Node.js 24. No model key required. The desktop overview now launches the gateway.
 
 [客户端配置 / Client configuration](app/GATEWAY.md) · [构建 / Build](docs/BUILD_GUIDE.md) · [测试 / Tests](docs/TEST_REPORT.md) · [安全 / Security](docs/SECURITY.md) · [MIT](app/LICENSE) · [进度 / Progress](PROGRESS.md) · [交接 / Handoff](HANDOFF.md)

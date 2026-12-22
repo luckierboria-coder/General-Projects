@@ -131,3 +131,15 @@ Health checks only. Gateway routes remain unchanged. No environment variables re
 
 此模式不授予内置目录、终端、搜索或语法检查权限，不能与目录共享同时运行。不接受带 Roots、表单、Sampling 或资源目录的清单。若需要严格 Roots，请保持该设置并使用支持对应授权的客户端与网关配置。工具自身可能读写或联网，详见[安全说明](SECURITY.md)。
 No built-in file, terminal, browse or JS grants. This mode is exclusive with folder sharing and rejects Roots, form, sampling or catalog registrations. Keep strict Roots enabled where required and use compatible clients and gateway configuration. Review external tools for side effects.
+
+## UAMB-019 · 通用网页扩展 / Generic browser extension
+
+在 app 运行以下命令，产物为 dist/uamb-web。保持目录完整，按[网页指南](../app/web/README.md)安装。浏览器测试只在允许加载开发扩展的独立 Linux Chrome 测试环境中运行。使用临时用户目录，不修改日常浏览器。
+Build in app. Keep dist/uamb-web together. Run browser checks in an isolated Linux Chrome test environment allowing unpacked extensions. The harness uses a temporary profile.
+
+```sh
+npm ci --ignore-scripts
+npm run build:web
+WEB_DIR=dist/uamb-web/web node --test tests/web-native.test.mjs
+WEB_DIR=dist/uamb-web/web CHROME_PATH=/absolute/path/to/chrome npm run test:web
+```

@@ -7,7 +7,10 @@
 | OAuth, advanced capabilities | 待实现或验证 / pending |
 | ChatGPT, Claude, Gemini, Codex Web/Desktop, Cursor, Antigravity | 网页及客户端均未实测 / unverified |
 | [Codex CLI 0.179.0](M1_ACCEPTANCE.md) | stdio 读文件、pwd、拒绝越界和组合命令，严格模式无工具 / read, pwd and denial checks, no tools in strict mode |
-| Other providers and Browser Bridge | 未验证 / unverified |
+| 通用 Browser Bridge · MV3 | Partial · Chrome 本地双站点模拟页，用户发起和确认 / two local fixture origins and manual approvals |
+| 真实网页 / Live AI websites | Unverified · 包括 ChatGPT Plus / Instant、Claude、Gemini、Codex、Grok、DeepSeek、Qwen、Kimi、WorkBuddy 及其他网站 / all providers, no allowlist |
+| Edge | 注册参数已测，浏览器实测待完成 / registration plan only |
+| Firefox、Safari、移动端 / mobile | 当前无对应扩展包 / no extension build |
 | @modelcontextprotocol/server-filesystem 2.5.0 | Linux Node 24 stdio read_text_file and pinned resource verified / 文本工具及单文件资源已验证 |
 | Resources, templates, prompts | 同名双服务夹具通过 / tested with two fixture peers |
 | Resource notifications | Streamable HTTP + SSE fixture sessions / 测试服务双会话验证 |

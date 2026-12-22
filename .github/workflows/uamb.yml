@@ -7,6 +7,36 @@ on:
 permissions:
   contents: read
 jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: UAMB/app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: browser-actions/setup-chrome@v2
+        id: browser
+        with:
+          chrome-version: stable
+      - run: npm ci --ignore-scripts
+      - run: npm run build:web
+      - run: node --test tests/web-native.test.mjs
+        env:
+          WEB_DIR: dist/uamb-web/web
+      - run: npm run test:web
+        env:
+          WEB_DIR: dist/uamb-web/web
+          CHROME_PATH: ${{ steps.browser.outputs.chrome-path }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uamb-web-preview
+          path: UAMB/app/dist/uamb-web
   gateway:
     strategy:
       matrix:
@@ -25,6 +55,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm run check
+      - run: node --test tests/web-native.test.mjs
       - run: npm run test:gateway
       - run: npm run build:gateway
       - run: npm run test:gateway

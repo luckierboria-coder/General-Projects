@@ -1,4 +1,4 @@
-# UAMB 0.14.0 · local gateway preview
+# UAMB 0.15.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 
@@ -260,3 +260,8 @@ await pending;
 
 示例假定已连接并授权兼容工具。取消通过 notifications/cancelled 转发。下游可能忽略取消，已经执行的操作无法回滚。事件仅在请求期间有效。接收方过慢时中间更新会合并，消息最多 4096 个 UTF-16 代码单元。进度不会延长调用时限。
 The example assumes an authorized compatible tool. Cancellation is cooperative through notifications/cancelled. A peer can ignore it and side effects cannot be rolled back. Events are transient. Slow receivers may lose intermediate updates. Messages are capped at 4096 UTF-16 code units. Updates do not extend request timeouts.
+
+## 0.15 · 中断 / Interruption
+
+停止共享时，已连接的客户端可能收到 Outcome unknown。请核对执行结果后再决定是否重试。进程崩溃后不会自动重放原操作。下一次调用会尝试重新连接。
+On shutdown a connected client may receive Outcome unknown. Verify effects before retrying. Interrupted calls are never automatically replayed. The next explicit call can reconnect.

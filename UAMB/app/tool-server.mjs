@@ -104,7 +104,11 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
       return permit(route.namespace ?? route.plugin.item.root.mount);
     }) };
   });
-  if (hasTools) server.setRequestHandler(CallToolRequestSchema, progress(async ({ params }, extra) => {
+  const pendingCalls = new Set();
+  let closing = false;
+  const interrupted = () => ({ isError: true, content: [{ type: 'text',
+    text: 'Sharing stopped. Outcome unknown. Check before retrying.' }] });
+  const invoke = progress(async ({ params }, extra) => {
     const route = routes.get(params.name);
     const args = params.arguments ?? {};
     let result;
@@ -139,7 +143,14 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
       } catch { /* A disconnected log subscriber must not change a tool result. */ }
     }
     return result;
-  }));
+  });
+  if (hasTools) server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+    if (closing) return interrupted();
+    const stop = Promise.withResolvers();
+    pendingCalls.add(stop);
+    try { return await Promise.race([invoke(request, extra), stop.promise]); }
+    finally { pendingCalls.delete(stop); }
+  });
   const persistent = plugins.filter(plugin => !plugin.item.root && !plugin.item.form && !plugin.item.sampling);
   server.onclose = () => Promise.allSettled([stopWorkers(), ...persistent.map(plugin => plugin.close())]);
   return {
@@ -148,7 +159,15 @@ export function toolServer(info, registry, allowed, audit = () => {}, mounts) {
       await attachCatalog(server, persistent, progress);
       return server.connect(transport);
     },
-    close: () => server.close(),
+    async close() {
+      closing = true;
+      if (pendingCalls.size) {
+        // Give the SDK a turn to flush terminal errors before closing HTTP streams.
+        for (const stop of pendingCalls) stop.resolve(interrupted());
+        await new Promise(resolve => setImmediate(resolve));
+      }
+      await server.close();
+    },
     registerTool(name, { description, inputSchema, namespace }, handler) {
       if (routes.has(name)) throw Error('Duplicate tool name');
       builtin.push({ name, description, inputSchema: z.toJSONSchema(inputSchema, { target: 'draft-7' }) });

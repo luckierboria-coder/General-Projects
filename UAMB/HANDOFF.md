@@ -59,3 +59,8 @@ Review 017 and CI. Next consider explicit desktop gateway opt-in for reviewed to
 
 先核对 [018 复审](docs/devlogs/2026-12-22-UAMB-018.md)及 CI。建议下一步实测服务运行中断、恢复与在途调用撤销。不得重放有副作用的请求或自动新增授权。
 Review 018 and CI. Next verify live worker failure, recovery and in-flight revocation. Do not replay side effects or expand grants automatically.
+
+## UAMB-019 · 当前优先级 / Current priority
+
+先读[路线复审](docs/WEB_ROADMAP_REVIEW.md)和[阶段日志](docs/devlogs/2026-12-22-UAMB-019.md)。用户要求市面上所有 AI 网页均有通用入口，不绑定单一厂商。下一阶段推进真实工具栏 activeTab 验证、同地址会话防串用、刷新和编辑器回退。模拟站点不能代替真实平台验收。
+Read the review and log first. Keep web access provider-independent. Next verify real toolbar permissions, same-URL session boundaries, reload handling and editor fallback. Do not count simulated pages as live provider certification.
