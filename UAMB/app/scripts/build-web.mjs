@@ -22,3 +22,4 @@ for (const dir of dirs) {
   notices += '\n' + dir + '\n' + await readFile(dir + '/' + license, 'utf8');
 }
 await writeFile(out + '/THIRD_PARTY.txt', notices);
+await cp('web/README.md', out + '/START-HERE.md');

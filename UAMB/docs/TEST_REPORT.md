@@ -137,3 +137,14 @@ Linux checks passed 43/43, build succeeded and source passed 50/50. Registry or 
 
 Electron 通过测试替身处理原生选择和确认，真实 MCP SDK 连接本机 HTTP 测试服务。另在 Linux 通过桌面控制器、脚本选择及已知哈希确认，用 Codex CLI 0.179.0 app-server 的 mcpServerStatus/list 和 mcpServer/tool/call 调用官方 Filesystem 2.5.0 的 ext_files__read_text_file，读取 real-read。无模型请求。先停网关时客户端删除会话会报告连接失败，先退出客户端后停网关复测正常。
 Electron uses native dialog stubs and SDK calls to a fixture. Separately, a Linux controller harness with scripted selection and pinned digest confirmed a real Codex CLI HTTP read through Filesystem 2.5.0 without a model turn. Stopping the server first causes a session deletion warning. Closing Codex first avoided it.
+
+## UAMB-019 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/50941829298)
+
+Linux Node 24 原有检查 43/43，网关源码和解压入口各 51/51，解压网页宿主 3/3。UAMB-Web-0.1.0.zip SHA-256 为 b24606941a79de566aee4d8ae81a205efa424d3bbeec4d3eec7d14e803050b5f。检查覆盖扩展身份、参数、错误令牌、未授权工具、Windows 注册路径。Windows 与 Linux 网关、桌面 CI 均通过。
+Linux checks passed 43/43, source and extracted gateway each 51/51, extracted web host 3/3. Host tests include origin, arguments, bad token, private tool denial and Windows registration plans. Gateway and desktop CI passed on both systems.
+
+上游 Puppeteer 测试方式复用于 Chrome。临时扩展副本对两个回环来源添加测试权限，代替手点工具栏。实际 Native Messaging → stdio 查询 Node 版本、HTTP 调用外部 echo 测试服务。分别填入普通文本框和富文本框，验证已有内容保护、切换标签页及路由后拒绝。浏览器测试先因后台标签等待动画帧超时，改为定时检查 DOM 状态后通过。Windows 注册参数语法错误也已修复。受管理的本机 Chromium 禁止加载未打包扩展，未更改策略。无商业 AI 站点、真实账号、Edge 实机或日常配置验收。
+Chrome used a disposable copy with temporary permissions for two loopback origins to simulate toolbar activation. Real native messaging reached a stdio diagnostic and HTTP echo fixture. Tests covered textarea, rich text, existing draft protection, tab and route changes. Polling fixed a background-frame test timeout. Windows registration syntax was corrected. Managed local Chromium policy was left intact. No live AI account, Edge installation or normal-profile certification.
+
+工具进程在记录调用后退出，原请求失败，下一次请求另起进程成功，观察器记录每次调用各一次。执行中停止共享曾触发 30 秒测试超时。现在客户端收到结果未知提示，进程退出且令牌清除。异常断网时仍无法保证错误消息送达。
+A loopback observer saw each call once across worker failure and recovery. Shutdown during pending work previously hit a 30-second test timeout. Connected clients now receive an unknown-outcome error and the worker exits. Network loss can still prevent delivery.

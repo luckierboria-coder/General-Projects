@@ -82,3 +82,11 @@ The main process owns selection and confirmation. The renderer cannot supply the
 
 确认前仅检查注册表和入口。网关启动时重新验证 SHA-256，按明确的工具列表发放本机令牌。内部空目录用于兼容现有启动参数，未授权给客户端。持有令牌的本机程序均可调用批准的工具，无逐次确认。Node 权限不能替代操作系统沙箱，依赖目录和服务参数需单独核查。停止共享不能撤回先前的操作或清空系统剪贴板历史。
 The gateway rechecks registry and entry hashes at startup and scopes the loopback token to the confirmed tool list. Its empty compatibility mount is not granted. Any local bearer can invoke approved tools without per-call confirmation. Node permissions do not replace OS isolation. Verify dependencies and arguments separately. Stopping cannot undo prior actions or clear clipboard history.
+
+## UAMB-019 · 通用网页 / Browser Bridge
+
+仅请求 activeTab、scripting、nativeMessaging。无常驻网站权限、后台浏览监听或页面消息执行入口。打开弹窗时读取当前选区。仅授权当前标签、文档和地址的一次调用。检查前后若页面已变化不展示结果。相同地址的账号切换无法可靠检测。确认框必须由本人逐项审查。对话内容及工具输出都视为不可信。仅在选择填入时才将结果交给网页，页面可立即处理输入。取消不保证撤销已发生的行为。
+The popup uses activeTab, scripting and nativeMessaging. No persistent site access or page-triggered calls. It checks the tab, document and URL before execution and result display. Same-URL account changes are not reliably detectable. Review untrusted requests and results. Sites can act on inserted drafts. Cancellation cannot undo completed effects.
+
+只向自有本机共享输入令牌，切勿向网页提供令牌。授权信息不写入扩展存储。手动复制须注意系统剪贴板历史。浏览器安装开发版仅使用可信来源，保护宿主目录、配置及扩展密钥对应的身份。
+Enter tokens only in the trusted popup for your own loopback share. No extension storage is used. Consider clipboard history. Protect the unpacked extension and host registration from replacement.
