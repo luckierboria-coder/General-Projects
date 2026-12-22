@@ -1,4 +1,4 @@
-# UAMB 0.14.0 · local gateway preview
+# UAMB 0.15.0 · local gateway preview
 
 需要 Node.js 24。解压后保留全部目录。将下列命令及参数分别填入 MCP 客户端，替换为实际绝对路径。仅选择可信、无敏感信息的项目目录。删除 --terminal 可关闭诊断命令。无需 API Key。不要在终端等待聊天提示，标准输入输出专用于 MCP。
 

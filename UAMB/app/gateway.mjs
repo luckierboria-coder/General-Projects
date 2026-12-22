@@ -56,7 +56,7 @@ while (args.length) {
 }
 validateRootBindings(registry ?? [], requireRoots ? mounts : undefined);
 const root = mounts.get('local');
-const info = { name: 'uamb', version: '0.14.0' };
+const info = { name: 'uamb', version: '0.15.0' };
 // Multiple credentials require explicit grants. One credential defaults to CLI grants.
 delete process.env.UAMB_REGISTRY_SHA256;
 registry ??= [];
