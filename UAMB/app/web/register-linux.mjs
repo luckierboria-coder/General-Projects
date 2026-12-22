@@ -6,7 +6,7 @@ const args=process.argv.slice(2);
 const get=key=>{const i=args.indexOf(key);return i<0?undefined:args[i+1];};
 const config=get('--config-home')||process.env.XDG_CONFIG_HOME||path.join(process.env.HOME,'.config');
 const runtime=get('--node')||process.execPath;
-const userData=get('--user-data-dir')||process.env.CHROME_USER_DATA_DIR||path.join(config,'google-chrome');
+const userData=get('--user-data-dir')||process.env.CHROME_USER_DATA_DIR||path.join(config,args.includes('--edge')?'microsoft-edge':args.includes('--chromium')?'chromium':'google-chrome');
 if(![config,runtime,root,userData].every(x=>path.isAbsolute(x)))throw Error('Absolute paths required');
 const key=Buffer.from(JSON.parse(fs.readFileSync(path.join(root,'extension','manifest.json'),'utf8')).key,'base64');
 const id=createHash('sha256').update(key).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));

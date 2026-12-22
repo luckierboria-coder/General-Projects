@@ -2,20 +2,20 @@
 // Explicit per-user Chrome registration; no browser policy or extension sideload.
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';import {execFileSync} from 'node:child_process';
 export const hostName='org.uamb.web';
-export function registrationPlan({root,appData,key}){
+export function registrationPlan({root,appData,key,edge=false}){
  const win=path.win32;
  if(!win.isAbsolute(root)||!win.isAbsolute(appData))throw Error('Absolute Windows paths required.');
  const id=createHash('sha256').update(Buffer.from(key,'base64')).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));
  const folder=win.join(appData,'uamb-web','native-hosts');
  const manifestPath=win.join(folder,hostName+'.json');
  const manifest={name:hostName,description:'UAMB Web',path:win.join(folder,'uamb-web.cmd'),type:'stdio',allowed_origins:['chrome-extension://'+id+'/']};
- return {folder,manifestPath,manifest,extensionId:id,extension:win.join(root,'extension'),registryKey:'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\'+hostName};
+ return {folder,manifestPath,manifest,extensionId:id,extension:win.join(root,'extension'),registryKey:win.join('HKCU','Software',...(edge?['Microsoft','Edge']:['Google','Chrome']),'NativeMessagingHosts',hostName)};
 }
 function main(){
  if(process.platform!=='win32')throw Error('Run this installer helper on Windows.');
  const root=path.dirname(fileURLToPath(import.meta.url)),appData=process.env.APPDATA;
  const key=JSON.parse(fs.readFileSync(path.join(root,'extension','manifest.json'),'utf8')).key;
- const plan=registrationPlan({root,appData,key});
+ const plan=registrationPlan({root,appData,key,edge=false});
  const runtime=process.execPath;
  for(const p of [runtime,path.join(root,'native-host.mjs')])if(!fs.existsSync(p))throw Error('Installed file missing: '+p);
  fs.mkdirSync(plan.folder,{recursive:true});

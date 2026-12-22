@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
+import { desktopGateway } from '../src/desktop-gateway.js';
 import { puppeteer } from '../node_modules/chrome-devtools-mcp/build/src/third_party/index.js';
 
 const temp = mkdtempSync(join(tmpdir(), 'uamb-web-'));
@@ -29,7 +31,11 @@ const server = createServer((req, res) => {
 });
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
-let browser;
+let browser, token;
+const gateway = desktopGateway({
+  runtime: () => process.execPath, entry: resolve(web, '../gateway.mjs'), changed() {},
+  clipboard: { writeText: value => token = value, readText: () => token, clear: () => token = '' }
+});
 try {
   browser = await puppeteer.launch({ headless: true, pipe: true, enableExtensions: true, userDataDir: profile,
     executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
@@ -74,13 +80,41 @@ try {
   await popup.waitForFunction(() => document.querySelector('#notice').textContent.includes('未完成'), { polling: 100, timeout: 5000 });
   await open('localhost', '/b', { tool: 'local_terminal', arguments: { command: 'pwd' } });
   assert.match(await read('#notice'), /Invalid/);
-  console.log('Chromium: selection, review, native MCP, route change and denial OK');
+  const digest = data => createHash('sha256').update(data).digest('hex');
+  const entry = join(temp, 'peer', 'demo.mjs');
+  mkdirSync(join(temp, 'peer'));
+  cpSync('tests/fixtures/approved.mjs', entry);
+  const file = join(temp, 'registry.json');
+  const data = JSON.stringify([{ name: 'demo', entry, sha256: digest(readFileSync(entry)), tools: ['echo'] }]);
+  writeFileSync(file, data);
+  const { url } = await gateway.shareTools({ file, digest: digest(data), tools: ['@demo.echo'] });
+  gateway.copy();
+  const echo = { tool: 'ext_demo__echo', arguments: { text: '通用' } };
+  await open('localhost', '/b', echo);
+  await popup.evaluate((url, token) => {
+    document.querySelector('#url').value = url;
+    document.querySelector('#token').value = token;
+  }, url, token);
+  await click('#run');
+  await popup.waitForFunction(() => !document.querySelector('#result').hidden, { polling: 100, timeout: 24000 });
+  assert.equal(JSON.parse(await popup.$eval('#value', el => el.value)).text, '通用');
+  assert.equal(await popup.$eval('#token', el => el.value), '');
+  assert(!await page.evaluate(token => document.body.innerText.includes(token), token));
+  await click('#insert');
+  await page.waitForFunction(() => document.querySelector('[contenteditable]').textContent.includes('通用'), { timeout: 5000 });
+  await open('localhost', '/b', diagnostic);
+  const other = await browser.newPage();
+  await other.bringToFront();
+  await click('#run');
+  await popup.waitForFunction(() => document.querySelector('#notice').textContent.includes('未完成'), { polling: 100, timeout: 5000 });
+  console.log('Chromium: two origins, two editors, native stdio and HTTP, tab and route changes, denial OK');
 } catch (error) {
   if (browser) for (const p of await browser.pages()) if (p.url().startsWith('chrome-extension://')) {
     console.log(await p.evaluate(() => document.querySelector('#notice')?.textContent));
   }
   throw error;
 } finally {
+  await gateway.stop();
   await browser?.close();
   server.close();
   rmSync(temp, { recursive: true, force: true });

@@ -66,3 +66,13 @@ test('web native host limits HTTP calls to explicitly shared tools', async t => 
   assert.deepEqual(await send({ url, token, request: { ...request, tool: 'ext_demo__private' } }), { ok: false });
   assert.deepEqual(await send({ url, token: 'a'.repeat(64), request }), { ok: false });
 });
+
+test('Windows host plans bind one paired extension under the selected browser', async () => {
+  const { registrationPlan } = await import('../web/register-windows.mjs');
+  for (const edge of [true, false]) {
+    const plan = registrationPlan({ root: 'C:\\uamb', appData: 'C:\\sample', key: manifest.key, edge });
+    assert.equal(plan.registryKey, 'HKCU\\Software\\' + (edge ? 'Microsoft\\Edge' : 'Google\\Chrome') +
+      '\\NativeMessagingHosts\\org.uamb.web');
+    assert.deepEqual(plan.manifest.allowed_origins, ['chrome-extension://' + id + '/']);
+  }
+});
