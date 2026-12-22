@@ -60,6 +60,10 @@ test('web native host limits HTTP calls to explicitly shared tools', async t => 
   const { url } = await gateway.shareTools({ file, digest: digest(data), tools: ['@demo.echo'] });
   gateway.copy();
   const request = { tool: 'ext_demo__echo', arguments: { text: '通用' } };
+  assert.deepEqual(await send({ action: 'list', url, token }), {
+    ok: true, tools: [{ name: 'ext_demo__echo', fields: [{ key: 'text', type: 'string', required: true }] }]
+  });
+  assert.deepEqual(await send({ action: 'list', url, token: 'a'.repeat(64) }), { ok: false });
   const reply = await send({ url, token, request });
   assert.equal(reply.ok, true);
   assert.equal(JSON.parse(reply.value).text, '通用');

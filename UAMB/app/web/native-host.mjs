@@ -22,11 +22,12 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { connection, validate } from './extension/request.mjs';
 
-const client = new Client({ name: 'uamb-web', version: '0.1.0' });
+const client = new Client({ name: 'uamb-web', version: '0.2.0' });
 const abort = new AbortController();
 let done = false;
 async function run(message) {
-  const mode = validate(message.request);
+  const listing = message.action === 'list';
+  const mode = listing ? 'shared' : validate(message.request);
   const shared = mode === 'shared';
   if (shared) connection(message.url, message.token);
   const dir = shared ? null : fs.mkdtempSync(path.join(tmpdir(), 'uamb-web-'));
@@ -41,6 +42,22 @@ async function run(message) {
     const signal = abort.signal;
     await client.connect(transport, { timeout: 5000, signal });
     signal.throwIfAborted();
+    if (listing) {
+      const list = await client.listTools({}, { timeout: 8000, signal });
+      // Never forward server-supplied prose, defaults or examples to the page.
+      const tools = list.tools.filter(t => /^ext_[a-z][a-z0-9]{0,19}__[a-zA-Z0-9_.-]{1,80}$/.test(t.name))
+        .map(({ name, inputSchema }) => {
+          const fields = Object.entries(inputSchema.properties || {}).map(([key, spec]) => {
+            if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(key)) throw Error('Unsupported parameter');
+            const type = ['string','number','integer','object','array','boolean'].includes(spec?.type) ? spec.type : 'unknown';
+            return { key, type, required: inputSchema.required?.includes(key) === true };
+          });
+          return { name, fields };
+        });
+      if (list.nextCursor || !tools.length || tools.length > 128 ||
+          Buffer.byteLength(JSON.stringify(tools)) > 24000) throw Error('Unsupported catalog');
+      return { ok: true, tools };
+    }
     const result = await client.callTool({ name: message.request.tool, arguments: message.request.arguments },
       undefined, { timeout: 14000, signal });
     const value = result.content?.map(part => part.type === 'text' ? part.text : '').join('\n').trim();

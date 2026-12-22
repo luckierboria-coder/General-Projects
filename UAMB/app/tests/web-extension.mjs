@@ -102,6 +102,54 @@ try {
   assert(!await page.evaluate(token => document.body.innerText.includes(token), token));
   await click('#insert');
   await page.waitForFunction(() => document.querySelector('[contenteditable]').textContent.includes('通用'), { timeout: 5000 });
+  // Start a scoped conversation. Reopen the popup between turns, as users do.
+  const waitPopup = fn => popup.waitForFunction(fn, { polling: 100, timeout: 12000 });
+  const runShared = async (key = token) => {
+    await popup.evaluate((url, key) => {
+      document.querySelector('#url').value = url;
+      document.querySelector('#token').value = key;
+      document.querySelector('#run').click();
+    }, url, key);
+    await waitPopup(() => !document.querySelector('#result').hidden ||
+      document.querySelector('#notice').textContent.includes('未完成'));
+    return popup.$eval('#value', el => el.value);
+  };
+  await click('#discover');
+  const prompt = await runShared();
+  assert(prompt.includes('ext_demo__echo') && !prompt.includes(token) && !prompt.includes(url));
+  const first = prompt.match(/Turn ID: ([0-9a-f]+)/)[1];
+  async function showRequest(turn) {
+    await page.evaluate((id, echo) => {
+      getSelection().removeAllRanges();
+      const pre = document.createElement('pre');
+      pre.textContent = JSON.stringify({ uamb: id, ...echo });
+      document.body.append(pre);
+    }, turn, echo);
+    await popup.reload();
+    await waitPopup(() => !document.querySelector('#discover').disabled);
+  }
+  await showRequest(first);
+  assert.match(await read('#preview'), /ext_demo__echo/);
+  assert.equal(await runShared('a'.repeat(64)), '');
+  await popup.reload();
+  await waitPopup(() => !document.querySelector('#discover').disabled);
+  const result1 = JSON.parse(await runShared());
+  assert.equal(result1.uambResult, first);
+  assert.notEqual(result1.next, first);
+  await popup.reload();
+  await waitPopup(() => !document.querySelector('#discover').disabled);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  await showRequest(result1.next);
+  const result2 = JSON.parse(await runShared());
+  assert.equal(result2.uambResult, result1.next);
+  assert.equal(JSON.parse(result2.result).text, '通用');
+  await showRequest(result2.next);
+  await page.evaluate(() => { document.body.dataset.accountId = 'changed'; });
+  assert.equal(await runShared(), '');
+  await page.reload();
+  await showRequest(result2.next);
+  assert(await popup.$eval('#panel', el => el.hidden));
+  console.log('Linked turns: discovery, rotation, token binding, replay denial, account marker and reload OK');
   await open('localhost', '/b', diagnostic);
   const other = await browser.newPage();
   await other.bringToFront();
