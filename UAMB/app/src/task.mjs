@@ -3,6 +3,17 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import { directory, ticket, address } from '../web/channel.mjs';
 const nonce = () => randomBytes(16).toString('hex');
+const stages = new Map(Object.entries({
+  inactive:'标签页已切换或关闭', hidden:'网页不可见', session:'会话失效', url:'对话网址变化或页面刷新',
+  identity:'账号或会话标记变化', inject:'网页脚本注入失败', frame:'网页脚本未返回结果',
+  editor:'编辑框选择器或识别失败', missing:'找不到可见编辑框', ambiguous:'存在多个可见编辑框',
+  blocked:'编辑框不可写或含附件', focus:'编辑框聚焦失败', draft:'已有草稿，未覆盖',
+  insert:'文本插入失败', mismatch:'插入后文本不一致', detached:'编辑框已被替换或禁用',
+  button:'发送按钮选择器或识别失败', multiple:'发送按钮不唯一', absent:'找不到发送按钮',
+  disabled:'发送按钮仍禁用', busy:'网页正在生成', click:'点击发送按钮失败',
+  reply:'回复选择器或读取失败', ambiguousReply:'回复不唯一', blocks:'回复包含多个代码块',
+  oversize:'回复过长', timeout:'等待有效回复超时', sequence:'任务消息顺序异常'
+}));
 function frame(data) {
   const body = Buffer.from(JSON.stringify(data));
   if (body.length > 56000) throw Error('消息过长');
@@ -60,7 +71,12 @@ export async function arm(plan, grants, log) {
           log('已连接，发送任务与清单');
           return;
         }
-        if (msg.error) throw Error('页面未就绪、会话变化或发送失败');
+        if (msg.error) {
+          const phase = msg.phase === 'read' ? '轮询回复' : count ? '发送工具结果' : '发送任务与清单';
+          const detail = stages.get(msg.stage) || '页面未就绪、会话变化或发送失败';
+          return finish('第 '+(count+1)+' 轮 · '+phase+' · '+detail);
+        }
+        if (msg.action === 'automate') return finish('重复启动，已停止');
         if (msg.uamb !== turn) throw Error('轮次不匹配');
         if (msg.done === true && !msg.tool && typeof msg.answer === 'string') return finish('已完成',msg.answer.slice(0,12000));
         const grant = grants.get(msg.tool);
@@ -69,10 +85,10 @@ export async function arm(plan, grants, log) {
         if (++count > plan.limit) throw Error('达到调用上限');
         busy = true;
         const spent = turn;
-        turn = nonce();
         log('执行 '+count+' · '+msg.tool);
         const result = await grant.call(msg.arguments,controller.signal);
         if (ended) return;
+        turn = nonce();
         const text = JSON.stringify({uambResult:spent,tool:msg.tool,result,next:turn});
         if (Buffer.byteLength(text)>18000) throw Error('结果过长');
         client.write(frame({text,turn}));
@@ -80,7 +96,7 @@ export async function arm(plan, grants, log) {
         log('结果已交给扩展 · '+msg.tool);
       } catch (error) {
         finish(['网页地址不符','轮次不匹配','达到调用上限','结果过长','未授权或请求格式错误',
-          '页面未就绪、会话变化或发送失败','服务已变化或参数无效'].includes(error.message) ? error.message : '调用未完成，请核查执行结果');
+          '并发请求','服务已变化或参数无效'].includes(error.message) ? error.message : '调用未完成，请核查执行结果');
       }
     });
   });
