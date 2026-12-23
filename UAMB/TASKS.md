@@ -29,4 +29,4 @@
 | UAMB-021 | Codex | 020 | 公开页探测、模拟页首轮导航与多编辑器验证 / public probes and fixture recovery checks |
 | UAMB-022 | Codex | 021 | 段落识别及组件回填通过模拟页验证 / paragraph detection and component insertion verified on fixtures |
 | UAMB-023 | Codex | 022 | 刷新恢复和标签隔离通过模拟页验证 / reload and tab isolation verified on fixtures |
-| UAMB-024 | Codex | 023 | 桌面网页接入 / desktop web setup WIP |
+| UAMB-024 | Codex | 023 | 桌面注册与弹窗诊断已验证 / desktop registration and popup diagnostic verified |

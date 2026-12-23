@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { readFile, mkdtemp, copyFile, writeFile, rm } from 'node:fs/promises';
@@ -80,3 +80,27 @@ test('Windows host plans bind one paired extension under the selected browser', 
     assert.deepEqual(plan.manifest.allowed_origins, ['chrome-extension://' + id + '/']);
   }
 });
+
+test('Linux registration checks are read-only and detect replaced launchers and wrong pairing',
+  { skip: process.platform !== 'linux' }, async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'web setup '));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const config = join(dir, 'profile');
+    const inspect = (...args) => JSON.parse(execFileSync(process.execPath,
+      [join(web, 'register-linux.mjs'), '--config-home', config, ...args],
+      { env: { HOME: dir }, encoding: 'utf8' }));
+    const initial = inspect('--check');
+    assert.equal(initial.registered, false);
+    await assert.rejects(readFile(initial.hostFile), { code: 'ENOENT' });
+    assert.equal(inspect().registered, true);
+    assert.equal(inspect('--edge', '--check').registered, false);
+    assert.equal(inspect('--edge').registered, true);
+    const host = JSON.parse(await readFile(initial.hostFile));
+    host.allowed_origins.push('chrome-extension://other/');
+    await writeFile(initial.hostFile, JSON.stringify(host));
+    assert.equal(inspect('--check').registered, false);
+    assert.equal(inspect('--edge', '--check').registered, true);
+    await writeFile(initial.wrapper, '# changed');
+    assert.equal(inspect('--edge', '--check').registered, false);
+    assert.equal(await readFile(initial.wrapper, 'utf8'), '# changed');
+  });

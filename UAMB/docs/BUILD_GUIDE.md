@@ -163,3 +163,23 @@ Reuse the 019 build and test commands. For extracted archives set WEB_DIR to the
 
 沿用 Web 0.4 构建流程。更新解压目录并重新加载扩展后核对 storage 权限。Chrome 测试使用临时配置和两个同网址标签，不能用公开网页探测替代。
 Use the 0.4 build flow. Reload the updated unpacked extension and review the storage permission. Chrome tests use an isolated profile and two tabs with the same URL. Public probes cannot cover these checks.
+
+<a id="web-setup"></a>
+## Web 0.6 · 桌面注册 / Desktop setup
+
+在源码目录 app 使用 Node.js 24。桌面预览从源码启动。独立网页包按[扩展说明](../app/web/README.md)注册即可。
+Use Node.js 24 in app. Start the desktop preview from source. The standalone Web archive has separate registration instructions.
+
+```sh
+npm ci --ignore-scripts
+node node_modules/electron/install.js
+npm start
+```
+
+1. 在概览页的 UAMB 本地网关展开“网页扩展”，选 Chrome 或 Edge。点击“检查注册”。Open Web extension in Overview, choose Chrome or Edge and check registration.
+2. 如需注册，确认本机路径。两种浏览器共用启动脚本。只用一份安装。Confirm the displayed paths to register. Both browsers share a launcher. Use one copy.
+3. 打开扩展目录，在浏览器扩展管理页手动加载并核对 ID。点击扩展内“检测连接”，应显示 Node 版本。Open the extension folder, load it manually, verify the ID and select Test connection to see the Node version.
+4. 如需测试 AI 对话，另行运行“体验”。桌面端注册检查不运行工具。连接测试不会向 AI 网站发送消息。Use Demo separately for chat. Registration checks run no tools. The diagnostic sends no messages to AI sites.
+
+仅在隔离 CI 中运行 desktop-smoke.cjs。注册测试会更新当前用户的真实本机通信配置。注册确认弹窗以测试替身代替。
+Run desktop-smoke.cjs only on isolated CI machines. Registration checks modify real per-user configuration with confirmation dialogs stubbed.
