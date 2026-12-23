@@ -23,7 +23,7 @@ for (const file of ['portable.js','dashboard.js','desktop-gateway.js','desktop-w
   'peer-approval.js','tool-sharing.js','renderer/desktop-gateway.js','renderer/automation.js','renderer/portable.css'])
   await copyFile('src/' + file, app + '/src/' + file);
 await copyFile('src/portable-preload.js', app + '/src/preload.js');
-await build({entryPoints:['src/automation.mjs','src/workspace.mjs','src/peer-health.mjs','src/peer-review.mjs'], bundle:true, platform:'node',
+await build({entryPoints:['src/automation.mjs','src/workspace.mjs','src/job.mjs','src/peer-health.mjs','src/peer-review.mjs'], bundle:true, platform:'node',
   format:'esm', target:'node24', external:['zod'], outdir:app + '/src', outExtension:{'.js':'.mjs'},
   banner:{js:"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"},
   legalComments:'eof'});

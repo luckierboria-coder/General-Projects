@@ -12,7 +12,7 @@ export function normalize(name, config) {
   const { command, args = [], url, type = url ? 'http' : 'stdio' } = config;
   if (Object.keys(config).some(k => !['command','args','type','url','name'].includes(k)))
     throw Error('仅支持 command、args、type 和 url，令牌请在启动时填写');
-  if (type === 'stdio' && !url && typeof command === 'string' && command.trim() &&
+  if (['stdio','job'].includes(type) && !url && typeof command === 'string' && command.trim() &&
       Array.isArray(args) && args.every(a => typeof a === 'string') && args.length <= 64 &&
       JSON.stringify([command,args]).length <= 8192 && !/[\r\n\0]/.test(command))
     return { name, type, command, args };
@@ -31,6 +31,7 @@ export class Services {
   constructor(node, notify = () => {}) { this.node = node; this.notify = notify; }
   async start(spec, secret = '') {
     const config = normalize(spec.name, spec);
+    if (config.type==='job') throw Error('固定命令需要工作目录');
     if (this.peers.has(config.name)) throw Error('服务已启动');
     const peer = { config, secret, status:'连接中', tools:[], generation:randomUUID() };
     this.peers.set(config.name, peer);
@@ -84,7 +85,10 @@ export class Services {
       const draft = new Ajv({strict:false,validateFormats:false});
       const ajv = new Ajv2020({strict:false,validateFormats:false});
       let cursor;
+      const pages = new Set();
       if (caps.tools) do {
+        if (pages.has(cursor) || pages.size>=32) throw Error('无效分页');
+        pages.add(cursor);
         const page = await client.listTools({cursor},{signal:timeout});
         for (const item of page.tools) {
           if (!/^[\w.-]{1,128}$/.test(item.name) || tools.some(t=>t.name === item.name)) continue;
@@ -98,6 +102,43 @@ export class Services {
         cursor = page.nextCursor;
         if (tools.length > 1000) throw Error('工具过多');
       } while (cursor);
+      // Each resource and prompt is an individual grant. Never accept a URI from a page.
+      for (const kind of ['resources','prompts']) {
+        if (!caps[kind]) continue;
+        const seen = new Set();
+        let next;
+        do {
+          if (seen.has(next) || seen.size>=32) throw Error('无效分页');
+          seen.add(next);
+          const page = kind === 'resources' ?
+            await client.listResources({cursor:next},{signal:timeout}) :
+            await client.listPrompts({cursor:next},{signal:timeout});
+          for (const item of page[kind]) {
+            if (tools.length >= 1000) throw Error('条目过多');
+            const resource = kind==='resources';
+            const target = resource ? item.uri : item.name;
+            if (!target || target.length>2048) continue;
+            const names = resource ? [] : item.arguments || [];
+            const schema = {type:'object',additionalProperties:false,
+              properties:Object.fromEntries(names.map(a=>[a.name,{type:'string'}])),
+              required:names.filter(a=>a.required).map(a=>a.name)};
+            const label = (resource?'resource':'prompt')+':'+tools.length+'-'+
+              String(item.name).replace(/[^\w.-]/g,'_').slice(0,60);
+            tools.push({name:label, schema, validate:draft.compile(schema), target,
+              description:(resource?'读取资源 ':'获取提示词 ')+String(item.name).slice(0,100),
+              async invoke(args,signal) {
+                if (resource) {
+                  const reply=await client.readResource({uri:target},{signal,timeout:30000});
+                  if (reply.contents.some(i=>i.uri!==target || typeof i.text!=='string')) throw Error('非文本或资源不符');
+                  return reply.contents.map(i=>i.text);
+                }
+                const reply=await client.getPrompt({name:target,arguments:args},{signal,timeout:30000});
+                return reply.messages.filter(m=>m.content.type==='text').map(m=>({role:m.role,text:m.content.text}));
+              }});
+          }
+          next=page.nextCursor;
+        } while(next);
+      }
       if (!current() || timeout.aborted) throw Error('连接已取消');
       peer.retry = undefined;
       peer.tools = tools;
@@ -120,9 +161,10 @@ export class Services {
       const entry = peer?.tools.find(t=>t.name === tool);
       if (!entry || peer.status !== '已连接' || key !== name + '/' + tool) throw Error('工具已失效');
       const generation = peer.generation;
-      grants.set(key, {schema:entry.schema, description:entry.description, async call(args,signal) {
+      grants.set(key, {target:entry.target,schema:entry.schema, description:entry.description, async call(args,signal) {
         if (peer.generation !== generation || peer.status !== '已连接' || !entry.validate(args))
           throw Error('服务已变化或参数无效');
+        if (entry.invoke) return entry.invoke(args,signal);
         const reply = await peer.client.callTool({name:tool,arguments:args},undefined,{signal,timeout:90000});
         const content = reply.content.filter(i=>i.type === 'text').map(i=>i.text).join('\n');
         if (reply.isError || (!content && !reply.structuredContent)) throw Error('工具失败或没有可回传的文本');

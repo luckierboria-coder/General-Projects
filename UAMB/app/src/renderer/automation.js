@@ -68,9 +68,9 @@
       }
     } catch(error){text($('feedback'),error.message);}
   }
-  $('transport').onchange=()=>{$('argLabel').hidden=val('transport')!=='stdio';};
+  $('transport').onchange=()=>{$('argLabel').hidden=!['stdio','job'].includes(val('transport'));};
   $('save').onclick=()=>request('save',{name:val('alias'),type:val('transport'),
-    ...(val('transport')==='stdio'?{command:val('endpoint'),args:val('args')?val('args').split('\n'):[]}:{url:val('endpoint')})});
+    ...(['stdio','job'].includes(val('transport'))?{command:val('endpoint'),args:val('args')?val('args').split('\n'):[]}:{url:val('endpoint')})});
   for(const [id,op] of Object.entries({workspace:'workspace',scan:'scan',importFile:'import',panic:'panic',cancelTask:'cancel'}))
     $(id).onclick=()=>request(op);
   $('enabled').onchange=()=>{

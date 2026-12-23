@@ -63,6 +63,7 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}
       }
       if (op==='save') {
         const item = normalize(name,data);
+        if (name==='workspace') throw Error('该名称由内置服务保留');
         if (services.peers.has(name)) throw Error('请先停止该服务');
         const next = configs.filter(c=>c.name!==name).concat(item);
         persist(saved,next); configs=next;
@@ -81,15 +82,22 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}
           spec = {name:'workspace',command:'node',args:[path.join(base,'workspace.mjs'),folder]};
         }
         if (!spec) throw Error('请先保存配置');
-        if (await confirm('启动 MCP 服务并读取工具清单？',JSON.stringify(spec,null,2)+
+        const job=spec.type==='job';
+        if (job) {
+          const cwd = await choose(true);
+          if (!cwd) return state();
+          spec = {name,command:'node',args:[path.join(base,'job.mjs'),cwd,spec.command,...spec.args]};
+        }
+        if (epoch!==before) return state();
+        if (await confirm(job?'允许该固定命令作为工具运行？可修改文件或联网，输出将发往网页。':'启动 MCP 服务并读取工具清单？',JSON.stringify(spec,null,2)+
           '\n本地程序以你的用户权限运行。仅启动可信服务，认证信息仅发给所选服务。') && epoch===before) {
-          await services.start(spec,data.token || '');
+          await services.start(spec,job?'':data.token || '');
           record('已连接 '+spec.name);
         }
       } else if (op==='arm') {
         const grants = services.grant(data.tools);
         const plan = taskPlan(data,grants);
-        const detail = [plan.href,'最多 '+plan.limit+' 次，15 分钟有效',...grants.keys(),
+        const detail = [plan.href,'最多 '+plan.limit+' 次，15 分钟有效',...[...grants].map(([name,g])=>name+(g.target?' → '+g.target:'')),
           '网页可能诱导工具执行、修改文件或泄露信息。结果将自动发给此网页。仅为可信网页授权必要工具。'].join('\n');
         if (await confirm('授权本次全自动任务？中间操作不再确认',detail) && epoch===before) {
           const id = randomUUID().slice(0,8);

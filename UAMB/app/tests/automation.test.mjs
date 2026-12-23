@@ -94,3 +94,29 @@ test('reject other URLs, ungranted calls, replay and late results', {timeout:150
   }
   assert.equal(count,1);
 });
+
+test('paginated resources and prompts expose only individually granted entries', async t=>{
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  await services.start({name:'catalog',command:'node',args:[resolve('tests/fixtures/catalog.mjs'),'one']});
+  const names=services.list()[0].tools;
+  const [read,prompt]=['readme','ask'].map(s=>'catalog/'+names.find(n=>n.endsWith('-'+s)));
+  const grant=services.grant([read,prompt]);
+  assert.deepEqual(await grant.get(read).call({}),['one:demo://shared/readme']);
+  await assert.rejects(grant.get(read).call({uri:'demo://shared/private'}));
+  assert.equal((await grant.get(prompt).call({topic:'ok'}))[0].text,'one:ok');
+  await assert.rejects(grant.get(prompt).call({}));
+});
+
+test('fixed command runs exact user arguments and supports cancellation',async t=>{
+  const cwd=tmp(t);
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  const job=resolve('src/job.mjs');
+  await services.start({name:'build',command:'node',args:[job,cwd,'node','--version']});
+  const tool=services.grant(['build/run']).get('build/run');
+  const reply=JSON.parse(await tool.call({}));
+  assert.equal(reply.code,0);assert.equal(reply.output.trim(),process.version);
+  await services.start({name:'long',command:'node',args:[job,cwd,'node','-e','setTimeout(()=>{},30000)']});
+  await assert.rejects(services.grant(['long/run']).get('long/run').call({},AbortSignal.timeout(500)));
+});
