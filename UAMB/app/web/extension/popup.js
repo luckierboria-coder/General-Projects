@@ -275,3 +275,4 @@ $('testHost').onclick = async () => {
     $('hostStatus').textContent = '连接失败，请核对注册、扩展 ID 和 Node.js。 / Check registration, extension ID and Node.js.';
   } finally { $('testHost').disabled = false; }
 };
+$('automatic').onclick = () => chrome.runtime.sendMessage('uamb-task').catch(()=>{});
