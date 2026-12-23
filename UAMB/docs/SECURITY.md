@@ -124,3 +124,8 @@ Updates serialize per tab. A linked call removes the old record before native ex
 
 仅桌面主窗口可发起网页接入操作。浏览器和动作使用固定选项，目录由主进程决定。注册对话框默认取消。确认会更新当前用户配置、共享启动脚本及 Windows 下相应的 HKCU 注册项。检查不执行注册文件指定的程序。扩展连接测试只发送固定的 node_version 请求，不传递聊天信息或共享令牌。配置匹配不代表浏览器允许安装。
 The desktop main frame can request fixed operations for supported browsers. Paths are resolved in the main process. Registration defaults to cancel and updates per-user configuration, the shared launcher and the selected Windows HKCU entry. Inspection does not execute registered programs. The popup sends only a fixed node_version request without chat data or share credentials. Registration does not establish browser policy approval.
+
+## UAMB-025 · 本地便携版 / Portable
+
+本地窗口独立使用沙箱、上下文隔离和受限预加载接口。只提供网关、工具审核和网页接入。未启用上游隧道、远程控制和自动更新。便携包未签名。请使用可信来源，核对校验值，保留浏览器和系统安全策略。注册会引用解压位置，不能置于他人可写的目录。
+The sandboxed local window uses context isolation and limited preload methods. It exposes the gateway, tool approvals and web setup. No upstream tunnels, remote controls or automatic updater. Archives are unsigned. Verify checksums and retain browser and OS policy. Registration points into the extracted installation. Keep it out of directories writable by others.

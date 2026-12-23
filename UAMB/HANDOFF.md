@@ -89,3 +89,8 @@ Review 023, then improve desktop setup and registration checks while preserving 
 
 先读[复审](docs/devlogs/2026-12-23-UAMB-024.md)。桌面源码入口与独立包应选一处注册。下一步优先复测 Edge 浏览器通信、处理桌面发行依赖与多份安装的冲突。用户自行测试真实账号。
 Review 024 first. Register from one location. Prioritize Edge browser messaging, desktop packaging dependencies and conflicts across installations. The user plans to test live accounts.
+
+## UAMB-025 · 桌面预览 / Desktop preview
+
+先读[复审](docs/devlogs/2026-12-23-UAMB-025.md)。使用便携版只注册一次，移动目录后重新注册。下一阶段验证完整解压路径下的注册、实际网页多轮交互与更新迁移。用户计划自己测试账号。不要把 Edge 本机诊断当作账号对话验收。
+Review 025 first. Register one installation and repeat after moving it. Next verify registration after extraction, real web conversations and upgrade migration. The user plans account testing. Edge native diagnostics do not certify conversations.

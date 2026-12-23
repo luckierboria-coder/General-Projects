@@ -30,4 +30,4 @@
 | UAMB-022 | Codex | 021 | 段落识别及组件回填通过模拟页验证 / paragraph detection and component insertion verified on fixtures |
 | UAMB-023 | Codex | 022 | 刷新恢复和标签隔离通过模拟页验证 / reload and tab isolation verified on fixtures |
 | UAMB-024 | Codex | 023 | 桌面注册与弹窗诊断已验证 / desktop registration and popup diagnostic verified |
-| UAMB-025 | Codex | 024 | 桌面便携版及 Edge / portable desktop and Edge WIP |
+| UAMB-025 | Codex | 024 | 桌面启动与 Edge 本机通信通过 / desktop launch and Edge native messaging passed |
