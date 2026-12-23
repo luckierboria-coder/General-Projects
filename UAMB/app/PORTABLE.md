@@ -1,4 +1,4 @@
-# UAMB Local 0.6 · 本地桌面预览 / Desktop preview
+# UAMB Local 0.7 · 本地桌面预览 / Desktop preview
 
 Windows 或 Linux x64。解压到可信的固定目录，保留所有文件。Windows 双击 UAMB.exe。Linux 在桌面环境运行 ./UAMB。内含 Node.js 24 和 Electron，无需 npm。未签名，请核对 SHA-256 并遵守设备策略。Linux 若缺少系统图形库或 Chromium 沙箱支持，请先修复系统环境。
 Extract the entire archive to a stable, trusted folder on Windows or Linux x64. Start UAMB.exe or ./UAMB in a desktop session. Includes Electron and Node 24. No npm needed. Unsigned preview. Check SHA-256 and respect device policy. Linux requires desktop libraries and Chromium sandbox support.

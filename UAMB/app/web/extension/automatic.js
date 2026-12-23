@@ -11,7 +11,7 @@ async function pageStep(op, input) {
       replies:new Map()};
     return location.href;
   }
-  const valid = () => state && location.href === state.href && document.visibilityState === 'visible' &&
+  const valid = () => state && globalThis.__uambAuto === state && location.href === state.href && document.visibilityState === 'visible' &&
     ['data-account-id','data-session-id','data-conversation-id'].every((k,i)=>
       state.identity[i] === document.querySelector('['+k+']')?.getAttribute(k));
   if (!valid()) throw Error('Context changed');

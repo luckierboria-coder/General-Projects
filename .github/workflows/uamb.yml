@@ -79,6 +79,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm run check
+      - run: node --test tests/automation.test.mjs
       - run: node --test tests/web-native.test.mjs
       - run: npm run test:gateway
       - run: npm run build:gateway

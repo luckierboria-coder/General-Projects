@@ -38,6 +38,7 @@
     "test:web": "node tests/web-extension.mjs"
   },
   "dependencies": {
+    "ajv": "^8.20.0",
     "@modelcontextprotocol/sdk": "^1.18.2",
     "chrome-devtools-mcp": "1.10.1",
     "zod": "^4.6.7"

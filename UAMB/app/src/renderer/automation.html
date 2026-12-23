@@ -1,0 +1,37 @@
+<section id="automation">
+<div class="bar"><h2>自动任务</h2><span id="autoState">未授权</span><button id="cancelTask">取消任务</button><button id="panic">紧急停止全部</button></div>
+<p id="feedback" role="status">首次使用请在下方“网页扩展”中注册并加载扩展。</p>
+<div class="columns">
+<div>
+<h3>1 · MCP 服务</h3>
+<div class="bar"><button id="workspace">选择工作目录</button><button id="scan">发现配置</button><button id="importFile">导入文件</button></div>
+<div id="found"></div>
+<details id="settings"><summary>添加或编辑服务</summary>
+<label>服务别名<input id="alias" maxlength="40" placeholder="design"></label>
+<label>传输<select id="transport"><option value="stdio">stdio</option><option value="http">Streamable HTTP</option><option value="sse">SSE</option></select></label>
+<label>程序路径或服务网址<input id="endpoint" placeholder="node 或 https://…/mcp"></label>
+<label id="argLabel">启动参数，每行一个<textarea id="args" rows="3"></textarea></label>
+<p>参数以明文保存在本机，请勿填写密钥。node 使用内置运行时。</p>
+<button id="save">保存配置</button></details>
+<label>启动认证（可选，远程必填）<input id="secret" type="password" autocomplete="off" placeholder="单次 Bearer 令牌或 MCP_TOKEN"></label>
+<div id="services"></div>
+<h3>2 · 仅勾选本任务需要的工具</h3><div id="grants"></div>
+</div>
+<div>
+<h3>3 · 授权一项任务</h3>
+<label>当前对话完整网址<input id="href" type="url" placeholder="https://…"></label>
+<label>任务目标<textarea id="prompt" rows="4" placeholder="例如：列出目录，读取 README，概括运行方法"></textarea></label>
+<details><summary>网页适配 · 可选 CSS 选择器</summary>
+<label>输入框<input id="editor" placeholder="textarea"></label>
+<label>发送按钮<input id="send" placeholder="button.send-button"></label>
+<label>单条助手回复容器<input id="reply" placeholder="[data-role=assistant]"></label>
+<p>只匹配助手回答，切勿选中用户消息或整页。</p></details>
+<label>调用上限（1–100）<input id="limit" value="10" min="1" max="100" type="number"></label>
+<label><input id="enabled" type="checkbox">全自动模式 · 仅本任务，最长 15 分钟</label>
+<p>选定的工具可被网页调用，结果会直接发给该页面。不要授权敏感文件或不可信工具。</p>
+<button id="arm" class="primary-btn" disabled>核对并授权任务</button>
+<p>确认后回到指定的稳定对话页，按 Alt+Shift+U 开始。再次按下停止。切换标签或导航将中断。</p>
+</div></div>
+<h3>运行记录 · 最近 150 条</h3>
+<div id="activity" role="log"></div>
+</section>

@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+import {tmpdir} from 'node:os';
+import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {Services,normalize} from '../src/services.mjs';
+import {manager} from '../src/automation.mjs';
+import {connect} from 'node:net';
+import {taskPlan,arm} from '../src/task.mjs';
+import {ticket,address} from '../web/channel.mjs';
+
+function tmp(t) {
+  const dir=mkdtempSync(join(tmpdir(),'uamb tests '));
+  t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:5}));
+  return dir;
+}
+
+test('concurrent stdio, bearer HTTP and SSE, validation, stop and denial', {timeout:30000}, async t=>{
+  const dir=tmp(t);
+  writeFileSync(join(dir,'test.txt'),'hello');
+  const token=randomBytes(32).toString('hex');
+  const child=spawn(process.execPath,['gateway.mjs',dir,'--http','0'],{env:{...process.env,UAMB_TOKENS:token}});
+  const pool=new Services(process.execPath);
+  t.after(async()=>{await pool.close();child.kill();});
+  const [line]=await once(child.stderr,'data');
+  const url=line.toString().trim().split(' ')[1];
+  assert.throws(()=>normalize('bad',{url:'http://example.org/mcp'}));
+  await Promise.all([
+    pool.start({name:'http',type:'http',url:url+'/mcp'},token),
+    pool.start({name:'sse',type:'sse',url:url+'/sse'},token),
+    pool.start({name:'local',command:'node',args:[resolve('src/workspace.mjs'),dir]})
+  ]);
+  assert.equal(pool.list().length,3);
+  assert.throws(()=>pool.grant(['local/no']));
+  const tools=pool.grant(['local/read','local/write','http/local_read_file','sse/local_read_file']);
+  for(const name of ['http/local_read_file','sse/local_read_file','local/read'])
+    assert.match(await tools.get(name).call({path:'test.txt'}),/hello/);
+  await assert.rejects(tools.get('local/read').call({path:'../outside'}));
+  await assert.rejects(tools.get('local/read').call({path:1}));
+  const backup=JSON.parse(await tools.get('local/write').call({path:'test.txt',text:'changed'}));
+  assert.equal(readFileSync(join(dir,backup.backup),'utf8'),'hello');
+  await pool.stop('local');
+  await assert.rejects(tools.get('local/read').call({path:'test.txt'}));
+});
+
+test('restore config without resuming grants, cancellation and emergency stop',async t=>{
+  const storage=tmp(t);
+  let stopped=false;
+  const options={storage,base:resolve('src'),runtime:process.execPath,choose:()=>storage,
+    confirm:()=>true,notify:()=>{},stopGateway:()=>{stopped=true;}};
+  const m=manager(options);
+  await m.dispatch('save',{name:'fixture',command:'node',args:[resolve('tests/fixtures/approved.mjs')]});
+  await m.dispatch('start',{name:'fixture',token:'SECRET'});
+  assert.equal((await m.dispatch('state')).peers.length,1);
+  await m.dispatch('panic');
+  assert(stopped);
+  const restored=await manager(options).dispatch('state');
+  assert.equal(restored.peers.length,0);
+  assert.equal(restored.configs.length,1);
+  assert(!JSON.stringify(restored).includes('SECRET'));
+});
+
+test('reject other URLs, ungranted calls, replay and late results', {timeout:15000}, async t=>{
+  const dir=tmp(t);
+  const key=process.platform==='win32'?'USERPROFILE':'HOME';
+  const old=process.env[key];process.env[key]=dir;
+  t.after(()=>{process.env[key]=old;});
+  let count=0;
+  const grants=new Map([['a/b',{schema:{type:'object'},call:()=>++count}]]);
+  const href='https://example.com/chat';
+  for(const mode of ['wrong','denied','replay','cancel']) {
+    const plan=taskPlan({href,prompt:'hello',limit:2},grants);
+    let reason;
+    const task=await arm(plan,grants,(text,end)=>{if(end)reason=text;});
+    const socket=connect(address(readFileSync(ticket(),'utf8')));
+    const send=async msg=>{
+      const data=Buffer.from(JSON.stringify(msg)),head=Buffer.alloc(4);head.writeUInt32LE(data.length);
+      socket.write(Buffer.concat([head,data]));
+      const [reply]=await once(socket,'data');
+      return JSON.parse(reply.subarray(4));
+    };
+    const init=await send({action:'automate',href:mode==='wrong'?href+'2':href});
+    if (mode==='cancel') task.stop();
+    else if(mode!=='wrong'){
+      const req={uamb:init.turn,tool:mode==='denied'?'a/x':'a/b',arguments:{}};
+      const res=await send(req);
+      if(mode==='replay'){assert.notEqual(res.turn,init.turn); await send(req);}
+    }
+    assert(reason && reason!=='已完成');
+    socket.destroy();
+  }
+  assert.equal(count,1);
+});

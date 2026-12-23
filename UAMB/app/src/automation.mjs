@@ -1,0 +1,107 @@
+import { Services, normalize } from './services.mjs';
+import { arm, taskPlan } from './task.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { homedir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+
+export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}) {
+  const saved = path.join(storage,'services.json'), history = path.join(storage,'history.json');
+  fs.mkdirSync(storage,{recursive:true});
+  function load(file) {
+    try {
+      const data = JSON.parse(fs.readFileSync(file,'utf8'));
+      return Array.isArray(data) ? data : [];
+    } catch { return []; }
+  }
+  function persist(file,data) {
+    const tmp = file + '.' + randomUUID();
+    fs.writeFileSync(tmp,JSON.stringify(data),{mode:0o600,flag:'wx'});
+    fs.renameSync(tmp,file);
+  }
+  let configs = load(saved), logs = load(history).slice(-150), task, busy = false, epoch = 0;
+  const services = new Services(runtime, notify);
+  const state = () => ({configs,logs,peers:services.list(),active:!!task});
+  function record(message, id) {
+    logs.push({time:new Date().toISOString(),message,id});
+    logs = logs.slice(-150);
+    try { persist(history,logs); } catch { /* Logging failure must not prevent stopping. */ }
+    notify();
+  }
+  const sources = [path.join(homedir(),'.cursor','mcp.json'),path.join(homedir(),'.claude.json'),
+    path.join(homedir(),'.vscode','mcp.json'),path.join(homedir(),'.config','Claude','claude_desktop_config.json')];
+  if (process.env.APPDATA) sources.push(path.join(process.env.APPDATA,'Claude','claude_desktop_config.json'));
+  async function stop() {
+    epoch++;
+    task?.stop('紧急停止');
+    await Promise.all([services.close(),stopGateway()]);
+    record('已停止全部服务与自动任务');
+  }
+  const dispatch = async (op,data={}) => {
+    if (op==='state') return state();
+    if (op==='cancel') { epoch++; task?.stop(); return state(); }
+    if (op==='panic') { await stop(); return state(); }
+    if (busy || task) throw Error('请先停止当前任务或等待操作结束');
+    busy = true;
+    const before = epoch;
+    try {
+      const {name} = data;
+      if (op==='scan' || op==='import') {
+        const paths = op==='scan' ? sources.filter(f=>fs.existsSync(f)) : [await choose(false)].filter(Boolean);
+        const found = [];
+        let skipped = 0;
+        for (const file of paths) {
+          try {
+            if (fs.statSync(file).size>1024*1024) throw Error();
+            const json = JSON.parse(fs.readFileSync(file,'utf8'));
+            for (const [key,value] of Object.entries(json.mcpServers || json.servers || {})) {
+              try { found.push(normalize(key,value)); } catch { skipped++; }
+            }
+          } catch { skipped++; }
+        }
+        return {found,skipped};
+      }
+      if (op==='save') {
+        const item = normalize(name,data);
+        if (services.peers.has(name)) throw Error('请先停止该服务');
+        const next = configs.filter(c=>c.name!==name).concat(item);
+        persist(saved,next); configs=next;
+      } else if (op==='remove') {
+        await services.stop(name);
+        const next = configs.filter(c=>c.name!==name);
+        persist(saved,next); configs=next;
+      } else if (op==='disconnect') {
+        await services.stop(name);
+        record('停止 '+name);
+      } else if (op==='start' || op==='workspace') {
+        let spec = configs.find(c=>c.name===name);
+        if (op==='workspace') {
+          const folder = await choose(true);
+          if (!folder) return state();
+          spec = {name:'workspace',command:'node',args:[path.join(base,'workspace.mjs'),folder]};
+        }
+        if (!spec) throw Error('请先保存配置');
+        if (await confirm('启动 MCP 服务并读取工具清单？',JSON.stringify(spec,null,2)+
+          '\n本地程序以你的用户权限运行。仅启动可信服务，认证信息仅发给所选服务。') && epoch===before) {
+          await services.start(spec,data.token || '');
+          record('已连接 '+spec.name);
+        }
+      } else if (op==='arm') {
+        const grants = services.grant(data.tools);
+        const plan = taskPlan(data,grants);
+        const detail = [plan.href,'最多 '+plan.limit+' 次，15 分钟有效',...grants.keys(),
+          '网页可能诱导工具执行、修改文件或泄露信息。结果将自动发给此网页。仅为可信网页授权必要工具。'].join('\n');
+        if (await confirm('授权本次全自动任务？中间操作不再确认',detail) && epoch===before) {
+          const id = randomUUID().slice(0,8);
+          task = await arm(plan,grants,(text,end)=>{
+            if (end) task = undefined;
+            record(text,id);
+          });
+          if (epoch!==before) task.stop();
+        }
+      } else throw Error('未知操作');
+      return state();
+    } finally { busy = false; }
+  };
+  return {dispatch,stop};
+}

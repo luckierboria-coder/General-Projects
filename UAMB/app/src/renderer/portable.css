@@ -20,3 +20,20 @@ details[open] summary { margin-bottom:14px; }
 code, #webPath, #gatewayPeers { overflow-wrap:anywhere; font:13px/1.6 monospace; }
 #gatewayDetails code { display:block; }
 #gatewayNotice { color:#9a3412; }
+#automation { margin-bottom:18px; }
+#automation h3 { font-size:15px; margin:18px 0 10px; }
+.bar,.service { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.bar h2,.service strong { margin-right:auto; }
+#panic { background:#ab2e33; border-color:#ab2e33; color:white; }
+#autoState { color:#126655; font-weight:600; margin-right:8px; }
+#feedback { background:#eef5ff; padding:10px 14px; border-radius:8px; }
+.columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px; }
+#automation label,small { display:block; margin-top:9px; overflow-wrap:anywhere; }
+#automation input:not([type=checkbox]),#automation select,textarea { display:block; box-sizing:border-box; width:100%; margin:5px 0; border:1px solid #becfe0; border-radius:7px; padding:9px; font:14px system-ui; resize:vertical; }
+#automation details { font-size:14px; }
+#grants,#activity { max-height:190px; overflow:auto; font-size:13px; }
+#activity { background:#142740; color:#dcf0ff; white-space:pre-wrap; padding:12px; border-radius:10px; line-height:1.85; }
+#activity:empty::after { content:"暂无任务"; }
+.service { padding:10px 0; border-bottom:1px solid #dbe3ef; font-size:13px; }
+.service small { width:100%; color:#526580; }
+@media(max-width:780px){.columns {grid-template-columns:1fr;}}

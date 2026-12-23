@@ -1,3 +1,4 @@
+import Ajv from 'ajv';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -80,6 +81,7 @@ export class Services {
       await client.connect(transport,{signal:timeout});
       const caps = client.getServerCapabilities() || {};
       const tools = [];
+      const draft = new Ajv({strict:false,validateFormats:false});
       const ajv = new Ajv2020({strict:false,validateFormats:false});
       let cursor;
       if (caps.tools) do {
@@ -87,7 +89,7 @@ export class Services {
         for (const item of page.tools) {
           if (!/^[\w.-]{1,128}$/.test(item.name) || tools.some(t=>t.name === item.name)) continue;
           try {
-            const validate = ajv.compile(item.inputSchema);
+            const validate = (item.inputSchema.$schema?.includes("2020-12") ? ajv : draft).compile(item.inputSchema);
             if (validate.$async) continue;
             tools.push({name:item.name, schema:item.inputSchema, validate,
               description:String(item.description || '').slice(0,300)});
@@ -97,6 +99,7 @@ export class Services {
         if (tools.length > 1000) throw Error('工具过多');
       } while (cursor);
       if (!current() || timeout.aborted) throw Error('连接已取消');
+      peer.retry = undefined;
       peer.tools = tools;
       peer.capabilities = Object.keys(caps);
       peer.generation = randomUUID();
