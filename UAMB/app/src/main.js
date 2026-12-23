@@ -16,7 +16,7 @@ const { readTunnelHealth } = require('./tunnel-health');
 const { createCloudflareTunnel } = require('./cloudflare-tunnel');
 const {extensionPath,prepareExtension,openExtensions}=require('./companion-setup');
 
-const stableUserData = path.join(app.getPath('appData'), 'chatgpt-mcp-bridge');
+const stableUserData = path.join(app.getPath('appData'), 'uamb-local');
 app.setPath('userData', stableUserData);
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
@@ -30,8 +30,8 @@ if (!gotSingleInstanceLock) {
   });
 }
 
-app.setName('ChatGPT MCP Bridge');
-app.setAppUserModelId('com.advertpreneur.mcpbridge');
+app.setName('UAMB');
+app.setAppUserModelId('org.uamb.bridge');
 
 
 let win = null;
@@ -70,8 +70,8 @@ const defaultSettings = {
   metaTunnelId: '',
   rememberApiKey: true,
   roots: [],
-  enableWrite: true,
-  enableShell: true,
+  enableWrite: false,
+  enableShell: false,
   fullShell: false,
   browserVision: true,
   browserCompanion: false,
@@ -1060,6 +1060,9 @@ async function createWindow() {
     }
   });
 
+  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  win.webContents.on('will-navigate',event=>event.preventDefault());
+  await setupAutomation();
   await win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('close', e => {
     if (!quitting) {
@@ -1137,7 +1140,7 @@ ipcMain.handle('settings:save', async (_e, incoming) => {
   });
 
   addLog('app', 'Settings saved.');
-  scheduleUpdateChecks();
+  // UAMB releases must not install upstream binaries.
   await broadcastState();
   return { ok: true };
 });
@@ -1230,17 +1233,64 @@ ipcMain.handle('servers:restart-all', async () => {
   await restartAll();
   return { ok: true };
 });
-ipcMain.handle('update:check', async () => performUpdateCheck());
-ipcMain.handle('update:download', async () => performUpdateDownload());
-ipcMain.handle('update:install', async () => performUpdateInstall());
+ipcMain.handle('update:check', async () => { throw Error('请通过 UAMB GitHub 下载更新'); });
+ipcMain.handle('update:download', async () => { throw Error('请通过 UAMB GitHub 下载更新'); });
+ipcMain.handle('update:install', async () => { throw Error('请通过 UAMB GitHub 下载更新'); });
 ipcMain.handle('update:get-state', async () => updateState);
 
 ipcMain.handle('open:external', async (_e, url) => {
   if (/^https:\/\//i.test(url)) await shell.openExternal(url);
 });
 
+const checkInstall = process.argv.includes('--check-install');
+let automation;
+async function setupAutomation() {
+  const {manager}=await import('./automation.mjs');
+  const storage=app.getPath('userData');
+  const file=path.join(__dirname,'renderer','index.html');
+  const confirm=async(message,detail)=>{
+    const result=await dialog.showMessageBox(win,{type:'warning',message,detail,
+      buttons:['取消','本次批准'],defaultId:0,cancelId:0});
+    return !quitting && result.response===1;
+  };
+  automation=manager({
+    runtime:resolveNodeRuntime(),base:__dirname,storage,confirm,stopGateway:()=>gateway.stop(),
+    original:require('./ai-client').aiClient({base:app.getAppPath(),runtime:resolveNodeRuntime,
+      storage,settings:loadSettings,confirm,copy:text=>clipboard.writeText(text)}),
+    notify:()=>{if(!win.isDestroyed())win.webContents.send('auto:changed');},
+    async choose(folder){
+      const pick=await dialog.showOpenDialog(win,{properties:[folder?'openDirectory':'openFile']});
+      return pick.canceled?undefined:pick.filePaths[0];
+    }
+  });
+  ipcMain.handle('automation',async(event,op,input)=>{
+    if(quitting || event.senderFrame!==win.webContents.mainFrame ||
+      event.senderFrame.url.split('#')[0]!==require('node:url').pathToFileURL(file).href) throw Error('Unavailable');
+    try{return await automation.dispatch(op,input);}
+    catch(error){return {error:/^[\u4e00-\u9fff]/.test(error.message)?error.message:'操作失败，请检查配置和权限'};}
+  });
+}
+async function verifyInstall(){
+  for(const file of ['gateway.mjs','bundled/local-mcp/server.js','web/native-host.mjs',
+      'bundled/browser-companion/extension/manifest.json','node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js'])
+    fs.accessSync(path.join(app.getAppPath(),file));
+  if (!resolveTunnelClient(false)) throw Error('Missing tunnel client');
+  const ok=await win.webContents.executeJavaScript(`(async()=>{
+    const $=id=>document.getElementById(id);
+    if (!$('tab-overview').classList.contains('active') || !$('panel-folders') || !$('panel-browser')) return false;
+    $('tab-ai').click();
+    const state=await window.bridge.gateway('state');
+    const result=await window.bridge.webSetup('check','chrome');
+    const auto=await window.bridge.auto('state');
+    return !$('panel-ai').hidden && !!$('originalLocal').onclick && !!$('arm').onclick &&
+      !auto.error && !auto.active && state.status==='stopped' && /^[a-p]{32}$/.test(result.id);
+  })()`);
+  app.exit(ok?0:1);
+}
+
 app.whenReady().then(async () => {
   await createWindow();
+  if (checkInstall) return verifyInstall();
   createTray();
   peerNetwork = createPeerNetwork({
     userData: app.getPath('userData'), clipboard, desktopCapturer, screen,
@@ -1267,13 +1317,13 @@ app.whenReady().then(async () => {
   }
   recoveryTimer=setInterval(()=>recovery.tick().catch(()=>{}),5000);
   recoveryTimer.unref?.();
-  scheduleUpdateChecks();
+  // UAMB releases must not install upstream binaries.
   try {
     const provision=process.argv.find(arg=>arg.startsWith('--fleet-enroll='));
     if(provision&&(await readFleet('config',{mode:'off'})).mode==='off')await provisionFleetFromFile(provision.slice('--fleet-enroll='.length));
     else await activateFleet(await readFleet('config',{mode:'off'}));
   } catch(e) { addLog('app','Fleet startup failed'); }
-});
+}).catch(error=>{ console.error(error); app.exit(1); });
 
 app.on('window-all-closed', () => {});
 app.on('before-quit', event => {
@@ -1287,7 +1337,7 @@ app.on('before-quit', event => {
   if (updateCheckTimer) clearInterval(updateCheckTimer);
   (async () => {
     try {
-      await gateway.stop();
+      await automation.stop();
       if (process.platform !== 'linux') await stopTunnel('local');
       await stopTunnel('browser');
       await stopTunnel('meta');

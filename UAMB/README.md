@@ -1,4 +1,6 @@
 # UAMB · Universal Agent MCP Bridge
+**0.8.0 · [原版控制台与 AI 接入 / Upstream console and AI connections](app/PORTABLE.md)** · [中文使用说明](app/中文使用说明.md)
+
 
 **网页优先 / Web first** · [通用扩展安装与自测 / Web setup](app/web/README.md) · [最新路线审核 / Roadmap review](docs/ACCEPTANCE-026.md) · [公开页检查 / Public checks](docs/COMPATIBILITY_MATRIX.md)
 [中文使用说明](app/中文使用说明.md) · [自动任务验收 / Automation evidence](docs/ACCEPTANCE-026.md)

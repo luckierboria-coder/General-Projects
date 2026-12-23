@@ -24,7 +24,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { connection, validate } from './extension/request.mjs';
 
-const client = new Client({ name: 'uamb-web', version: '0.7.2' });
+const client = new Client({ name: 'uamb-web', version: '0.8.0' });
 const abort = new AbortController();
 let done = false;
 async function run(message) {

@@ -4,10 +4,11 @@
   'use strict';
 
   const labels = {
-    overview:   { kicker:'CONTROL CENTER', title:'Workspace overview', subtitle:'Everything connected to your ChatGPT workspace, at a glance.' },
+    ai:{ kicker:'MCP BRIDGE', title:'AI 接入', subtitle:'原生 MCP 连接与网页自动任务' },
+    overview:   { kicker:'CONTROL CENTER', title:'Workspace overview', subtitle:'Everything connected to your AI workspace, at a glance.' },
     connections:{ kicker:'SECURE TUNNELS', title:'Connections', subtitle:'Manage your Local, Web, and Meta Manager MCP tunnels independently.' },
     folders:    { kicker:'ACCESS MANAGEMENT', title:'Local folders', subtitle:'Choose which folders and mounted drives your Local MCP connection can reach.' },
-    browser:    { kicker:'CHROME INTEGRATION', title:'Browser', subtitle:'Control how ChatGPT interacts with your Chrome session.' },
+    browser:    { kicker:'CHROME INTEGRATION', title:'Browser', subtitle:'Control how your AI interacts with your Chrome session.' },
     peers:      { kicker:'PRIVATE TEAM NETWORK', title:'Team peers', subtitle:'Connect trusted computers, exchange messages and share screens through Tailscale.' },
     fleet:      { kicker:'FLEET MANAGEMENT', title:'Managed devices', subtitle:'Monitor enrolled bridges and distribute verified updates.' },
     activity:   { kicker:'RUNTIME INSIGHTS', title:'Activity & diagnostics', subtitle:'Review recent events, investigate problems and prepare sanitized support reports.' },

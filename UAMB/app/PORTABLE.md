@@ -1,13 +1,10 @@
-# UAMB Local 0.7 · 本地桌面预览 / Desktop preview
+# UAMB 0.8.0 · MCP Bridge
 
+解压后运行 UAMB.exe 或 UAMB。主界面使用上游 MCP Bridge 控制台，侧栏「AI 接入」集中管理其他连接。详见中文使用说明。关闭窗口会最小化，请使用托盘退出。外部客户端启动的服务需在客户端停止。未签名预览版，更新请从 UAMB GitHub 获取。
+Extract and run UAMB.exe or UAMB. The upstream console is the default. Open AI 接入 for additional client profiles and optional web automation. Closing minimizes the application. Quit via the tray. Clients manage their own stdio children. Unsigned preview. Use UAMB GitHub builds for updates.
 
-自动任务请先读《中文使用说明.md》。授权后在对话页按 Alt+Shift+U。For automatic tasks approve in the desktop dashboard, then press Alt+Shift+U on the exact chat page. The instructions below cover manual sharing.
-Windows 或 Linux x64。解压到可信的固定目录，保留所有文件。Windows 双击 UAMB.exe。Linux 在桌面环境运行 ./UAMB。内含 Node.js 24 和 Electron，无需 npm。未签名，请核对 SHA-256 并遵守设备策略。Linux 若缺少系统图形库或 Chromium 沙箱支持，请先修复系统环境。
-Extract the entire archive to a stable, trusted folder on Windows or Linux x64. Start UAMB.exe or ./UAMB in a desktop session. Includes Electron and Node 24. No npm needed. Unsigned preview. Check SHA-256 and respect device policy. Linux requires desktop libraries and Chromium sandbox support.
+- ChatGPT Tunnel: configure OpenAI credentials and distinct tunnel IDs in Settings, then start services in Connections. Requires compatible account and connector access.
+- Native local MCP: save folders and review write and shell permissions. Copy Local or Chrome JSON only into a trusted client's MCP settings. Reissue the profile after changing permissions or moving the application.
+- Browser automation: the UAMB web extension supports compatible page layouts. It is separate from Browser Companion, which manages browser targets for the upstream Chrome tools. No claim of universal website compatibility.
 
-1. 展开网页扩展，选择浏览器，核对路径并注册本机通信。打开扩展目录，按 WEB.md 手动加载并检查连接。Select the browser, confirm registration, open the folder and follow WEB.md to load the extension and test the connection.
-2. “体验”仅查询本机 Node 版本。使用外部工具时，选择“仅共享工具”，审核注册表和工具权限。令牌仅输入扩展弹窗。Demo checks the local Node version. For external tools select Share tools only and review the registry. Enter tokens only in the popup.
-3. 关闭窗口会停止共享。移动程序后重新注册。不同副本共用本机启动脚本。Closing the window stops sharing. Register again after moving. Copies share a native launcher.
-
-预览版仅包含本地网关、工具授权与网页接入。未包含隧道、远程管理和自动更新。应用配置由系统用户目录保存。使用 --check-install 可检查启动与注册读取，无需写入浏览器配置。
-Local gateway, tool approvals and web setup only. No tunnels, remote management or automatic updates. App data uses the system user profile. Use --check-install for a launch and read-only registration check.
+The packaged check (--check-install) opens the upstream dashboard and AI tab without starting tunnels. Build with Node 24, npm, Git and Go 1.27+ via npm ci --ignore-scripts, node node_modules/electron/install.js and npm run build:portable in a fresh checkout.

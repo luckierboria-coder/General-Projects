@@ -54,6 +54,8 @@ app.once('browser-window-created', (_event, win) => {
     }
     try {
       await wait('!gatewayStart.disabled');
+      await run('document.getElementById("tab-ai").click()');
+      await wait('!document.getElementById("panel-ai").hidden && !!originalLocal.onclick && !!copyChrome.onclick');
       if (process.env.GITHUB_ACTIONS === "true") {
         await run('webSetup.open = true; webRegister.click()');
         await wait("webStatus.textContent.includes('Cancelled')");

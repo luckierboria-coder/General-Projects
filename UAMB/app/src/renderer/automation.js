@@ -8,7 +8,7 @@
     const b=el('button',label); b.onclick=fn; return b;
   }
   function edit(c) {
-    $('settings').open=true;
+    $('auto-settings').open=true;
     $('alias').value=c.name;
     $('transport').value=c.type;
     $('endpoint').value=c.command || c.url;
@@ -59,7 +59,7 @@
         button('删除',()=>request('forget',{id:n.id})));
       return row;
     }));
-    $('activity').replaceChildren(...state.logs.slice().reverse().map(l=>
+    $('auto-activity').replaceChildren(...state.logs.slice().reverse().map(l=>
       el('div',new Date(l.time).toLocaleString('zh-CN')+'  '+(l.id || '系统')+'  '+l.message)));
   }
   const selected = ()=>[...$('grants').querySelectorAll('input:checked')].map(box=>box.value);
@@ -78,10 +78,14 @@
     } catch(error){text($('feedback'),error.message);}
   }
   $('transport').onchange=()=>{$('argLabel').hidden=!['stdio','job'].includes(val('transport'));};
-  $('save').onclick=()=>request('save',{name:val('alias'),type:val('transport'),
+  $('auto-save').onclick=()=>request('save',{name:val('alias'),type:val('transport'),
     ...(['stdio','job'].includes(val('transport'))?{command:val('endpoint'),args:val('args')?val('args').split('\n'):[]}:{url:val('endpoint')})});
-  for(const [id,op] of Object.entries({workspace:'workspace',scan:'scan',importFile:'import',panic:'panic',cancelTask:'cancel'}))
+  for(const [id,op] of Object.entries({originalLocal:'originalLocal',originalChrome:'originalChrome',workspace:'workspace',scan:'scan',importFile:'import',panic:'panic',cancelTask:'cancel'}))
     $(id).onclick=()=>request(op);
+  for (const id of ['copyLocal','copyChrome']) $(id).onclick=async()=>{
+    const result=await window.bridge.auto(id);
+    text($('profileStatus'),result.error || (result.copied?'已复制到剪贴板。':'已取消。'));
+  };
   $('enabled').onchange=()=>{
     if (current?.active) request('cancel');
     else $('arm').disabled=!$('enabled').checked;
