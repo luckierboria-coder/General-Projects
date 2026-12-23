@@ -1132,11 +1132,32 @@ async function checkPeers(mode, file, pin) {
   }
 }
 let choosingGatewayFolder = false;
-ipcMain.handle('gateway:control', async (event, action, terminal, browse, checkJS, roots) => {
+const webSetup = require('./desktop-web').desktopWeb({
+  runtime: resolveNodeRuntime,
+  open: folder => shell.openPath(folder),
+  async confirm(browser, file, node, root) {
+    const answer = await dialog.showMessageBox(win, {
+      type: 'question', defaultId: 0, cancelId: 0,
+      buttons: ['取消 / Cancel', '注册 / Register'],
+      message: '为当前用户注册 UAMB Web / Register UAMB Web for ' + browser,
+      detail: '将更新本机通信配置和共享启动脚本，可能影响其他浏览器。扩展仍需手动加载。\nUpdates host registration and shared launcher across browsers. Load the extension manually.\n' +
+        [file, node, root].join('\n')
+    });
+    return !quitting && answer.response === 1;
+  }
+});
+function requireDashboard(event) {
   if (quitting || !win || event.senderFrame !== win.webContents.mainFrame ||
       event.senderFrame.url.split('#')[0] !== require('node:url').pathToFileURL(path.join(__dirname, 'renderer', 'index.html')).href) {
     throw Error('Unavailable');
   }
+}
+ipcMain.handle('web:setup', (event, action, browser) => {
+  requireDashboard(event);
+  return webSetup(action, browser);
+});
+ipcMain.handle('gateway:control', async (event, action, terminal, browse, checkJS, roots) => {
+  requireDashboard(event);
   if (['health', 'review', 'choose', 'approve', 'revoke'].includes(action)) {
     return managePeers(action);
   }

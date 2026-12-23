@@ -34,6 +34,10 @@ let response = 0;
 dialog.showMessageBox = async (_win, options) => {
   assert.equal(options.defaultId, 0);
   assert.equal(options.cancelId, 0);
+  if (options.message.includes('UAMB Web')) {
+    assert.ok(options.detail.includes('org.uamb.web.json'));
+    return { response };
+  }
   assert.ok(options.detail.includes(registry));
   return { response };
 };
@@ -50,6 +54,23 @@ app.once('browser-window-created', (_event, win) => {
     }
     try {
       await wait('!gatewayStart.disabled');
+      if (process.env.GITHUB_ACTIONS === "true") {
+      await run('webSetup.open = true; webRegister.click()');
+      await wait("webStatus.textContent.includes('Cancelled')");
+      response = 1;
+      for (const browser of ['chrome', 'edge']) {
+        await run('webBrowser.value = "' + browser + '"; webBrowser.onchange(); webRegister.click()');
+        await wait("!webRegister.disabled");
+        assert.match(await run('webStatus.textContent'), /Registration matches/);
+        await run('webCheck.click()');
+        await wait("!webCheck.disabled");
+        assert.match(await run('webStatus.textContent'), /Registration matches/);
+        assert.match(await run('webPath.textContent'), /[a-p]{32}/);
+      }
+      response = 0;
+      await run('webSetup.open = false');
+      console.log('Desktop Chrome and Edge registration, cancellation and readback OK');
+      }
       await run('gatewayHealth.closest("details").open = true');
       async function checkHealth(expected) {
         await run('gatewayHealth.click()');

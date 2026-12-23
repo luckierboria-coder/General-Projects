@@ -260,3 +260,18 @@ try {
   else if (page.resume && !page.ambiguous) status('请确认同一账号与对话，再检查本轮请求。Verify the account and conversation before reviewing.');
   else if (page.ambiguous) status('本轮有多个请求，请选中其中一个。Select one matching request.');
 } catch { status('无法访问当前页面 / This page is unavailable'); }
+
+// Independent of page access and linked turns. Never send page data to this diagnostic.
+$('testHost').onclick = async () => {
+  $('testHost').disabled = true;
+  $('hostStatus').textContent = '正在检测 / Testing…';
+  try {
+    const reply = await chrome.runtime.sendNativeMessage('org.uamb.web', {
+      request: { tool: 'local_terminal', arguments: { command: 'node_version' } }
+    });
+    if (!reply?.ok || !/^v\d+\.\d+\.\d+$/.test(reply.value)) throw Error('Diagnostic failed');
+    $('hostStatus').textContent = '本机通信正常 / Connected · Node ' + reply.value;
+  } catch {
+    $('hostStatus').textContent = '连接失败，请核对注册、扩展 ID 和 Node.js。 / Check registration, extension ID and Node.js.';
+  } finally { $('testHost').disabled = false; }
+};

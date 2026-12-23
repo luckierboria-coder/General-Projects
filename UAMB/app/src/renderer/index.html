@@ -85,6 +85,19 @@ Use this URL and Bearer token in a trusted Streamable HTTP client.</p>
 <p>严格 Roots 下不可仅共享工具。仅共享工具时不授予内置目录或终端权限。第三方工具可能写入或联网。停止共享会撤销令牌。<br/>
 Unavailable with strict Roots. Tool-only mode excludes built-in files and diagnostics. External tools may write or use the network. Stop to revoke access.</p>
 <p id="gatewayNotice" role="alert" hidden></p>
+<details class="peer-health" id="webSetup">
+<summary>网页扩展 / Web extension</summary>
+<div class="gateway-row">
+<select id="webBrowser" aria-label="浏览器 / Browser"><option value="chrome">Chrome</option><option value="edge">Edge</option></select>
+<button id="webCheck" class="ghost-btn">检查注册 / Check</button>
+<button id="webRegister" class="primary-btn">注册本机通信 / Register host</button>
+<button id="webOpen" class="ghost-btn">打开扩展目录 / Open folder</button>
+</div>
+<p id="webStatus" role="status"></p>
+<p id="webPath"></p>
+<p>注册后，在 <code id="webAddress">chrome://extensions</code> 开启开发者模式，加载已解压的扩展目录。核对 ID，在扩展中点击“检测连接”。请遵守浏览器管理策略。<br>
+After registration, enable developer mode if permitted, load the unpacked folder, verify its ID and select Test connection in the popup.</p>
+</details>
 <details class="peer-health">
 <summary>已授权 MCP 服务 / Approved MCP servers</summary>
 <p>临时启动已批准的服务进行检测，完成后关闭。Starts approved servers briefly for a one-time check.</p>
