@@ -69,6 +69,7 @@ try {
     await desktop.dispatch('workspace');
     await desktop.dispatch('arm',{href,prompt:'列目录并读文件',tools:['workspace/list','workspace/read'],limit:2});
     await page.bringToFront();
+    const extension = (await browser.extensions()).get(id);
     await page.triggerExtensionAction(extension);
     await popup.evaluate(()=>document.querySelector('#automatic').click());
     let state;
