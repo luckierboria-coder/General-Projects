@@ -103,3 +103,7 @@ Review acceptance, security and log before changes. Use the portable build for a
 ## UAMB-027 · 0.7.1
 
 [PR #39](https://github.com/luckierboria-coder/General-Projects/pull/39) · caf5b02 · [发送诊断 / Send diagnostics](docs/devlogs/2026-12-23-UAMB-027.md)。桌面与扩展一起更新，按说明核实真实 ChatGPT。不要把模拟测试当成真实网页通过。Update both desktop and extension. Keep live ChatGPT acceptance separate from fixture evidence.
+
+## UAMB-028 · 0.7.2
+
+[PR #40](https://github.com/luckierboria-coder/General-Projects/pull/40) · f41197b · [复现与验收 / Reproduction](docs/devlogs/2026-12-23-UAMB-028.md)。升级扩展及桌面后，用固定网址、仅 list/read 的测试目录验证一次首发和两次结果。真实网页尚未验收。Verify one initial submission and two result messages on a live stable URL with only list/read granted.

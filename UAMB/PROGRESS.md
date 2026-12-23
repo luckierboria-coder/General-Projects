@@ -140,3 +140,9 @@ Portable 0.7 adds automatic turns on approved chat URLs, service management, tas
 [首发诊断及验收 / Send diagnostics and acceptance](docs/devlogs/2026-12-23-UAMB-027.md) · agent/codex/uamb-027 · #38 → 1c83810。已复现富文本换行误判，真实 ChatGPT 受访问限制。Rich text false rejection reproduced. Live ChatGPT blocked.
 
 [PR #39](https://github.com/luckierboria-coder/General-Projects/pull/39) · caf5b02 · [构建与测试 / Build and tests](https://github.com/luckierboria-coder/General-Projects/actions/runs/51261829028)。Chrome 富文本模拟页单次连接、三条发送、两次 echo，Windows 便携包 Edge 模拟页列目录及读取通过。下一步用固定网址实际验收。Chrome rich-text fixture verified one connection, three sends and two echo calls. Packaged Edge fixture passed list/read. Live fixed-URL validation remains open.
+
+## 2026-12-23 · UAMB-028 · 0.7.2
+
+agent/codex/uamb-028 · #39 b2dd527 → [动态编辑框与提前提交 / Remount and early submission](docs/devlogs/2026-12-23-UAMB-028.md)。本地复现旧版错过首轮请求，已在模拟页验证修复。真实 ChatGPT 访问受限。Reproduced the missed first request on fixtures. Live acceptance blocked.
+
+[PR #40](https://github.com/luckierboria-coder/General-Projects/pull/40) · f41197b · [Windows / Chrome / Edge CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51272589232)。本地 11 项任务及 4 项打包原生通信测试通过。真实对话仍待核查。Eleven local automation tests and four packaged native tests passed. Live chat remains unverified.

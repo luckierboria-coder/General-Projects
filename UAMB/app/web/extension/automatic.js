@@ -25,20 +25,21 @@ async function pageStep(op, input) {
     if (input.selectors) state.selectors = input.selectors;
     const { reply, send, editor } = state.selectors;
     const replies = () => find(reply || '[data-message-author-role="assistant"],[data-role="assistant"],[data-author="assistant"],[data-testid="assistant-message"],model-response,.assistant-message,.message.assistant');
+    const generating = () => find('button[data-testid="stop-button"],button[aria-label*="停止生成"],button[aria-label="Stop generating"]').length > 0;
     if (op === 'send') {
       stage = 'editor';
-      const fields = find(editor || 'textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]');
+      const locate = () => find(editor || 'textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]');
+      const fields = locate();
       if (!fields.length) fail('missing');
       if (fields.length !== 1) fail('ambiguous');
-      const el = fields[0];
-      const plain = el instanceof HTMLTextAreaElement;
-      const blocked = () => !(plain || el.isContentEditable) ||
+      let el = fields[0];
+      const blocked = () => !(el instanceof HTMLTextAreaElement || el.isContentEditable) ||
         el.matches(':disabled,[readonly],[aria-disabled=true],[aria-readonly=true]') ||
         el.querySelector('img,video,iframe,[contenteditable=false]');
       if (blocked()) fail('blocked');
       // ProseMirror renders one paragraph per line. innerText adds extra blank lines.
       const value = () => {
-        if (plain) return el.value;
+        if (el instanceof HTMLTextAreaElement) return el.value;
         if (el.childNodes.length && [...el.childNodes].every(n=>n.nodeName==='P'))
           return [...el.children].map(p=>p.innerText.replace(/\n$/,'')).join('\n');
         return el.innerText;
@@ -50,21 +51,51 @@ async function pageStep(op, input) {
       check();
       if (document.activeElement !== el) fail('focus');
       if (value().trim()) fail('draft');
+      // A site may submit synchronously from the input handler. Snapshot BEFORE
+      // inserting so even a complete first reply can still be read on the next poll.
+      stage = 'reply';
+      const users = () => find('[data-message-author-role="user"],[data-role="user"],[data-author="user"],[data-testid="user-message"]');
+      const snapshot = nodes => new Map(nodes.map(e=>[e,e.innerText]));
+      const previousUsers = snapshot(users());
+      state.replies = snapshot(replies());
+      state.last = null;
+      const fresh = (nodes, before) => nodes.some(e=>!e.isContentEditable &&
+        !e.closest('form,[role=textbox],[contenteditable]') &&
+        e.innerText !== before.get(e) && e.innerText.includes(input.turn));
+      if (generating()) fail('busy');
       stage = 'insert';
       const inserted = document.execCommand('insertText',false,input.text);
-      // Never retry insertion or clicking. Allow a bounded editor re-render.
-      let problem = 'mismatch', matched = false;
+      // Reacquire the unique editor every tick. Never insert twice, even when
+      // the replacement is empty. Once submission is observed, only listen.
+      let problem = 'mismatch', matched = false, stable = 0;
       for (let n=0;n<40;n++) {
         await new Promise(r=>setTimeout(r,100));
         check();
-        if (!el.isConnected || !visible(el) || blocked()) fail('detached');
+        stage = 'reply';
+        if (fresh(users(),previousUsers) || fresh(replies(),state.replies))
+          return {ok:true,value:'observed'};
+        if (generating()) return {ok:true,value:'uncertain'};
+        stage = 'editor';
+        const current = locate();
+        if (current.length > 1) { stable = 0; problem = 'ambiguous'; continue; }
+        if (current[0] !== el) stable = 0;
+        el = current[0];
+        if (!el?.isConnected || blocked()) { stable = 0; problem = 'detached'; continue; }
         stage = 'mismatch';
         const actual = normalize(value());
         if (actual !== expected) {
-          if (!matched && n<5) continue;
-          fail(!actual && !inserted ? 'insert' : 'mismatch');
+          stable = 0;
+          if (!actual) {
+            if (matched) return {ok:true,value:'uncertain'};
+            problem = inserted ? 'empty' : 'insert';
+            continue;
+          }
+          if (!matched && n<5) { problem = 'mismatch'; continue; }
+          fail('mismatch');
         }
         matched = true;
+        // Allow the host to publish an outgoing message before clicking.
+        if (++stable < 2) { problem = 'detached'; continue; }
         stage = 'button';
         const form = el.closest('form');
         const targets = find(send || 'button[data-testid="send-button"],button[aria-label*="发送"],button[aria-label^="Send"],button[title="发送"],form button[type="submit"],button.send-button')
@@ -73,14 +104,12 @@ async function pageStep(op, input) {
         const button = targets[0];
         if (button.matches('[data-testid="stop-button"],[aria-label*="Stop" i],[aria-label*="停止"],[title*="停止"]')) fail('busy');
         if (button.matches(':disabled,[aria-disabled=true]')) { problem = 'disabled'; continue; }
-        stage = 'reply';
-        state.replies = new Map(replies().map(e=>[e,e.innerText]));
-        state.last = null;
         check();
         stage = 'click';
         button.click();
         return {ok:true,value:true};
       }
+      if (problem === 'empty' || problem === 'detached') return {ok:true,value:'uncertain'};
       fail(problem);
     }
     stage = 'reply';
@@ -89,7 +118,7 @@ async function pageStep(op, input) {
         state.replies.get(e)!==e.innerText && e.innerText.includes(input.turn));
       if (candidates.length>1) fail('ambiguousReply');
       const last = candidates[0];
-      if (!last || last !== replies().at(-1) || find('button[data-testid="stop-button"],button[aria-label*="停止生成"],button[aria-label="Stop generating"]').length) {
+      if (!last || last !== replies().at(-1) || generating()) {
         state.last = null;
         return null;
       }
@@ -158,7 +187,7 @@ async function startAuto() {
     seen.add(message.turn);
     pending = true;
     try {
-      await step('send',message);
+      const delivery = await step('send',message);
       if (stopped || failed) return;
       phase = 'read';
       for (let n=0; n<240 && !stopped && !failed; n++) {
@@ -167,7 +196,7 @@ async function startAuto() {
         const request = await step('read',{turn:message.turn});
         if (request && !stopped && !failed) { pending = false; port.postMessage(request); return; }
       }
-      report('timeout');
+      report(delivery === 'uncertain' ? 'unconfirmed' : 'timeout');
     } catch (error) { report(error.message); }
   });
   try {

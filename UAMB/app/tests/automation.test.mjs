@@ -226,3 +226,42 @@ test('pageStep returns fixed send stages and never clicks after a failed check',
     assert(!JSON.stringify(result).includes('secret'));
   }
 });
+
+test('remounted composers: recheck context, refuse modified drafts and never reinsert', async()=>{
+  for (const mode of ['changed','empty','absent','disabled','stale','account','hidden','restored','outgoing']) {
+    class HTMLTextAreaElement {}
+    let clicks=0, writes=0, ticks=0;
+    const node={closest:()=>null,checkVisibility:()=>true,getBoundingClientRect:()=>({width:1,height:1}),
+      querySelector:()=>null,matches:()=>false,isConnected:true};
+    const box=()=>Object.assign(new HTMLTextAreaElement(),node,{value:'',focus(){}});
+    let field=box();
+    const outgoing={...node,innerText:'task turn123'};
+    const button={...node,click(){clicks++;}};
+    const document={visibilityState:'visible',activeElement:field,
+      querySelector:()=>mode==='account'&&writes?{getAttribute:()=>1}:null,
+      querySelectorAll:s=>{
+        if (s==='editor') return field?[field]:[];
+        if (s==='send') return [button];
+        if (s.includes('="user"')&&(mode==='stale'||(mode==='outgoing'&&ticks>=2))) return [outgoing];
+        return [];
+      },
+      execCommand(){
+        writes++;
+        field.isConnected=false;
+        field=box();
+        field.value=mode==='changed'?'unrelated':mode==='empty'?'':'task turn123';
+        if (mode==='absent') field=null;
+        if (mode==='hidden') document.visibilityState='hidden';
+        if (mode==='disabled'||mode==='restored') field.matches=()=>mode==='disabled'||ticks<4;
+        return true;
+      }};
+    const step=runInNewContext(automatic.split('let running;')[0]+'\npageStep',
+      {document,location:{href:'https://example.org'},HTMLTextAreaElement,setTimeout(fn){ticks++;queueMicrotask(fn);}});
+    await step('init',{run:1});
+    const res=await step('send',{run:1,turn:'turn123',text:'task turn123',selectors:{editor:'editor',send:'send'}});
+    assert.equal(writes,1);
+    assert.equal(clicks,['restored','stale'].includes(mode)?1:0,mode);
+    assert.equal(res.stage||res.value,({changed:'mismatch',empty:'uncertain',absent:'uncertain',
+      disabled:'uncertain',account:'identity',hidden:'hidden',outgoing:'observed',restored:true,stale:true})[mode],mode);
+  }
+});
