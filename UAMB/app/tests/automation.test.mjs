@@ -120,3 +120,28 @@ test('fixed command runs exact user arguments and supports cancellation',async t
   await services.start({name:'long',command:'node',args:[job,cwd,'node','-e','setTimeout(()=>{},30000)']});
   await assert.rejects(services.grant(['long/run']).get('long/run').call({},AbortSignal.timeout(500)));
 });
+
+test('workspace creates five office and CAD formats, refuses overwrite and checks SQLite',async t=>{
+  const dir=tmp(t);
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  await services.start({name:'w',command:'node',args:[resolve('src/workspace.mjs'),dir]});
+  for(const [ext,args] of Object.entries({docx:{title:'标题',paragraphs:['内容']},
+    xlsx:{rows:[['项目',42],['=1+1',3]]},pptx:{slides:[{title:'第一页',body:'内容'}]},
+    dxf:{lines:[[0,0,2,3]]},stl:{triangles:[[[0,0,0],[1,0,0],[0,1,0]]]}})){
+    const key='w/create_'+ext;
+    const grant=services.grant([key]).get(key);
+    const input={path:'test.'+ext,...args};
+    await grant.call(input);
+    const bytes=readFileSync(join(dir,input.path));
+    assert.equal(bytes.subarray(0,2).toString(),ext==='stl'?'so':ext==='dxf'?'0\n':'PK');
+    await assert.rejects(grant.call(input));
+  }
+  const {DatabaseSync}=await import('node:sqlite');
+  const db=new DatabaseSync(join(dir,'test.db'));
+  db.exec('create table sample(i int); insert into sample values(42)');
+  db.close();
+  const query=services.grant(['w/sqlite_read']).get('w/sqlite_read');
+  assert.equal(JSON.parse(await query.call({path:'test.db',table:'sample',limit:1}))[0].i,42);
+  await assert.rejects(query.call({path:'test.db',table:'sample;DROP TABLE sample',limit:1}));
+});

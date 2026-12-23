@@ -1,3 +1,4 @@
+import { registerExports } from './exports.mjs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -74,4 +75,13 @@ tool('check_js','仅检查 JavaScript 语法',{path:file},a=>new Promise((done,f
   const child=spawn(process.execPath,['--check',resolve(a.path)],{env:{},stdio:'ignore',timeout:10000,windowsHide:true});
   child.on('error',fail);child.on('close',code=>done({valid:code===0}));
 }));
+registerExports(tool,resolve,file);
+tool('sqlite_read','只读 SQLite 普通表，最多 30 行',{path:file,table:z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/),limit:z.number().int().min(1).max(30)},a=>{
+  const db=new DatabaseSync(resolve(a.path),{readOnly:true});
+  try {
+    db.exec('PRAGMA trusted_schema=OFF');
+    if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=? AND sql NOT LIKE 'CREATE VIRTUAL%'").get(a.table)) throw Error();
+    return db.prepare('SELECT * FROM "' + a.table + '" LIMIT ?').all(a.limit);
+  } finally {db.close();}
+});
 await server.connect(new StdioServerTransport());
