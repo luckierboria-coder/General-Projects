@@ -1,0 +1,22 @@
+:root { font: 15px/1.55 system-ui, sans-serif; color:#192c45; background:#f3f6fb; }
+body { margin:0 auto; max-width:880px; padding:26px; }
+header { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+header strong { background:#163964; color:white; padding:9px 15px; border-radius:10px; font-size:19px; }
+header span,p { color:#526580; font-size:13px; }
+section { padding:24px; background:white; border:1px solid #dbe3ef; border-radius:16px; }
+h2 { margin:0; font-size:20px; }
+.gateway-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+#gatewayStatus { margin-left:auto; font-size:13px; color:#526580; }
+#gatewayStatus[data-state=running] { color:#087453; }
+label { font-size:13px; flex:1 1 310px; }
+input { accent-color:#145ec3; }
+button,select { cursor:pointer; padding:9px 13px; font:600 13px system-ui; border:1px solid #cbd7e6; border-radius:8px; background:#fff; color:#1e416b; }
+.primary-btn { background:#165db6; color:white; border-color:#165db6; }
+button:hover { filter:brightness(.95); }
+button:disabled { cursor:default; opacity:.55; }
+details { border-top:1px solid #dbe3ef; padding:16px 0 4px; margin-top:14px; }
+summary { cursor:pointer; font-weight:650; }
+details[open] summary { margin-bottom:14px; }
+code, #webPath, #gatewayPeers { overflow-wrap:anywhere; font:13px/1.6 monospace; }
+#gatewayDetails code { display:block; }
+#gatewayNotice { color:#9a3412; }

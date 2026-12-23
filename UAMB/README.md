@@ -2,6 +2,8 @@
 
 **网页优先 / Web first** · [通用扩展安装与自测 / Web setup](app/web/README.md) · [最新路线审核 / Roadmap review](docs/WEB_ROADMAP_REVIEW.md) · [公开页检查 / Public checks](docs/COMPATIBILITY_MATRIX.md)
 
+[Windows / Linux x64 本地桌面预览 · UAMB Local 0.6](app/PORTABLE.md) · [构建 / Build](docs/BUILD_GUIDE.md#portable)
+
 [桌面注册与连接检测 / Desktop registration and connection test](docs/BUILD_GUIDE.md#web-setup)
 
 Web 0.6 可生成授权工具清单，打开弹窗时识别代码块或独立段落中的本轮请求。用户逐次批准，核对结果后复制或填入空白编辑框。同标签刷新后可核对身份并恢复未使用的轮次。无网站白名单，真实平台兼容性待验收。

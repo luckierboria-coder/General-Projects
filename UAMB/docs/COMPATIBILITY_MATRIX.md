@@ -9,7 +9,7 @@
 | [Codex CLI 0.179.0](M1_ACCEPTANCE.md) | stdio 读文件、pwd、拒绝越界和组合命令，严格模式无工具 / read, pwd and denial checks, no tools in strict mode |
 | 通用 Browser Bridge · MV3 | Partial · Chrome 工具栏授权、双来源模拟页、按轮确认 / toolbar action, two fixture origins, linked approvals |
 | 真实对话 / Live AI conversations | Unverified · 包括 ChatGPT Plus / Instant、Claude、Gemini、Codex、Grok、DeepSeek、Qwen、Kimi、WorkBuddy 及其他网站 / all providers, no allowlist |
-| Edge | 双平台注册已测，浏览器实测待完成 / registration verified, browser pending |
+| Edge | Windows Edge 扩展本机诊断通过 / Windows Edge native diagnostic verified |
 | Firefox、Safari、移动端 / mobile | 当前无对应扩展包 / no extension build |
 | @modelcontextprotocol/server-filesystem 2.5.0 | Linux Node 24 stdio read_text_file and pinned resource verified / 文本工具及单文件资源已验证 |
 | Resources, templates, prompts | 同名双服务夹具通过 / tested with two fixture peers |
@@ -66,3 +66,8 @@ Chrome fixtures passed same-URL isolation and reload reconfirmation. Public prob
 
 Windows、Linux 的 Electron CI 验证 Chrome、Edge 注册和检查。Linux Chrome 模拟页验证真实 Native Messaging。Edge 浏览器通信、真实模型对话和安装版桌面程序未验收。
 Windows and Linux Electron CI verified Chrome and Edge registration. Linux Chrome fixtures exercised actual native messaging. Edge messaging, live model conversations and installed desktop builds remain unverified.
+
+## UAMB-025 · 本地桌面 / Local desktop
+
+Windows Edge 159.0.4402.55 扩展调用本机宿主返回 Node v24.24.0。Windows 和 Linux x64 便携版通过 CI 启动检查。未验证 Edge AI 对话、Linux Edge、macOS、ARM 和安装向导。
+Windows Edge returned the local Node version. Both x64 portable builds passed startup CI. Edge AI chats, Linux Edge, macOS, ARM and installers remain unverified.

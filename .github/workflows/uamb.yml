@@ -115,3 +115,58 @@ jobs:
         run: xvfb-run -a node_modules/.bin/electron --no-sandbox desktop-smoke.cjs
       - if: runner.os == 'Windows'
         run: node node_modules/electron/cli.js desktop-smoke.cjs
+  edge:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: UAMB/app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build:web
+      - run: node tests/web-edge.mjs
+        env:
+          WEB_DIR: dist/uamb-web/web
+  portable:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[portable]')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: UAMB/app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm run build:portable
+      - if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a dist/UAMB/UAMB --no-sandbox --check-install
+          tar -C dist -czf UAMB-Linux-x64.tar.gz UAMB
+      - if: runner.os == 'Windows'
+        run: |
+          $proc = Start-Process -FilePath dist/UAMB/UAMB.exe -ArgumentList '--check-install' -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw "UAMB exit $($proc.ExitCode)" }
+          7z a -tzip UAMB-Windows-x64.zip ./dist/UAMB
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UAMB-${{ runner.os }}-x64
+          path: UAMB/app/UAMB-*-x64.*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

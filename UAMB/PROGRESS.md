@@ -124,3 +124,8 @@ Web 0.5 offers same-tab reload recovery for an unused turn with fresh confirmati
 
 [Web 0.6](app/web/README.md) 新增桌面端 Chrome 与 Edge 本机通信注册和检查、打开目录及弹窗连接检测。[复审](docs/devlogs/2026-12-23-UAMB-024.md)。M2 部分完成。
 Web 0.6 adds desktop Chrome and Edge registration, inspection, folder opening and a popup connection test. M2 remains partial.
+
+## UAMB-025 · agent/codex/uamb-025
+
+[UAMB Local 0.6](app/PORTABLE.md) Windows、Linux x64 便携预览通过 CI 启动检查。Windows Edge 已从扩展取得 Node 版本。[复审](docs/devlogs/2026-12-23-UAMB-025.md)。M2 部分完成。
+Portable x64 previews passed launch checks on both systems. The Edge popup returned the Node version. M2 remains partial.

@@ -183,3 +183,18 @@ npm start
 
 仅在隔离 CI 中运行 desktop-smoke.cjs。注册测试会更新当前用户的真实本机通信配置。注册确认弹窗以测试替身代替。
 Run desktop-smoke.cjs only on isolated CI machines. Registration checks modify real per-user configuration with confirmation dialogs stubbed.
+
+<a id="portable"></a>
+## UAMB-025 · 本地便携版 / Local portable
+
+使用干净的 app 工作目录，Windows 或 Linux x64，官方 Node.js 24。构建脚本只向新建的 dist/UAMB 写入，不与旧包混用。保留完整目录及许可证。
+Use a clean app checkout on Windows or Linux x64 with official Node 24. The script stages a fresh dist/UAMB and refuses to mix with prior builds. Retain all files and licenses.
+
+```sh
+npm ci --ignore-scripts
+node node_modules/electron/install.js
+npm run build:portable
+```
+
+运行 dist/UAMB/UAMB.exe 或 dist/UAMB/UAMB，追加 --check-install 执行只读启动测试。Windows 压缩为 ZIP，Linux 用 tar 保留执行位。推送提交标题包含 [portable] 时 CI 构建两端并保存七天。上游完整发行命令仍要求隧道程序。详见[使用说明](../app/PORTABLE.md)。
+Launch dist/UAMB/UAMB.exe or dist/UAMB/UAMB. Append --check-install for read-only startup checks. Archive Windows as ZIP and Linux with tar to preserve permissions. A push containing [portable] triggers both builds with seven-day retention. Upstream full distribution commands still require tunnel binaries.

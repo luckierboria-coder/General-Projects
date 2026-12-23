@@ -177,3 +177,11 @@ Chrome fixtures passed same-URL isolation, close cleanup, reload confirmation, u
 
 [Windows](https://github.com/luckierboria-coder/General-Projects/actions/runs/51214232939/job/158188159057) 和 [Linux](https://github.com/luckierboria-coder/General-Projects/actions/runs/51214232939/job/158188158727) Electron 在模拟确认框下验证取消、Chrome 与 Edge 注册及回读。[Chrome](https://github.com/luckierboria-coder/General-Projects/actions/runs/51214232939/job/158188158695) 扩展连接测试返回 Node 版本，当前轮次未变。Linux 源码和解压包原生测试各 4/4，含错误扩展来源、被替换的启动脚本和只读检查。解压包网关 51/51。未自动操作系统文件管理器、加载 Edge 或登录真实账号。
 Electron on Windows and Linux verified cancellation, registration and readback for Chrome and Edge with dialog stubs. Chrome returned the Node version without consuming a turn. Linux native tests passed 4/4 in source and archive, including wrong pairing, changed launcher and read-only checks. Extracted gateway passed 51/51. File manager, Edge browser and live account interactions remain untested.
+
+## UAMB-025
+
+[Windows Edge](https://github.com/luckierboria-coder/General-Projects/actions/runs/51215462808/job/158192267310) 在独立临时配置安装扩展，弹窗取得 Node v24.24.0。[Windows](https://github.com/luckierboria-coder/General-Projects/actions/runs/51215763022/job/158193258849) 和 [Linux](https://github.com/luckierboria-coder/General-Projects/actions/runs/51215763022/job/158193259016) 运行便携程序 --check-install，验证窗口加载、网关停止状态和本机注册读取。
+Edge loaded the extension in an isolated profile and returned the correct Node version. Windows and Linux CI launched both portable binaries and verified dashboard loading, stopped gateway and registration inspection.
+
+工作区另行组装的两份包应用目录一致。Linux 原生通信 4/4，网关及桌面选测 9/9。无显示器模式启动失败，改用 Xvfb 解压自检退出码 0。Windows ZIP 完整性及内置 Node 校验通过，工作区未执行该 EXE。未验证在线 AI 会话。
+Both workspace archives contain identical application trees. Linux native tests 4/4, selected gateway and desktop tests 9/9. Headless launch failed. Under Xvfb the extracted Linux self-test exited 0. Windows archive integrity and embedded Node digest verified. The local Windows copy was not executed. No live AI chats.
