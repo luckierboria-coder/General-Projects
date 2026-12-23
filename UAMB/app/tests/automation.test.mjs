@@ -1,0 +1,172 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+import {tmpdir} from 'node:os';
+import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {Services,normalize} from '../src/services.mjs';
+import {manager} from '../src/automation.mjs';
+import {connect} from 'node:net';
+import {taskPlan,arm} from '../src/task.mjs';
+import {ticket,address} from '../web/channel.mjs';
+
+function tmp(t) {
+  const dir=mkdtempSync(join(tmpdir(),'uamb tests '));
+  t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:5}));
+  return dir;
+}
+
+test('concurrent stdio, bearer HTTP and SSE, validation, stop and denial', {timeout:30000}, async t=>{
+  const dir=tmp(t);
+  writeFileSync(join(dir,'test.txt'),'hello');
+  const token=randomBytes(32).toString('hex');
+  const child=spawn(process.execPath,['gateway.mjs',dir,'--http','0'],{env:{...process.env,UAMB_TOKENS:token}});
+  const pool=new Services(process.execPath);
+  t.after(async()=>{await pool.close();child.kill();});
+  const [line]=await once(child.stderr,'data');
+  const url=line.toString().trim().split(' ')[1];
+  assert.throws(()=>normalize('bad',{url:'http://example.org/mcp'}));
+  await Promise.all([
+    pool.start({name:'http',type:'http',url:url+'/mcp'},token),
+    pool.start({name:'sse',type:'sse',url:url+'/sse'},token),
+    pool.start({name:'local',command:'node',args:[resolve('src/workspace.mjs'),dir]})
+  ]);
+  assert.equal(pool.list().length,3);
+  assert.throws(()=>pool.grant(['local/no']));
+  const tools=pool.grant(['local/read','local/write','http/local_read_file','sse/local_read_file']);
+  for(const name of ['http/local_read_file','sse/local_read_file','local/read'])
+    assert.match(await tools.get(name).call({path:'test.txt'}),/hello/);
+  await assert.rejects(tools.get('local/read').call({path:'../outside'}));
+  await assert.rejects(tools.get('local/read').call({path:1}));
+  const backup=JSON.parse(await tools.get('local/write').call({path:'test.txt',text:'changed'}));
+  assert.equal(readFileSync(join(dir,backup.backup),'utf8'),'hello');
+  await pool.stop('local');
+  await assert.rejects(tools.get('local/read').call({path:'test.txt'}));
+});
+
+test('restore config without resuming grants, cancellation and emergency stop',async t=>{
+  const storage=tmp(t);
+  let stopped=false;
+  const options={storage,base:resolve('src'),runtime:process.execPath,choose:()=>storage,
+    confirm:()=>true,notify:()=>{},stopGateway:()=>{stopped=true;}};
+  const m=manager(options);
+  await m.dispatch('save',{name:'fixture',command:'node',args:[resolve('tests/fixtures/approved.mjs')]});
+  await m.dispatch('start',{name:'fixture',token:'SECRET'});
+  assert.equal((await m.dispatch('state')).peers.length,1);
+  await m.dispatch('panic');
+  assert(stopped);
+  const restored=await manager(options).dispatch('state');
+  assert.equal(restored.peers.length,0);
+  assert.equal(restored.configs.length,1);
+  assert(!JSON.stringify(restored).includes('SECRET'));
+});
+
+test('reject other URLs, ungranted calls, replay and late results', {timeout:15000}, async t=>{
+  const dir=tmp(t);
+  const key=process.platform==='win32'?'USERPROFILE':'HOME';
+  const old=process.env[key];process.env[key]=dir;
+  t.after(()=>{process.env[key]=old;});
+  let count=0;
+  const grants=new Map([['a/b',{schema:{type:'object'},call:()=>++count}]]);
+  const href='https://example.com/chat';
+  for(const mode of ['wrong','denied','replay','cancel']) {
+    const plan=taskPlan({href,prompt:'hello',limit:2},grants);
+    let reason;
+    const task=await arm(plan,grants,(text,end)=>{if(end)reason=text;});
+    const socket=connect(address(readFileSync(ticket(),'utf8')));
+    const send=async msg=>{
+      const data=Buffer.from(JSON.stringify(msg)),head=Buffer.alloc(4);head.writeUInt32LE(data.length);
+      socket.write(Buffer.concat([head,data]));
+      const [reply]=await once(socket,'data');
+      return JSON.parse(reply.subarray(4));
+    };
+    const init=await send({action:'automate',href:mode==='wrong'?href+'2':href});
+    if (mode==='cancel') task.stop();
+    else if(mode!=='wrong'){
+      const req={uamb:init.turn,tool:mode==='denied'?'a/x':'a/b',arguments:{}};
+      const res=await send(req);
+      if(mode==='replay'){assert.notEqual(res.turn,init.turn); await send(req);}
+    }
+    assert(reason && reason!=='已完成');
+    socket.destroy();
+  }
+  assert.equal(count,1);
+});
+
+test('paginated resources and prompts expose only individually granted entries', async t=>{
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  await services.start({name:'catalog',command:'node',args:[resolve('tests/fixtures/catalog.mjs'),'one']});
+  const names=services.list()[0].tools;
+  const [read,prompt]=['readme','ask'].map(s=>'catalog/'+names.find(n=>n.endsWith('-'+s)));
+  const grant=services.grant([read,prompt]);
+  assert.deepEqual(await grant.get(read).call({}),['one:demo://shared/readme']);
+  await assert.rejects(grant.get(read).call({uri:'demo://shared/private'}));
+  assert.equal((await grant.get(prompt).call({topic:'ok'}))[0].text,'one:ok');
+  await assert.rejects(grant.get(prompt).call({}));
+});
+
+test('fixed command runs exact user arguments and supports cancellation',async t=>{
+  const cwd=tmp(t);
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  const job=resolve('src/job.mjs');
+  await services.start({name:'build',command:'node',args:[job,cwd,'node','--version']});
+  const tool=services.grant(['build/run']).get('build/run');
+  const reply=JSON.parse(await tool.call({}));
+  assert.equal(reply.code,0);assert.equal(reply.output.trim(),process.version);
+  await services.start({name:'long',command:'node',args:[job,cwd,'node','-e','setTimeout(()=>{},30000)']});
+  await assert.rejects(services.grant(['long/run']).get('long/run').call({},AbortSignal.timeout(500)));
+});
+
+test('workspace creates five office and CAD formats, refuses overwrite and checks SQLite',async t=>{
+  const dir=tmp(t);
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  await services.start({name:'w',command:'node',args:[resolve('src/workspace.mjs'),dir]});
+  for(const [ext,args] of Object.entries({docx:{title:'标题',paragraphs:['内容']},
+    xlsx:{rows:[['项目',42],['=1+1',3]]},pptx:{slides:[{title:'第一页',body:'内容'}]},
+    dxf:{lines:[[0,0,2,3]]},stl:{triangles:[[[0,0,0],[1,0,0],[0,1,0]]]}})){
+    const key='w/create_'+ext;
+    const grant=services.grant([key]).get(key);
+    const input={path:'test.'+ext,...args};
+    await grant.call(input);
+    const bytes=readFileSync(join(dir,input.path));
+    assert.equal(bytes.subarray(0,2).toString(),ext==='stl'?'so':ext==='dxf'?'0\n':'PK');
+    await assert.rejects(grant.call(input));
+  }
+  const {DatabaseSync}=await import('node:sqlite');
+  const db=new DatabaseSync(join(dir,'test.db'));
+  db.exec('create table sample(i int); insert into sample values(42)');
+  db.close();
+  const query=services.grant(['w/sqlite_read']).get('w/sqlite_read');
+  assert.equal(JSON.parse(await query.call({path:'test.db',table:'sample',limit:1}))[0].i,42);
+  await assert.rejects(query.call({path:'test.db',table:'sample;DROP TABLE sample',limit:1}));
+});
+
+test('reconnect rotates the grant and keeps an old request from running', {timeout:15000},async t=>{
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  await services.start({name:'demo',command:'node',args:[resolve('tests/fixtures/approved.mjs')]});
+  const peer=services.peers.get('demo'),old=peer.generation;
+  const grant=services.grant(['demo/echo']).get('demo/echo');
+  await peer.client.close();
+  for(let i=0;i<60 && peer.generation===old;i++) await new Promise(r=>setTimeout(r,100));
+  assert.notEqual(old,peer.generation);
+  await assert.rejects(grant.call({text:'stale'}));
+  const result=await services.grant(['demo/echo']).get('demo/echo').call({text:'fresh'});
+  assert.equal(JSON.parse(result).text,'fresh');
+});
+
+test('manually saved notes persist independently of transient results',async t=>{
+  const storage=tmp(t);
+  const create=()=>manager({runtime:process.execPath,storage,notify:()=>{}});
+  const state=await create().dispatch('note',{text:'project milestone'});
+  const restored=await create().dispatch('state');
+  assert.equal(restored.notes[0].text,'project milestone');
+  assert.equal(restored.answer,'');
+  await create().dispatch('forget',{id:state.notes[0].id});
+  assert.deepEqual((await create().dispatch('state')).notes,[]);
+});

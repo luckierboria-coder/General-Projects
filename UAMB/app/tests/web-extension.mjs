@@ -1,4 +1,6 @@
 // Adapted from the upstream Browser Companion extension harness.
+import { Services } from '../src/services.mjs';
+import { arm, taskPlan } from '../src/task.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, cpSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -321,6 +323,48 @@ try {
   console.log('Reload denial: explicit end, account marker mismatch and expired checkpoint OK');
   console.log('Linked turns: discovery, rotation, token binding, replay denial, account marker and reload OK');
   await open('localhost', '/b', diagnostic);
+  await page.bringToFront();
+  await page.evaluate(() => {
+    document.body.innerHTML = '<textarea></textarea><button aria-label="发送">发送</button>';
+    window.sent = [];
+    document.querySelector('button').onclick = () => {
+      const el = document.querySelector('textarea');
+      const text = el.value;
+      el.value = '';
+      window.sent.push(text);
+      const uamb = window.sent.length === 1 ? text.match(/本轮编号 ([a-f0-9]{32})/)[1] : JSON.parse(text).next;
+      const reply = document.createElement('article');
+      reply.dataset.role = 'assistant';
+      reply.textContent = JSON.stringify(window.sent.length<3 ?
+        {uamb,tool:'demo/echo',arguments:{text:'轮次'+window.sent.length}} : {uamb,done:true,answer:'完成'});
+      document.body.append(reply);
+    };
+  });
+  const services = new Services(process.execPath);
+  const previous = process.env.HOME;
+  process.env.HOME = temp;
+  try {
+    await services.start({name:'demo',command:'node',args:[entry]});
+    const grants = services.grant(['demo/echo']);
+    const plan = taskPlan({href:page.url(),limit:2,prompt:'两次 echo'},grants);
+    let finish;
+    const done = new Promise(resolve=>{finish=resolve;});
+    const task = await arm(plan,grants,(text,end)=>{console.log('AUTO',text); if(end)finish(text);});
+    const deadline = setTimeout(()=>task.stop('超时'),25000);
+    await popup.evaluate(()=>document.querySelector('#automatic').click());
+    const reason = await done;
+    clearTimeout(deadline);
+    assert.equal(reason,'已完成');
+    const sent = await page.evaluate(()=>window.sent);
+    assert.equal(sent.length,3);
+    assert(!sent[0].includes('private'));
+    assert.equal(JSON.parse(JSON.parse(sent[2]).result).text,'轮次2');
+    console.log('AUTO browser + native + stdio two calls and completion OK');
+  } finally {
+    await services.close();
+    process.env.HOME = previous;
+  }
+  await open('localhost','/b',diagnostic);
   const other = await browser.newPage();
   await other.bringToFront();
   await click('#run');

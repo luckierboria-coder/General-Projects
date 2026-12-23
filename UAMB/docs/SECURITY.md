@@ -129,3 +129,16 @@ The desktop main frame can request fixed operations for supported browsers. Path
 
 本地窗口独立使用沙箱、上下文隔离和受限预加载接口。只提供网关、工具审核和网页接入。未启用上游隧道、远程控制和自动更新。便携包未签名。请使用可信来源，核对校验值，保留浏览器和系统安全策略。注册会引用解压位置，不能置于他人可写的目录。
 The sandboxed local window uses context isolation and limited preload methods. It exposes the gateway, tool approvals and web setup. No upstream tunnels, remote controls or automatic updater. Archives are unsigned. Verify checksums and retain browser and OS policy. Registration points into the extracted installation. Keep it out of directories writable by others.
+
+## UAMB-026 · 自动任务 / Automatic tasks
+
+默认关闭。用户在本机核对指定 URL、工具列表、上限和数据去向，并在目标标签启动。自动任务与手动轮次使用独立通道。一个本机用户运行一个前台任务。浏览器只访问已激活的当前标签。随机命名的本机管道或 Unix 套接字通过用户主目录 .uamb-local/active 定位。该文件是临时访问凭据，须保护本机用户目录，不要放入共享目录或交给工具。安全边界不覆盖同账号恶意进程。
+
+Off by default. Authorize the exact URL, tools, limit and destination, then activate the target tab. Automatic and manual turns have separate paths. One foreground task per user. The per-user .uamb-local/active file names a random local pipe or Unix socket and must remain private. Malicious processes under the same OS account are outside this isolation model.
+
+网页能伪造助手回复和工具请求。轮次号只防止误用和重放，不验证作者身份。只允许已授权工具，调用前消耗编号。结果发送给网页，可能包含敏感信息。不要对不可信页面授权。服务承诺和工具说明均不构成安全保证。写文件与执行编译组合可能运行生成的代码。固定命令、第三方 stdio 进程使用当前用户权限，目录选择并非系统沙箱。开始前核对所有参数。使用独立低权限账户和无敏感数据的测试目录，避免并发修改。配置、笔记、CSS 选择器、工具名称和运行事件明文保存。认证输入不写入配置。
+
+Pages can forge assistant replies. Turn IDs limit replay but do not authenticate authors. Results go to the site. Do not trust tool descriptions or grant sensitive access. Writing files together with running builds can execute generated code. Fixed jobs and third-party stdio programs run as the OS user. Folder selection is not OS sandboxing. Review arguments, avoid concurrent external mutation and isolate sensitive data. Config, notes, selector profiles, tool names and event metadata are plaintext. The secret field is not persisted.
+
+自动调用失败、终止或重连均不重放。停止不能保证撤回外部操作或清理服务自行派生的全部进程。新连接需要重新授权工具。浏览器导航、标记变化或重载结束自动任务。无标记且不换地址的身份变化无法可靠识别。远程服务仅通过指定 HTTPS 来源，禁止重定向，回环 127.0.0.1 可用 HTTP。非回环令牌仅提交至用户明确启动的服务。没有自动 OAuth 流程。
+Failed, stopped and reconnected tasks do not replay. Stop cannot undo external effects or guarantee descendant termination. Reconnected tools require fresh grants. Navigation, observed identity changes and reloads abort automated work. Invisible same-URL account changes remain undetectable. Use HTTPS with an explicit token outside IPv4 loopback. No redirects or automatic OAuth.

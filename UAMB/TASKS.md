@@ -31,3 +31,4 @@
 | UAMB-023 | Codex | 022 | 刷新恢复和标签隔离通过模拟页验证 / reload and tab isolation verified on fixtures |
 | UAMB-024 | Codex | 023 | 桌面注册与弹窗诊断已验证 / desktop registration and popup diagnostic verified |
 | UAMB-025 | Codex | 024 | 桌面启动与 Edge 本机通信通过 / desktop launch and Edge native messaging passed |
+| UAMB-026 | Codex | 025 | 自动任务和服务管理通过模拟对话验证 / automation and service management verified on fixtures |

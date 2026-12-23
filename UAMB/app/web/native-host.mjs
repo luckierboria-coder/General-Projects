@@ -1,5 +1,7 @@
 // Adapted from bundled/browser-companion/native-host.mjs (MIT).
 // Chrome Native Messaging host. Only the paired extension can use these narrow commands.
+import { connect } from 'node:net';
+import { ticket, address } from './channel.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -22,7 +24,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { connection, validate } from './extension/request.mjs';
 
-const client = new Client({ name: 'uamb-web', version: '0.6.0' });
+const client = new Client({ name: 'uamb-web', version: '0.7.0' });
 const abort = new AbortController();
 let done = false;
 async function run(message) {
@@ -89,6 +91,17 @@ process.stdin.on('data', chunk => {
   started = true;
   let message;
   try { message = JSON.parse(buffer.subarray(4).toString()); } catch { process.exit(3); }
+  if (message.action === 'automate') {
+    clearTimeout(timer);
+    try {
+      const channel = connect(address(fs.readFileSync(ticket(),'utf8')));
+      channel.on('error', () => process.exit(2));
+      channel.on('close', () => process.exit(0));
+      channel.write(buffer);
+      process.stdin.pipe(channel).pipe(process.stdout);
+    } catch { process.exit(2); }
+    return;
+  }
   run(message).then(send, () => send({ ok: false })).finally(() => {
     done = true;
     if (abort.signal.aborted) clearTimeout(timer);

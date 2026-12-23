@@ -198,3 +198,16 @@ npm run build:portable
 
 运行 dist/UAMB/UAMB.exe 或 dist/UAMB/UAMB，追加 --check-install 执行只读启动测试。Windows 压缩为 ZIP，Linux 用 tar 保留执行位。推送提交标题包含 [portable] 时 CI 构建两端并保存七天。上游完整发行命令仍要求隧道程序。详见[使用说明](../app/PORTABLE.md)。
 Launch dist/UAMB/UAMB.exe or dist/UAMB/UAMB. Append --check-install for read-only startup checks. Archive Windows as ZIP and Linux with tar to preserve permissions. A push containing [portable] triggers both builds with seven-day retention. Upstream full distribution commands still require tunnel binaries.
+
+## UAMB-026 · 0.7
+
+使用上面的便携版命令。新增自动任务仅在便携主入口启用。Windows 构建在打包后用 Edge、已打包的管理器及内置 Node 执行模拟网页双工具验收。Electron 为 42.11.18。工作目录与固定命令均作为独立 stdio MCP 服务打包。
+Use the portable build above. Only the portable entry enables the new task dashboard. Windows packaging exercises Edge against the packaged manager and embedded Node on a fixture page. Electron 42.11.18. The workspace and fixed jobs run as separate stdio services.
+
+```sh
+node --test tests/automation.test.mjs
+npm audit --omit=dev
+```
+
+CI 中 web 任务验证 Chrome 自动流程。推送带 [portable] 的提交可重新生成两端压缩包。Windows 构建使用独立临时用户，禁止在个人账号运行 tests/web-edge.mjs。
+The web job verifies Chrome automation. Push with [portable] for both archives. Only run Windows Edge checks on a disposable CI account.

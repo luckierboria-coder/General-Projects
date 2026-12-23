@@ -129,3 +129,8 @@ Web 0.6 adds desktop Chrome and Edge registration, inspection, folder opening an
 
 [UAMB Local 0.6](app/PORTABLE.md) Windows、Linux x64 便携预览通过 CI 启动检查。Windows Edge 已从扩展取得 Node 版本。[复审](docs/devlogs/2026-12-23-UAMB-025.md)。M2 部分完成。
 Portable x64 previews passed launch checks on both systems. The Edge popup returned the Node version. M2 remains partial.
+
+## UAMB-026 · agent/codex/uamb-026
+
+[0.7 自动任务与服务管理](docs/ACCEPTANCE-026.md) · 便携版在已核对的对话网址上逐轮执行受限任务。服务配置、工具权限、历史、笔记、取消和紧急停止已接入中文桌面入口。真实平台、协议与安装仍有未验收范围。
+Portable 0.7 adds automatic turns on approved chat URLs, service management, task grants, history, notes and emergency stop. Live platforms, protocol coverage and distribution remain partial.

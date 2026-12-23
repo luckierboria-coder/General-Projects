@@ -185,3 +185,11 @@ Edge loaded the extension in an isolated profile and returned the correct Node v
 
 工作区另行组装的两份包应用目录一致。Linux 原生通信 4/4，网关及桌面选测 9/9。无显示器模式启动失败，改用 Xvfb 解压自检退出码 0。Windows ZIP 完整性及内置 Node 校验通过，工作区未执行该 EXE。未验证在线 AI 会话。
 Both workspace archives contain identical application trees. Linux native tests 4/4, selected gateway and desktop tests 9/9. Headless launch failed. Under Xvfb the extracted Linux self-test exited 0. Windows archive integrity and embedded Node digest verified. The local Windows copy was not executed. No live AI chats.
+
+## UAMB-026 · 0.7
+
+- [Chrome](https://github.com/luckierboria-coder/General-Projects/actions/runs/51223388319/job/158218683670) 模拟页实际发送工具清单、两次 stdio echo、两次自动结果及完成信号。 / Two real stdio calls in a scripted chat.
+- [Windows Edge 便携版](https://github.com/luckierboria-coder/General-Projects/actions/runs/51223388319/job/158218683813) 加载已打包扩展，经原生通道调用已打包管理器和内置 Node，先列目录再读取 example.txt，校验结果字符串和最终答复。 / Packaged manager, extension, native host and embedded Node listed and read a real fixture file.
+- 自动化测试 8/8。三种传输并行、授权、配置恢复、重连、资源与提示词、重放、取消、笔记、文件导出及 SQLite。 / Eight automation checks cover transports, permissions, recovery, replay, cancellation, notes and formats.
+- 本地额外用官方 Filesystem 2.5.0 读取临时文件。打包代码创建的五种文件分别由 python-docx、openpyxl、python-pptx、ezdxf、VTK 读回。并非原生应用验收。 / Independent file readers passed. No native application certification.
+- npm audit --omit=dev 报告 0 项。完整审计在开发依赖中报告 5 高、5 中，集中在原发行工具链。未将其视作安全验收通过。 / Production dependency audit zero. Five high and five moderate development findings remain. Full security review pending.

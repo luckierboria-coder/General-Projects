@@ -94,3 +94,8 @@ Review 024 first. Register from one location. Prioritize Edge browser messaging,
 
 先读[复审](docs/devlogs/2026-12-23-UAMB-025.md)。使用便携版只注册一次，移动目录后重新注册。下一阶段验证完整解压路径下的注册、实际网页多轮交互与更新迁移。用户计划自己测试账号。不要把 Edge 本机诊断当作账号对话验收。
 Review 025 first. Register one installation and repeat after moving it. Next verify registration after extraction, real web conversations and upgrade migration. The user plans account testing. Edge native diagnostics do not certify conversations.
+
+## UAMB-026 · 0.7
+
+先读[验收表](docs/ACCEPTANCE-026.md)、[安全边界](docs/SECURITY.md)及[日志](docs/devlogs/2026-12-23-UAMB-026.md)。请使用便携构建验证自动任务，npm start 仍为原桌面入口。优先记录受许可的真实账号双轮验证、自动任务中断恢复和远程授权。不要用公开页诊断代替真实模型调用。不要升级为默认全盘或任意命令权限。
+Review acceptance, security and log before changes. Use the portable build for automation. npm start remains the inherited dashboard. Prioritize permitted live-account runs, interrupted tasks and remote authorization. Never infer real model calls from public probes. Do not default to disk-wide access or arbitrary shell commands.
