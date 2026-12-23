@@ -131,6 +131,11 @@ try {
     await popup.reload();
     await waitPopup(() => !document.querySelector('#discover').disabled);
   }
+  await click('#testHost');
+  await waitPopup(() => !document.querySelector('#testHost').disabled);
+  assert.match(await read('#hostStatus'), /Connected/);
+  assert((await read('#turn')).includes(first.slice(0, 8)));
+  console.log('Popup native diagnostic preserves linked turn OK');
   await showRequest(first);
   await showRequest(first);
   assert.match(await read('#notice'), /Select one/);

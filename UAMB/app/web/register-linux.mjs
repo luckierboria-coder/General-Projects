@@ -1,3 +1,4 @@
+import { matches } from './registration-check.mjs';
 // Adapted from bundled/browser-companion (MIT).
 // Explicit registration only. No Chrome launch, policy change, or extension installation.
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';import {createHash} from 'node:crypto';
@@ -12,12 +13,17 @@ const key=Buffer.from(JSON.parse(fs.readFileSync(path.join(root,'extension','man
 const id=createHash('sha256').update(key).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));
 const folder=path.join(userData,'NativeMessagingHosts');
 const wrapperDir=path.join(config,'uamb-web','native-hosts');
-fs.mkdirSync(folder,{recursive:true,mode:0o700});fs.mkdirSync(wrapperDir,{recursive:true,mode:0o700});
+
 const wrapper=path.join(wrapperDir,'uamb-web-host');
 const quote=s=>"'"+s.replaceAll("'","'\"'\"'")+"'";
-fs.writeFileSync(wrapper,'#!/bin/sh\nexec '+quote(runtime)+' '+quote(path.join(root,'native-host.mjs'))+' "$@"\n',{mode:0o700});
-fs.chmodSync(wrapper,0o700);
+const script='#!/bin/sh\nexec '+quote(runtime)+' '+quote(path.join(root,'native-host.mjs'))+' "$@"\n';
 const host={name:'org.uamb.web',description:'UAMB Web',path:wrapper,type:'stdio',allowed_origins:['chrome-extension://'+id+'/']};
 const hostFile=path.join(folder,host.name+'.json');
-fs.writeFileSync(hostFile,JSON.stringify(host,null,2)+'\n',{mode:0o600});
-console.log(JSON.stringify({hostFile,wrapper,extension:path.join(root,'extension'),extensionId:id}));
+if(!args.includes('--check')){
+  fs.mkdirSync(folder,{recursive:true,mode:0o700});fs.mkdirSync(wrapperDir,{recursive:true,mode:0o700});
+  fs.writeFileSync(wrapper,script,{mode:0o700});
+  fs.chmodSync(wrapper,0o700);
+  fs.writeFileSync(hostFile,JSON.stringify(host,null,2)+'\n',{mode:0o600});
+}
+const registered=matches(hostFile,host,script,true);
+console.log(JSON.stringify({registered,hostFile,wrapper,extension:path.join(root,'extension'),extensionId:id}));

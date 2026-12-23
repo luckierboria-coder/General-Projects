@@ -1,4 +1,4 @@
-# UAMB Web 0.5 · 通用网页预览 / Website-independent preview
+# UAMB Web 0.6 · 通用网页预览 / Website-independent preview
 
 任何允许扩展运行的普通 HTTP(S) 顶层网页均可尝试。无需站点白名单、模型密钥、登录信息或网页私有 API。当前为用户选取、逐次确认、手动发送的 Browser Bridge。尚未逐站验证，不能保证所有网页兼容。仅在站点规则允许时使用。
 Try on ordinary HTTP(S) top-level pages that allow extensions. No provider allowlist, model key, login data or private API required. This is a user-mediated Browser Bridge. Site compatibility is unverified. Respect site rules.
@@ -79,3 +79,11 @@ Reopen after reloading the same tab. The exact URL and available account and con
 
 新增 storage 权限，仅在浏览器会话内保存标签对应的轮次编号、工具名、文档编号、期限和校验摘要。未保存令牌原文、请求、结果或聊天内容。结束会话、关闭标签或浏览器重启后不能恢复。无法判断账号时请结束会话。
 The new storage permission keeps per-tab turn IDs, tool names, document IDs, deadlines and fingerprints in browser session memory. No plaintext tokens, tool payloads, results or chats are saved. End, tab close and browser restart prevent recovery. End if identity is uncertain.
+
+## Web 0.6 · 注册与连接 / Setup and connection
+
+使用配套桌面端时，展开“网页扩展”，选择 Chrome 或 Edge。点击“检查注册”只读核对本机配置。需要时点击“注册本机通信”，核对路径后确认。点击“打开扩展目录”，按上方安装步骤手动加载。桌面版使用自己的扩展目录和共享启动脚本。不要再从另一份解压包重复注册。
+In the companion desktop app, expand Web extension and choose Chrome or Edge. Check inspects registration without writing. Register host requires confirmation. Open folder and load the unpacked extension manually as above. The desktop app uses its own extension folder and shared launcher. Avoid registering a second copy.
+
+独立压缩包无需桌面端。在安装命令末尾加 `--check` 可只读检查。注册成功并不保证浏览器已加载扩展。打开弹窗，点击“检测连接”。这只向本机宿主发出固定的 Node 版本查询，不读取聊天作为参数、不消耗轮次、不测试第三方服务。失败时核对浏览器、扩展 ID、Node.js 和目录是否移动。
+The standalone archive works without the desktop app. Append `--check` to a registration command for read-only inspection. Registration does not prove browser connectivity. Select Test connection in the popup for a local Node version query. It uses no chat arguments, consumes no turn and does not test external tools. Check the browser, extension ID, Node.js and installation path on failure.

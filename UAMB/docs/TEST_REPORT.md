@@ -172,3 +172,8 @@ Chrome fixtures passed paragraph, fence, hidden and ambiguous request, focused o
 
 [Chrome CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51075111336/job/157705415440) 通过同网址标签隔离和关闭清理、刷新后重新授权、过期时间不延长、旧编号拒绝及轮次轮换。显式结束、过期和账号标记不符均不恢复。检查会话存储字段不含原始网址、令牌、工具结果。解压包网关 51/51、原生通信 3/3。新增 storage 权限，仅使用会话存储。十分钟内仍无法可靠识别无标记的账号切换。
 Chrome fixtures passed same-URL isolation, close cleanup, reload confirmation, unchanged deadline, spent ID rejection and rotation. End, expiry and marker mismatch block recovery. Checked session fields for raw URLs, tokens and results. Extracted gateway 51/51 and native 3/3. Added storage permission for session memory only. Unmarked identity changes remain unreliable within the ten-minute window.
+
+## UAMB-024 · Web 0.6
+
+[Windows](https://github.com/luckierboria-coder/General-Projects/actions/runs/51214232939/job/158188159057) 和 [Linux](https://github.com/luckierboria-coder/General-Projects/actions/runs/51214232939/job/158188158727) Electron 在模拟确认框下验证取消、Chrome 与 Edge 注册及回读。[Chrome](https://github.com/luckierboria-coder/General-Projects/actions/runs/51214232939/job/158188158695) 扩展连接测试返回 Node 版本，当前轮次未变。Linux 源码和解压包原生测试各 4/4，含错误扩展来源、被替换的启动脚本和只读检查。解压包网关 51/51。未自动操作系统文件管理器、加载 Edge 或登录真实账号。
+Electron on Windows and Linux verified cancellation, registration and readback for Chrome and Edge with dialog stubs. Chrome returned the Node version without consuming a turn. Linux native tests passed 4/4 in source and archive, including wrong pairing, changed launcher and read-only checks. Extracted gateway passed 51/51. File manager, Edge browser and live account interactions remain untested.

@@ -119,3 +119,8 @@ Session memory stores per-tab unspent turn and document IDs, tool names, expirat
 
 按标签串行更新。已编号请求在启动本地调用之前删除旧记录，成功收到结果并复核文档后才记录下一轮。刷新后须再次确认账号与对话。切换账号前请主动结束。若执行时刷新，先核查实际结果，禁止自动重放。
 Updates serialize per tab. A linked call removes the old record before native execution and saves the next only after success and document checks. Confirm account and chat after reload. End before switching accounts. If interrupted during execution, verify the outcome before continuing. No automatic replay.
+
+## Web 0.6 · 本机通信 / Native messaging
+
+仅桌面主窗口可发起网页接入操作。浏览器和动作使用固定选项，目录由主进程决定。注册对话框默认取消。确认会更新当前用户配置、共享启动脚本及 Windows 下相应的 HKCU 注册项。检查不执行注册文件指定的程序。扩展连接测试只发送固定的 node_version 请求，不传递聊天信息或共享令牌。配置匹配不代表浏览器允许安装。
+The desktop main frame can request fixed operations for supported browsers. Paths are resolved in the main process. Registration defaults to cancel and updates per-user configuration, the shared launcher and the selected Windows HKCU entry. Inspection does not execute registered programs. The popup sends only a fixed node_version request without chat data or share credentials. Registration does not establish browser policy approval.

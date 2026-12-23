@@ -84,3 +84,8 @@ Review the 022 log before continuing live compatibility work. The user plans to 
 
 先读[复审](docs/devlogs/2026-12-22-UAMB-023.md)。继续桌面安装与注册检查，保留用户确认和浏览器管理策略。真实账号由用户后续验证。不要扩大站点权限。
 Review 023, then improve desktop setup and registration checks while preserving user approval and browser policy. The user plans live account checks. Keep site permissions narrow.
+
+## UAMB-024 · Web 0.6
+
+先读[复审](docs/devlogs/2026-12-23-UAMB-024.md)。桌面源码入口与独立包应选一处注册。下一步优先复测 Edge 浏览器通信、处理桌面发行依赖与多份安装的冲突。用户自行测试真实账号。
+Review 024 first. Register from one location. Prioritize Edge browser messaging, desktop packaging dependencies and conflicts across installations. The user plans to test live accounts.

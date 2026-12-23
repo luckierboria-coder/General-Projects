@@ -128,3 +128,34 @@
     }
   };
 })();
+
+(() => {
+  const field = name => document.getElementById('web' + name);
+  const labels = {
+    registered: '注册配置匹配。请在扩展中检测连接。 / Registration matches. Test in the extension.',
+    unverified: '未注册或配置不匹配。请检查或重新注册。 / Missing or mismatched. Review registration.',
+    opened: '已打开扩展目录 / Extension folder opened',
+    cancelled: '已取消 / Cancelled',
+    missing: '缺少扩展文件，请重新安装。 / Missing files. Reinstall.',
+    unsupported: '仅支持 Windows 和 Linux / Windows and Linux only',
+    failed: '检查 Node.js 24、文件和注册权限。 / Check Node.js 24, files and permissions.'
+  };
+  const controls = field('Setup').querySelectorAll('button, select');
+  field('Browser').onchange = () => {
+    field('Address').textContent = field('Browser').value + '://extensions';
+    field('Status').textContent = field('Path').textContent = '';
+  };
+  for (const name of ['Check', 'Register', 'Open']) {
+    field(name).onclick = async () => {
+      controls.forEach(el => el.disabled = true);
+      field('Status').textContent = '处理中 / Working…';
+      if (name !== 'Open') field('Path').textContent = '';
+      try {
+        const result = await window.bridge.webSetup(name.toLowerCase(), field('Browser').value);
+        field('Status').textContent = labels[result.status] || labels.failed;
+        if (result.id) field('Path').textContent = 'ID · ' + result.id + '  |  ' + result.extension;
+      } catch { field('Status').textContent = labels.failed; }
+      finally { controls.forEach(el => el.disabled = false); }
+    };
+  }
+})();

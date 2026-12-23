@@ -119,3 +119,8 @@ Web 0.4 adds paragraph detection, focused open shadow editor insertion and draft
 
 [Web 0.5](app/web/README.md)在同一标签刷新后保留未使用的轮次，重新核对账号和对话。见[路线复审](docs/devlogs/2026-12-22-UAMB-023.md)。M2 部分完成。
 Web 0.5 offers same-tab reload recovery for an unused turn with fresh confirmation. M2 remains partial.
+
+## UAMB-024 · agent/codex/uamb-024
+
+[Web 0.6](app/web/README.md) 新增桌面端 Chrome 与 Edge 本机通信注册和检查、打开目录及弹窗连接检测。[复审](docs/devlogs/2026-12-23-UAMB-024.md)。M2 部分完成。
+Web 0.6 adds desktop Chrome and Edge registration, inspection, folder opening and a popup connection test. M2 remains partial.

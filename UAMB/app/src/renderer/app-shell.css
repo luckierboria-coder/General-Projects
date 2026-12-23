@@ -345,3 +345,7 @@ select:focus,input:focus{outline:2px solid #bfd1ff;outline-offset:1px}
 .peer-health p, #gatewayPeers { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 #gatewayPeers:not(:empty) { margin-top: 8px; }
 #gatewayPeers [data-health] { padding: 4px 0; font-weight: 600; }
+#webSetup .gateway-row { margin:12px 0 8px; }
+#webBrowser { padding:8px 12px; border:1px solid #b5c2d4; border-radius:8px; font:inherit; }
+#webPath { user-select:text; font-family:monospace; }
+#webStatus:not(:empty) { font-weight:600; }
