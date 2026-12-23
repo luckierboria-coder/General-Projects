@@ -53,7 +53,16 @@ try {
     await page.goto(href);
     await page.evaluate(()=>{
       window.turns=[];
-      document.querySelector('button').onclick=()=>{
+      window.clicks=0;
+      document.addEventListener('input',event=>{
+        const next=event.target.cloneNode(true);
+        next.value=event.target.value;
+        event.target.replaceWith(next);
+        // Host sends the initial task during input, before UAMB's first check.
+        if (!window.turns.length) submit();
+      });
+      document.querySelector('button').onclick=()=>{window.clicks++;submit();};
+      function submit(){
         const box=document.querySelector('textarea');
         const message=box.value;
         box.value='';
@@ -83,6 +92,8 @@ try {
     assert.equal(state.answer,'完成');
     const turns=await page.evaluate(()=>window.turns);
     assert.equal(turns.length,3);
+    assert.equal(await page.evaluate(()=>window.clicks),2);
+    console.log('Edge first task auto-submitted, only two result clicks');
     assert.equal(JSON.parse(turns[2]).result,'hello from Windows');
     console.log('Edge packaged two-tool automation passed');
   } finally {

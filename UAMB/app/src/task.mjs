@@ -8,7 +8,7 @@ const stages = new Map(Object.entries({
   identity:'账号或会话标记变化', inject:'网页脚本注入失败', frame:'网页脚本未返回结果',
   editor:'编辑框选择器或识别失败', missing:'找不到可见编辑框', ambiguous:'存在多个可见编辑框',
   blocked:'编辑框不可写或含附件', focus:'编辑框聚焦失败', draft:'已有草稿，未覆盖',
-  insert:'文本插入失败', mismatch:'插入后文本不一致', detached:'编辑框已被替换或禁用',
+  insert:'文本插入失败', mismatch:'插入后文本不一致', unconfirmed:'发送状态未确认，未重复发送，等待本轮回复超时',
   button:'发送按钮选择器或识别失败', multiple:'发送按钮不唯一', absent:'找不到发送按钮',
   disabled:'发送按钮仍禁用', busy:'网页正在生成', click:'点击发送按钮失败',
   reply:'回复选择器或读取失败', ambiguousReply:'回复不唯一', blocks:'回复包含多个代码块',

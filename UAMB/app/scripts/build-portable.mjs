@@ -18,7 +18,7 @@ await writeFile(runtime + '/LICENSE', await license.text());
 await cp('dist/uamb-web', app, {recursive:true});
 await mkdir(app + '/src/renderer', {recursive:true});
 await writeFile(app + '/package.json', JSON.stringify({name:'uamb-local', productName:'UAMB Local',
-  version:'0.7.1', main:'src/portable.js'}));
+  version:'0.7.2', main:'src/portable.js'}));
 for (const file of ['portable.js','dashboard.js','desktop-gateway.js','desktop-web.js',
   'peer-approval.js','tool-sharing.js','renderer/desktop-gateway.js','renderer/automation.js','renderer/portable.css'])
   await copyFile('src/' + file, app + '/src/' + file);
@@ -33,7 +33,7 @@ if (!panel || !panel.includes('webSetup')) throw Error('Dashboard unavailable');
 await writeFile(app + '/src/renderer/index.html', `<!doctype html><html lang="zh-CN"><head>
 <meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
 <title>UAMB Local</title><link rel="stylesheet" href="portable.css"></head>
-<body><header><strong>UAMB</strong><span>本地桌面预览 / Local desktop preview · 0.7.1</span></header>
+<body><header><strong>UAMB</strong><span>本地桌面预览 / Local desktop preview · 0.7.2</span></header>
 ${await readFile('src/renderer/automation.html','utf8')}
 ${panel.replace('关闭窗口会保留服务，退出应用时停止。','关闭窗口将停止共享。').replace('id="webSetup"', 'id="webSetup" open')}
 <script src="automation.js"></script><script src="desktop-gateway.js"></script></body></html>`);

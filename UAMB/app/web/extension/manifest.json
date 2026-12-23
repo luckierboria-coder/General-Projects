@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "UAMB · Web preview",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "minimum_chrome_version": "120",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtGlmkeZ7pys97N+1N7xNFnls2M0qK8WRs/EXhVMOzXf3nFH+L4DfNTXfMgILRkK88JwHSRiUbAvC/PLRo1Dn24Z3plgEm9IqSe6MTnvkM2v6pd7BPTWpzjS071TC//n61PTopt504dINxT2R90PGlLApXNU1lbeECOsd5vLtd5HZW7aEftaACXgezlX38oZrhmCiKcQhZYtifW8siF+AE1wMXc+xxa+6YWCa4L/M7VUCsvL5kr3rgRVcwzbL4UtdnY3Rgf2AWa/hhMcFDiutlZfhQCmOoZnYkC6e0Hpr7eFEQ05fdsbujP2wbTxVs4uznU/8buZVqdSZ/ZcGmyjGEwIDAQAB",
   "permissions": [

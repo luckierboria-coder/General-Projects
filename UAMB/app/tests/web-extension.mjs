@@ -326,21 +326,43 @@ try {
   await page.bringToFront();
   await page.evaluate(() => {
     document.body.innerHTML = '<form><div contenteditable="true" style="white-space:pre-wrap"><p><br></p></div><button type="button" data-testid="send-button">发送</button></form><form><button type="submit">Other</button></form>';
-    const el = document.querySelector('[contenteditable]');
     document.execCommand('defaultParagraphSeparator',false,'p');
     window.sent = [];
+    window.inputs = window.clicks = 0;
+    // The composer remounts during every insertion. The second and third
+    // messages are already submitted, including a synchronous assistant reply.
+    document.addEventListener('input', event=>{
+      const el = event.target;
+      if (!el.isContentEditable) return;
+      const next = el.cloneNode(true);
+      el.replaceWith(next);
+      window.inputs++;
+      if (window.inputs > 1) submit(next);
+    });
     document.querySelector('button').onclick = () => {
+      window.clicks++;
+      submit(document.querySelector('[contenteditable]'));
+    };
+    function submit(el) {
       const text = [...el.children].map(p=>p.innerText).join('\n');
       if (!window.sent.length) window.hasExtraBreaks = el.innerText !== text && el.querySelectorAll('p').length>1;
-      el.innerHTML = '<p><br></p>';
       window.sent.push(text);
+      if (window.sent.length===2) {
+        // Keep a matching, sendable draft until the outgoing bubble appears.
+        const user = document.createElement('article');
+        user.dataset.messageAuthorRole='user';
+        user.textContent=text;
+        document.body.append(user);
+        setTimeout(()=>{el.innerHTML='<p><br></p>';},500);
+      } else el.innerHTML = '<p><br></p>';
       const uamb = window.sent.length === 1 ? text.match(/本轮编号 ([a-f0-9]{32})/)[1] : JSON.parse(text).next;
       const reply = document.createElement('article');
       reply.dataset.role = 'assistant';
       reply.textContent = JSON.stringify(window.sent.length<3 ?
         {uamb,tool:'demo/echo',arguments:{text:'轮次'+window.sent.length}} : {uamb,done:true,answer:'完成'});
-      document.body.append(reply);
-    };
+      if (window.sent.length===2) setTimeout(()=>document.body.append(reply),600);
+      else document.body.append(reply);
+    }
   });
   const services = new Services(process.execPath);
   const previous = process.env.HOME;
@@ -360,6 +382,8 @@ try {
     const sent = await page.evaluate(()=>window.sent);
     assert.equal(sent.length,3);
     assert(await page.evaluate(()=>window.hasExtraBreaks));
+    assert.deepEqual(await page.evaluate(()=>[window.inputs,window.clicks]),[3,1]);
+    console.log('AUTO remount: 3 inserts, 1 click, 2 site submissions');
     const initial = sent[0].match(/本轮编号 ([a-f0-9]{32})/)[1];
     const [one,two] = sent.slice(1).map(JSON.parse);
     assert.equal(one.uambResult,initial);
