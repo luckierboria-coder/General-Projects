@@ -64,7 +64,7 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway,
         return {found,skipped};
       }
       if (['originalLocal','originalChrome','copyLocal','copyChrome'].includes(op)) {
-        const spec=await original(op);
+        const spec=await original(op,data.format);
         if (op.startsWith('copy')) return {copied:!!spec};
         if (spec && epoch===before) {
           const {env,...client}=spec;

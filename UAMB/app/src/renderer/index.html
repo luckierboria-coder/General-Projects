@@ -60,12 +60,17 @@
 <p>在 Settings 配置密钥和隧道 ID，再从 Connections 启动 Local、Web 或 Meta。使用 ChatGPT 的 Tunnel 连接，无需向聊天框注入文字。</p>
 <button class="primary-btn" data-go="connections">管理原版连接</button>
 <h3>本机 AI · 原生 MCP</h3>
-<p>支持 mcpServers 的客户端可导入下方按钮生成的 stdio 配置，直接使用原版服务。仅粘贴到可信客户端的 MCP 设置，勿发到聊天框。停止和撤销请在客户端操作。支持本机 HTTP 的客户端也可使用本页底部的本地网关。</p>
+<p>选择客户端格式，导入下方按钮生成的 stdio 配置，直接使用原版服务。仅粘贴到可信客户端的 MCP 设置，勿发到聊天框。停止和撤销请在客户端操作。支持本机 HTTP 的客户端也可使用本页底部的本地网关。</p>
+<label>客户端格式 <select id="clientFormat">
+<option value="mcpServers">Claude Desktop / Cursor / Gemini CLI · mcpServers</option>
+<option value="vscode">VS Code · mcp.json</option>
+<option value="codex">Codex · config.toml</option>
+</select></label>
 <button class="ghost-btn" id="copyLocal">复制 Local MCP 配置</button>
 <button class="ghost-btn" id="copyChrome">复制 Chrome MCP 配置</button>
 <p id="profileStatus" role="status"></p>
 <h3>其他 AI 网页 · 浏览器扩展</h3>
-<p>通过下方自动任务选择原版工具或其他 MCP 服务。此模式依赖网页编辑框和回复结构，适配情况因网站而异。</p>
+<p>通过下方自动任务选择原版工具或其他 MCP 服务。优先使用手动选择器，再尝试站点预设及通用识别。真实兼容性取决于页面结构。</p>
 </section>
 <section id="automation" class="card">
 <div class="bar"><h2>自动任务</h2><span id="autoState">未授权</span><button id="cancelTask">取消任务</button><button id="panic">停止网页任务与本地网关</button></div>

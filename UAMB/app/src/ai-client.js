@@ -3,7 +3,7 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const {randomUUID} = require('node:crypto');
 
-exports.aiClient = ({base,runtime,storage,settings,confirm,copy}) => async op => {
+exports.aiClient = ({base,runtime,storage,settings,confirm,copy}) => async (op,format) => {
   const exporting = op.startsWith('copy');
   const browser = op.endsWith('Chrome');
   const cfg = await settings();
@@ -40,7 +40,7 @@ exports.aiClient = ({base,runtime,storage,settings,confirm,copy}) => async op =>
   if (roots) await fs.writeFile(spec.env.LOCAL_FOLDER_MCP_CONFIG,JSON.stringify({roots}),{flag:'wx',mode:0o600});
   if (exporting) {
     const {command,args,env} = spec;
-    copy(JSON.stringify({mcpServers:{[name]:{command,args,env}}},null,2));
+    copy(require('./client-formats').encode(format,name,{command,args,env}));
   }
   return spec;
 };

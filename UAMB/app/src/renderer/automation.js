@@ -83,7 +83,7 @@
   for(const [id,op] of Object.entries({originalLocal:'originalLocal',originalChrome:'originalChrome',workspace:'workspace',scan:'scan',importFile:'import',panic:'panic',cancelTask:'cancel'}))
     $(id).onclick=()=>request(op);
   for (const id of ['copyLocal','copyChrome']) $(id).onclick=async()=>{
-    const result=await window.bridge.auto(id);
+    const result=await window.bridge.auto(id,{format:val('clientFormat')});
     text($('profileStatus'),result.error || (result.copied?'已复制到剪贴板。':'已取消。'));
   };
   $('enabled').onchange=()=>{

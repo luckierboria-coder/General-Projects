@@ -191,7 +191,7 @@ test('duplicate deliveries never restart the task or resend a turn', async()=>{
       ops.push(op);
       return [{documentId:'doc',result:{ok:true,value:op==='read'?{uamb:input.turn}:true}}];
     }}};
-  const start=runInNewContext(automatic+'\nstartAuto',{chrome,crypto,setTimeout:queueMicrotask});
+  const start=runInNewContext(automatic+'\nstartAuto',{siteProfile:()=>({}),chrome,crypto,setTimeout:queueMicrotask});
   await start();
   const first={turn:'a',selectors:{}};
   await Promise.all([receive(first),receive(first)]);
@@ -299,4 +299,17 @@ test('native AI configuration and web grants use upstream Local MCP with the sam
   await original('copyChrome');
   assert(JSON.parse(exported).mcpServers.chrome.args.includes('--autoConnect'));
   assert(!exported.includes('NEVER_EXPORT'));
+});
+
+test('native config formats and exact site profiles preserve generic fallback',async()=>{
+  const {encode}=await import('../src/client-formats.js');
+  const spec={command:'C:\\My Apps\\node.exe',args:['C:\\新目录\\srv.js'],env:{ENABLE_WRITE:'false'}};
+  assert.deepEqual(JSON.parse(encode('vscode','local',spec)).servers.local,{type:'stdio',...spec});
+  assert.deepEqual(JSON.parse(encode('mcpServers','local',spec)).mcpServers.local,spec);
+  assert(encode('codex','local',spec).includes('command = '+JSON.stringify(spec.command)));
+  assert.throws(()=>encode('unknown','local',spec));
+  const match=runInNewContext(readFileSync('web/extension/sites.js','utf8')+'\nsiteProfile',{URL});
+  for(const site of ['chatgpt.com','claude.ai','gemini.google.com','chat.deepseek.com','www.doubao.com','chat.qwen.ai','www.kimi.com','grok.com'])
+    assert(match('https://'+site+'/c/1').editor);
+  assert.equal(match('https://chatgpt.com.example.org/').editor,undefined);
 });
