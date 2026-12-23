@@ -71,3 +71,8 @@ Windows and Linux Electron CI verified Chrome and Edge registration. Linux Chrom
 
 Windows Edge 159.0.4402.55 扩展调用本机宿主返回 Node v24.24.0。Windows 和 Linux x64 便携版通过 CI 启动检查。未验证 Edge AI 对话、Linux Edge、macOS、ARM 和安装向导。
 Windows Edge returned the local Node version. Both x64 portable builds passed startup CI. Edge AI chats, Linux Edge, macOS, ARM and installers remain unverified.
+
+## UAMB-026 · 0.7
+
+[最新验收表](ACCEPTANCE-026.md) · Edge 与 Chrome 在模拟聊天页通过自动多轮。没有将 0.3 的 16 站匿名页面检查外推为真实模型兼容性。自动模式与手动恢复流程分开验证。
+Automatic turns passed on Edge and Chrome fixtures. The earlier 16 anonymous probes do not certify live models. Manual reload recovery is separate.
