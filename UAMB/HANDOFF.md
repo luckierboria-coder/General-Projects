@@ -107,3 +107,8 @@ Review acceptance, security and log before changes. Use the portable build for a
 ## UAMB-028 · 0.7.2
 
 [PR #40](https://github.com/luckierboria-coder/General-Projects/pull/40) · f41197b · [复现与验收 / Reproduction](docs/devlogs/2026-12-23-UAMB-028.md)。升级扩展及桌面后，用固定网址、仅 list/read 的测试目录验证一次首发和两次结果。真实网页尚未验收。Verify one initial submission and two result messages on a live stable URL with only list/read granted.
+
+## UAMB-029 · 0.8.0
+
+[PR #41](https://github.com/luckierboria-coder/General-Projects/pull/41) · 8f5587a · [路线与证据 / Review](docs/devlogs/2026-12-23-UAMB-029.md)。保留 main.js、原版服务及控制台，平台差异放在接入层。真实隧道、原生客户端和聊天网页分别验收。不要恢复独立的 portable.js 界面。
+Preserve main.js, upstream services and dashboard. Adapt client connections only. Verify real tunnels, native clients and live websites separately. Do not reintroduce the alternate portable renderer.
