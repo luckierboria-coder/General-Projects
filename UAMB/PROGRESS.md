@@ -138,3 +138,5 @@ Portable 0.7 adds automatic turns on approved chat URLs, service management, tas
 ## 2026-12-23 · UAMB-027 · 0.7.1
 
 [首发诊断及验收 / Send diagnostics and acceptance](docs/devlogs/2026-12-23-UAMB-027.md) · agent/codex/uamb-027 · #38 → 1c83810。已复现富文本换行误判，真实 ChatGPT 受访问限制。Rich text false rejection reproduced. Live ChatGPT blocked.
+
+[PR #39](https://github.com/luckierboria-coder/General-Projects/pull/39) · caf5b02 · [构建与测试 / Build and tests](https://github.com/luckierboria-coder/General-Projects/actions/runs/51261829028)。Chrome 富文本模拟页单次连接、三条发送、两次 echo，Windows 便携包 Edge 模拟页列目录及读取通过。下一步用固定网址实际验收。Chrome rich-text fixture verified one connection, three sends and two echo calls. Packaged Edge fixture passed list/read. Live fixed-URL validation remains open.
