@@ -34,6 +34,7 @@
     "test:gateway": "node --test tests/sampling.test.mjs tests/elicitation.test.mjs tests/peer-roots.test.mjs tests/roots.test.mjs tests/desktop-gateway.test.mjs tests/gateway.test.mjs tests/read-backend.test.mjs tests/http.test.mjs tests/registry.test.mjs tests/catalog.test.mjs tests/events.test.mjs tests/tool-changes.test.mjs tests/progress.test.mjs",
     "build:gateway": "node scripts/build-gateway.mjs",
     "build:web": "npm run build:gateway && node scripts/build-web.mjs",
+    "build:portable": "npm run build:web && node scripts/build-portable.mjs",
     "test:web": "node tests/web-extension.mjs"
   },
   "dependencies": {
