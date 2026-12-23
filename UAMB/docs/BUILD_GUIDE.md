@@ -185,7 +185,11 @@ npm start
 Run desktop-smoke.cjs only on isolated CI machines. Registration checks modify real per-user configuration with confirmation dialogs stubbed.
 
 <a id="portable"></a>
-## UAMB-025 · 本地便携版 / Local portable
+## UAMB-029 · 0.8.0 便携版 / Portable
+
+需要 Git、Go 1.27 或具备自动工具链下载能力的 Go。构建下载并核对 OpenAI tunnel-client v0.0.15 源码提交，构建客户端，并校验 Cloudflared 发行包。原版控制台和其他 AI 接入使用同一 main.js。下方 0.7 说明仅描述历史行为。
+Requires Git and Go 1.27 or automatic Go toolchain downloads. Build checks the pinned tunnel-client revision, compiles it and verifies Cloudflared. The portable and dev desktop share main.js. The 0.7 notes below are historical.
+
 
 使用干净的 app 工作目录，Windows 或 Linux x64，官方 Node.js 24。构建脚本只向新建的 dist/UAMB 写入，不与旧包混用。保留完整目录及许可证。
 Use a clean app checkout on Windows or Linux x64 with official Node 24. The script stages a fresh dist/UAMB and refuses to mix with prior builds. Retain all files and licenses.

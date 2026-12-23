@@ -81,7 +81,7 @@ const defaultSettings = {
   startMetaOnLaunch: false,
   startAtLogin: false,
   customTunnelClient: '',
-  automaticUpdateChecks: true
+  automaticUpdateChecks: false
 };
 
 function healthUrlFile(kind) { return path.join(app.getPath('userData'), 'health-'+kind+'.url'); }
@@ -403,6 +403,7 @@ async function fleetSnapshot() {
     events: await readDiagnosticHistory(bridgeDiagnosticFile()), metaEvents: await readDiagnosticHistory(metaDiagnosticFile()) };
 }
 async function fleetUpdate(command) {
+  if (app.getName()==='UAMB') return 'no-update';
   if (app.getVersion() === command.version) return 'no-update';
   if (['checking','downloading','installing'].includes(updateState.status)) return 'failed';
   if (updateState.status === 'ready' && updateState.latestVersion === command.version && updateState.downloadedInstaller) return 'ready';
@@ -522,6 +523,7 @@ ipcMain.handle('fleet:revoke', async (_e,id)=>{
   await fleetMaster.revoke(id);return fleetState();
 });
 ipcMain.handle('fleet:latest',async (_e,id,action)=>{
+  if (app.getName()==='UAMB') throw Error('UAMB does not distribute upstream installers.');
   if(!fleetMaster)throw Error('Enable Master mode first.');
   const release=await checkForUpdate(app.getVersion(),process.platform,process.arch);
   if(!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(release.latestVersion))throw Error('No valid stable release found.');
@@ -1017,15 +1019,7 @@ function refreshTrayMenu() {
       enabled: Boolean(peerNetwork?.list().sharingScreen),
       click: () => peerNetwork?.setScreen(false).catch(e => addLog('peers', e.message)) },
     { type: 'separator' },
-    {
-      label: updateState.available
-        ? `Update to ${updateState.latestVersion}`
-        : 'Check for updates',
-      click: () => {
-        showWindow();
-        performUpdateCheck().catch(e => addLog('updater', e.message));
-      }
-    },
+    { label: 'UAMB · GitHub', click: () => shell.openExternal('https://github.com/luckierboria-coder/General-Projects/actions/workflows/uamb.yml') },
     { type: 'separator' },
     { label: 'Quit', click: async () => {
       if (process.platform === 'linux') await stopTunnel('local');
@@ -1080,7 +1074,7 @@ function createTray() {
     process.platform === 'win32' ? 'tray.ico' : 'tray.png'
   );
   tray = new Tray(nativeImage.createFromPath(trayPath));
-  tray.setToolTip('ChatGPT MCP Bridge');
+  tray.setToolTip('UAMB · MCP Bridge');
   tray.on('click', showWindow);
   tray.on('double-click', showWindow);
   refreshTrayMenu();
@@ -1246,6 +1240,7 @@ const checkInstall = process.argv.includes('--check-install');
 let automation;
 async function setupAutomation() {
   const {manager}=await import('./automation.mjs');
+  await fsp.mkdir(app.getPath('userData'),{recursive:true,mode:0o700});
   const storage=app.getPath('userData');
   const file=path.join(__dirname,'renderer','index.html');
   const confirm=async(message,detail)=>{

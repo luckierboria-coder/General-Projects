@@ -39,7 +39,12 @@ try {
   const folder=join(profile,'project');
   mkdirSync(folder);
   writeFileSync(join(folder,'example.txt'),'hello from Windows');
-  const desktop=manager({runtime,base,storage:join(profile,'state'),confirm:async()=>true,
+  const {default:{aiClient}}=await import(pathToFileURL(join(base,'ai-client.js')).href);
+  const storage=join(profile,'state');
+  mkdirSync(storage);
+  const original=aiClient({base:join(web,'..'),runtime:()=>runtime,storage,
+    settings:async()=>({roots:[{name:'project',path:folder,mode:'read-only'}]}),confirm:async()=>true});
+  const desktop=manager({runtime,base,storage,original,confirm:async()=>true,
     notify:()=>{},choose:async()=>folder,stopGateway:async()=>{}});
   const server = createServer((_req,res)=>{
     res.setHeader('content-type','text/html;charset=utf-8');
@@ -70,13 +75,13 @@ try {
         const uamb=i===1?message.match(/本轮编号 ([a-f0-9]{32})/)[1]:JSON.parse(message).next;
         const reply=document.createElement('article');
         reply.dataset.messageAuthorRole='assistant';
-        reply.textContent=JSON.stringify(i===1?{uamb,tool:'workspace/list',arguments:{path:'.'}}:
-          i===2?{uamb,tool:'workspace/read',arguments:{path:'example.txt'}}:{uamb,done:true,answer:'完成'});
+        reply.textContent=JSON.stringify(i===1?{uamb,tool:'local/list_files',arguments:{root:'project',path:'.'}}:
+          i===2?{uamb,tool:'local/read_file',arguments:{root:'project',path:'example.txt'}}:{uamb,done:true,answer:'完成'});
         document.body.append(reply);
       };
     });
-    await desktop.dispatch('workspace');
-    await desktop.dispatch('arm',{href,prompt:'列目录并读文件',tools:['workspace/list','workspace/read'],limit:2});
+    await desktop.dispatch('originalLocal');
+    await desktop.dispatch('arm',{href,prompt:'列目录并读文件',tools:['local/list_files','local/read_file'],limit:2});
     await page.bringToFront();
     const extension = (await browser.extensions()).get(id);
     await page.triggerExtensionAction(extension);
@@ -94,6 +99,7 @@ try {
     assert.equal(turns.length,3);
     assert.equal(await page.evaluate(()=>window.clicks),2);
     console.log('Edge first task auto-submitted, only two result clicks');
+    assert.match(JSON.parse(turns[1]).result,/example.txt/);
     assert.equal(JSON.parse(turns[2]).result,'hello from Windows');
     console.log('Edge packaged two-tool automation passed');
   } finally {
