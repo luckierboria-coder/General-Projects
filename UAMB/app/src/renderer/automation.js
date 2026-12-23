@@ -50,6 +50,15 @@
       label.append(box,box.value); $('grants').append(label);
     }
     if (!$('grants').children.length) text($('grants'),'启动服务后会自动读取工具。');
+    text($('answer'),state.answer);
+    if (state.answer) $('notesPanel').open=true;
+    $('notes').replaceChildren(...state.notes.map(n=>{
+      const row=el('div');row.className='service';
+      row.append(el('span',n.text.slice(0,60)),button('查看',()=>{$('note').value=n.text;}),
+        button('加入任务',()=>{$('prompt').value+='\n'+n.text;}),
+        button('删除',()=>request('forget',{id:n.id})));
+      return row;
+    }));
     $('activity').replaceChildren(...state.logs.slice().reverse().map(l=>
       el('div',new Date(l.time).toLocaleString('zh-CN')+'  '+(l.id || '系统')+'  '+l.message)));
   }
@@ -79,6 +88,30 @@
   };
   $('arm').onclick=()=>request('arm',{href:val('href'),prompt:val('prompt'),limit:Number(val('limit')),
     editor:val('editor'),send:val('send'),reply:val('reply'),tools:selected()});
+  for (const action of ['save','load','reset']) {
+    $(action+'Adapter').onclick=()=>{
+      try {
+        const origin=new URL(val('href')).origin;
+        if (origin==='null') throw Error();
+        const key='uamb-selector:'+origin;
+        const keys=['editor','send','reply'];
+        if (action==='save') {
+          const data=keys.map(k=>val(k));
+          for (const selector of data) if (selector) document.createDocumentFragment().querySelector(selector);
+          localStorage.setItem(key,JSON.stringify(data));
+        } else {
+          if(action==='reset') localStorage.removeItem(key);
+          const data=JSON.parse(localStorage.getItem(key) || '[]');
+          keys.forEach((k,i)=>$(k).value=data[i] || '');
+          if(action==='load' && !data.length) return text($('feedback'),'没有该网站的适配记录，已使用默认值。');
+        }
+        text($('feedback'),origin+' · '+({save:'已保存',load:'已读取',reset:'已删除'})[action]);
+      } catch {text($('feedback'),'请检查网址和 CSS 选择器。');}
+    };
+  }
+  $('capture').onclick=()=>{$('note').value=current.answer.slice(0,6000);};
+  $('saveNote').onclick=()=>request('note',{text:val('note')});
+  $('clearHistory').onclick=()=>request('clear');
   window.bridge.onAuto(()=>request('state'));
   request('state');
 })();

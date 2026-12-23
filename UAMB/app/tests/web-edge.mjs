@@ -80,6 +80,7 @@ try {
     }
     console.log('Edge automation events',state.logs.map(e=>e.message));
     assert.equal(state.logs.at(-1).message,'已完成');
+    assert.equal(state.answer,'完成');
     const turns=await page.evaluate(()=>window.turns);
     assert.equal(turns.length,3);
     assert.equal(JSON.parse(turns[2]).result,'hello from Windows');

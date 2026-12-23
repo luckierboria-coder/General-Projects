@@ -20,8 +20,10 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}
     fs.renameSync(tmp,file);
   }
   let configs = load(saved), logs = load(history).slice(-150), task, busy = false, epoch = 0;
+  const noteFile = path.join(storage,'notes.json');
+  let notes = load(noteFile), answer = '';
   const services = new Services(runtime, notify);
-  const state = () => ({configs,logs,peers:services.list(),active:!!task});
+  const state = () => ({configs,logs,notes,answer,peers:services.list(),active:!!task});
   function record(message, id) {
     logs.push({time:new Date().toISOString(),message,id});
     logs = logs.slice(-150);
@@ -61,7 +63,16 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}
         }
         return {found,skipped};
       }
-      if (op==='save') {
+      if (op==='note') {
+        if (!data.text?.trim() || data.text.length>6000) throw Error('笔记限 6000 字符');
+        const next = [{id:randomUUID(),text:data.text,time:new Date().toISOString()},...notes].slice(0,100);
+        persist(noteFile,next); notes=next;
+      } else if (op==='forget') {
+        const next = notes.filter(n=>n.id!==data.id);
+        persist(noteFile,next); notes=next;
+      } else if (op==='clear') {
+        persist(history,[]); logs=[]; answer='';
+      } else if (op==='save') {
         const item = normalize(name,data);
         if (name==='workspace') throw Error('该名称由内置服务保留');
         if (services.peers.has(name)) throw Error('请先停止该服务');
@@ -101,7 +112,9 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}
           '网页可能诱导工具执行、修改文件或泄露信息。结果将自动发给此网页。仅为可信网页授权必要工具。'].join('\n');
         if (await confirm('授权本次全自动任务？中间操作不再确认',detail) && epoch===before) {
           const id = randomUUID().slice(0,8);
-          task = await arm(plan,grants,(text,end)=>{
+          answer='';
+          task = await arm(plan,grants,(text,end,final)=>{
+            if (final) answer=final;
             if (end) task = undefined;
             record(text,id);
           });

@@ -15,7 +15,6 @@ async function pageStep(op, input) {
     ['data-account-id','data-session-id','data-conversation-id'].every((k,i)=>
       state.identity[i] === document.querySelector('['+k+']')?.getAttribute(k));
   if (!valid()) throw Error('Context changed');
-  if (op === 'stop') { delete globalThis.__uambAuto; return true; }
   if (input.selectors) state.selectors = input.selectors;
   const { reply, send, editor } = state.selectors;
   const replies = () => find(reply || '[data-message-author-role="assistant"],[data-role="assistant"],[data-author="assistant"],[data-testid="assistant-message"],model-response,.assistant-message,.message.assistant');
@@ -37,6 +36,7 @@ async function pageStep(op, input) {
       if (!valid() || !el.isConnected || value().trim() !== input.text.trim()) throw Error('Draft changed');
       const targets = buttons();
       if (targets.length !== 1) continue;
+      if (targets[0].matches('[aria-label*="Stop"],[aria-label*="停止"],[title*="停止"]')) throw Error('Busy');
       state.replies = new Map(replies().map(e=>[e,e.innerText]));
       state.last = null;
       targets[0].click();

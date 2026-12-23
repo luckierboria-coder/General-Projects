@@ -1,5 +1,7 @@
-# UAMB Web 0.6 · 通用网页预览 / Website-independent preview
+# UAMB Web 0.7 · 通用网页预览 / Website-independent preview
 
+
+0.7 自动任务请看便携版根目录的中文使用说明。以下内容主要说明手动模式。For automatic tasks use the portable dashboard, approve one task and press Alt+Shift+U in its target tab. The rest of this guide describes manual mode.
 任何允许扩展运行的普通 HTTP(S) 顶层网页均可尝试。无需站点白名单、模型密钥、登录信息或网页私有 API。当前为用户选取、逐次确认、手动发送的 Browser Bridge。尚未逐站验证，不能保证所有网页兼容。仅在站点规则允许时使用。
 Try on ordinary HTTP(S) top-level pages that allow extensions. No provider allowlist, model key, login data or private API required. This is a user-mediated Browser Bridge. Site compatibility is unverified. Respect site rules.
 

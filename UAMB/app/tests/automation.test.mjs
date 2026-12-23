@@ -145,3 +145,28 @@ test('workspace creates five office and CAD formats, refuses overwrite and check
   assert.equal(JSON.parse(await query.call({path:'test.db',table:'sample',limit:1}))[0].i,42);
   await assert.rejects(query.call({path:'test.db',table:'sample;DROP TABLE sample',limit:1}));
 });
+
+test('reconnect rotates the grant and keeps an old request from running', {timeout:15000},async t=>{
+  const services=new Services(process.execPath);
+  t.after(()=>services.close());
+  await services.start({name:'demo',command:'node',args:[resolve('tests/fixtures/approved.mjs')]});
+  const peer=services.peers.get('demo'),old=peer.generation;
+  const grant=services.grant(['demo/echo']).get('demo/echo');
+  await peer.client.close();
+  for(let i=0;i<60 && peer.generation===old;i++) await new Promise(r=>setTimeout(r,100));
+  assert.notEqual(old,peer.generation);
+  await assert.rejects(grant.call({text:'stale'}));
+  const result=await services.grant(['demo/echo']).get('demo/echo').call({text:'fresh'});
+  assert.equal(JSON.parse(result).text,'fresh');
+});
+
+test('manually saved notes persist independently of transient results',async t=>{
+  const storage=tmp(t);
+  const create=()=>manager({runtime:process.execPath,storage,notify:()=>{}});
+  const state=await create().dispatch('note',{text:'project milestone'});
+  const restored=await create().dispatch('state');
+  assert.equal(restored.notes[0].text,'project milestone');
+  assert.equal(restored.answer,'');
+  await create().dispatch('forget',{id:state.notes[0].id});
+  assert.deepEqual((await create().dispatch('state')).notes,[]);
+});

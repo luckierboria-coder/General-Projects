@@ -37,3 +37,6 @@ code, #webPath, #gatewayPeers { overflow-wrap:anywhere; font:13px/1.6 monospace;
 .service { padding:10px 0; border-bottom:1px solid #dbe3ef; font-size:13px; }
 .service small { width:100%; color:#526580; }
 @media(max-width:780px){.columns {grid-template-columns:1fr;}}
+
+#answer,#notes { white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto; }
+#notes .service span { flex:1; }

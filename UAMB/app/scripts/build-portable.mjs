@@ -49,3 +49,4 @@ for (const dir of dirs) {
   notices += '\n' + dir + '\n' + await readFile(dir + '/' + license, 'utf8');
 }
 await writeFile(app + '/THIRD_PARTY.txt', notices);
+await copyFile('中文使用说明.md',out + '/中文使用说明.md');

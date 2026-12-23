@@ -18,7 +18,10 @@ export function taskPlan(input, grants) {
   if (!Number.isInteger(limit) || limit<1 || limit>100 || !input.prompt?.trim() ||
       input.prompt.length>6000 || !grants.size || grants.size>32) throw Error('请检查任务、工具和次数上限');
   const selectors = {};
-  for (const name of ['editor','send','reply']) selectors[name] = String(input[name] || '').trim().slice(0,512);
+  for (const name of ['editor','send','reply']) {
+    selectors[name] = String(input[name] || '').trim();
+    if (selectors[name].length>512) throw Error('选择器过长');
+  }
   const catalog = [...grants].map(([tool,{schema,description}])=>({tool,schema,description}));
   if (Buffer.byteLength(JSON.stringify(catalog))>24000) throw Error('工具清单过大，请减少工具');
   return {href:url.href, limit, selectors, catalog, prompt:input.prompt};
@@ -59,7 +62,7 @@ export async function arm(plan, grants, log) {
         }
         if (msg.error) throw Error('页面未就绪、会话变化或发送失败');
         if (msg.uamb !== turn) throw Error('轮次不匹配');
-        if (msg.done === true && !msg.tool && typeof msg.answer === 'string') return finish('已完成');
+        if (msg.done === true && !msg.tool && typeof msg.answer === 'string') return finish('已完成',msg.answer.slice(0,12000));
         const grant = grants.get(msg.tool);
         if (!grant || !msg.arguments || typeof msg.arguments !== 'object' || Array.isArray(msg.arguments) ||
             Object.keys(msg).sort().join(',') !== 'arguments,tool,uamb') throw Error('未授权或请求格式错误');
@@ -82,7 +85,7 @@ export async function arm(plan, grants, log) {
     });
   });
   const timer = setTimeout(()=>finish('任务超时'), 15*60*1000);
-  function finish(reason = '已取消') {
+  function finish(reason = '已取消',answer) {
     if (ended) return;
     ended = true;
     clearTimeout(timer);
@@ -90,7 +93,7 @@ export async function arm(plan, grants, log) {
     try { if (readFileSync(ticket(),'utf8') === id) unlinkSync(ticket()); } catch {}
     server.close();
     socket?.end(frame({end:true,success:reason === '已完成'}));
-    log(reason,true);
+    log(reason,true,answer);
   }
   try {
     await new Promise((resolve,reject)=>server.once('error',reject).listen(address(id),resolve));
