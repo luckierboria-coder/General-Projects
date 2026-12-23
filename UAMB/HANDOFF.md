@@ -99,3 +99,7 @@ Review 025 first. Register one installation and repeat after moving it. Next ver
 
 先读[验收表](docs/ACCEPTANCE-026.md)、[安全边界](docs/SECURITY.md)及[日志](docs/devlogs/2026-12-23-UAMB-026.md)。请使用便携构建验证自动任务，npm start 仍为原桌面入口。优先记录受许可的真实账号双轮验证、自动任务中断恢复和远程授权。不要用公开页诊断代替真实模型调用。不要升级为默认全盘或任意命令权限。
 Review acceptance, security and log before changes. Use the portable build for automation. npm start remains the inherited dashboard. Prioritize permitted live-account runs, interrupted tasks and remote authorization. Never infer real model calls from public probes. Do not default to disk-wide access or arbitrary shell commands.
+
+## UAMB-027 · 0.7.1
+
+[PR #39](https://github.com/luckierboria-coder/General-Projects/pull/39) · caf5b02 · [发送诊断 / Send diagnostics](docs/devlogs/2026-12-23-UAMB-027.md)。桌面与扩展一起更新，按说明核实真实 ChatGPT。不要把模拟测试当成真实网页通过。Update both desktop and extension. Keep live ChatGPT acceptance separate from fixture evidence.

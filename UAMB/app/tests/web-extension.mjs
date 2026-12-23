@@ -325,12 +325,14 @@ try {
   await open('localhost', '/b', diagnostic);
   await page.bringToFront();
   await page.evaluate(() => {
-    document.body.innerHTML = '<textarea></textarea><button aria-label="发送">发送</button>';
+    document.body.innerHTML = '<form><div contenteditable="true" style="white-space:pre-wrap"><p><br></p></div><button type="button" data-testid="send-button">发送</button></form><form><button type="submit">Other</button></form>';
+    const el = document.querySelector('[contenteditable]');
+    document.execCommand('defaultParagraphSeparator',false,'p');
     window.sent = [];
     document.querySelector('button').onclick = () => {
-      const el = document.querySelector('textarea');
-      const text = el.value;
-      el.value = '';
+      const text = [...el.children].map(p=>p.innerText).join('\n');
+      if (!window.sent.length) window.hasExtraBreaks = el.innerText !== text && el.querySelectorAll('p').length>1;
+      el.innerHTML = '<p><br></p>';
       window.sent.push(text);
       const uamb = window.sent.length === 1 ? text.match(/本轮编号 ([a-f0-9]{32})/)[1] : JSON.parse(text).next;
       const reply = document.createElement('article');
@@ -357,6 +359,12 @@ try {
     assert.equal(reason,'已完成');
     const sent = await page.evaluate(()=>window.sent);
     assert.equal(sent.length,3);
+    assert(await page.evaluate(()=>window.hasExtraBreaks));
+    const initial = sent[0].match(/本轮编号 ([a-f0-9]{32})/)[1];
+    const [one,two] = sent.slice(1).map(JSON.parse);
+    assert.equal(one.uambResult,initial);
+    assert.equal(two.uambResult,one.next);
+    assert.equal(new Set([initial,one.next,two.next]).size,3);
     assert(!sent[0].includes('private'));
     assert.equal(JSON.parse(JSON.parse(sent[2]).result).text,'轮次2');
     console.log('AUTO browser + native + stdio two calls and completion OK');

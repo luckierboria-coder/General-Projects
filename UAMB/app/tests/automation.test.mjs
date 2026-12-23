@@ -71,7 +71,7 @@ test('reject other URLs, ungranted calls, replay and late results', {timeout:150
   let count=0;
   const grants=new Map([['a/b',{schema:{type:'object'},call:()=>++count}]]);
   const href='https://example.com/chat';
-  for(const mode of ['wrong','denied','replay','cancel']) {
+  for(const mode of ['wrong','denied','replay','cancel','failure','unknown','restart']) {
     const plan=taskPlan({href,prompt:'hello',limit:2},grants);
     let reason;
     const task=await arm(plan,grants,(text,end)=>{if(end)reason=text;});
@@ -84,7 +84,14 @@ test('reject other URLs, ungranted calls, replay and late results', {timeout:150
     };
     const init=await send({action:'automate',href:mode==='wrong'?href+'2':href});
     if (mode==='cancel') task.stop();
-    else if(mode!=='wrong'){
+    else if(mode==='restart'){
+      await send({action:'automate',href});
+      assert.match(reason,/重复启动/);
+    } else if(mode==='failure'||mode==='unknown'){
+      await send({error:true,phase:'send',stage:mode==='failure'?'mismatch':'SECRET'});
+      if(mode==='failure') assert.match(reason,/第 1 轮 · 发送任务与清单 · 插入后文本不一致/);
+      assert(!reason.includes('SECRET'));
+    } else if(mode!=='wrong'){
       const req={uamb:init.turn,tool:mode==='denied'?'a/x':'a/b',arguments:{}};
       const res=await send(req);
       if(mode==='replay'){assert.notEqual(res.turn,init.turn); await send(req);}
@@ -169,4 +176,53 @@ test('manually saved notes persist independently of transient results',async t=>
   assert.equal(restored.answer,'');
   await create().dispatch('forget',{id:state.notes[0].id});
   assert.deepEqual((await create().dispatch('state')).notes,[]);
+});
+
+import {runInNewContext} from 'node:vm';
+const automatic = readFileSync('web/extension/automatic.js','utf8');
+test('duplicate deliveries never restart the task or resend a turn', async()=>{
+  const noop={addListener(){}}, sent=[], ops=[];
+  let receive;
+  const port={onMessage:{addListener(fn){receive=fn;}},onDisconnect:noop,postMessage:m=>sent.push(m)};
+  const chrome={commands:{onCommand:noop},action:{setBadgeText:async()=>{}},
+    runtime:{connectNative:()=>port,onMessage:noop},
+    tabs:{query:async()=>[{id:1}],onRemoved:noop,onUpdated:noop,onActivated:noop},
+    scripting:{async executeScript({args:[op,input]}) {
+      ops.push(op);
+      return [{documentId:'doc',result:{ok:true,value:op==='read'?{uamb:input.turn}:true}}];
+    }}};
+  const start=runInNewContext(automatic+'\nstartAuto',{chrome,crypto,setTimeout:queueMicrotask});
+  await start();
+  const first={turn:'a',selectors:{}};
+  await Promise.all([receive(first),receive(first)]);
+  await receive({turn:'b'});
+  await receive(first);
+  assert.deepEqual(ops,['init','send','read','send','read']);
+  assert.deepEqual(sent.map(m=>m.action||m.uamb),['automate','a','b']);
+});
+
+test('pageStep returns fixed send stages and never clicks after a failed check', async()=>{
+  for (const mode of ['hidden','identity','session','missing','ambiguous','draft','insert','mismatch','disabled','absent','multiple','busy','click','ok']) {
+    let clicks=0, writes=0;
+    class HTMLTextAreaElement {}
+    const node={closest:()=>null,checkVisibility:()=>true,getBoundingClientRect:()=>({width:1,height:1}),
+      querySelector:()=>null,matches:()=>false,isConnected:true};
+    const el=Object.assign(new HTMLTextAreaElement(),node,{value:mode==='draft'?'secret':'',focus(){}});
+    const button={...node,matches:s=>s.includes('stop-button')?mode==='busy':mode==='disabled',
+      click(){if (mode==='click') throw Error('secret'); clicks++;}};
+    const document={visibilityState:'visible',activeElement:el,querySelector:()=>null,
+      querySelectorAll:s=>s==='editor'?mode==='missing'?[]:mode==='ambiguous'?[el,el]:[el]:
+        s==='send'?mode==='absent'?[]:mode==='multiple'?[button,button]:[button]:[],
+      execCommand(){writes++;if(mode==='insert')return false;el.value=mode==='mismatch'?'wrong':'hi';return true;}};
+    const step=runInNewContext(automatic.split('let running;')[0]+'\npageStep',
+      {document,location:{href:'https://example.org'},HTMLTextAreaElement,setTimeout:queueMicrotask});
+    await step('init',{run:1});
+    if(mode==='hidden') document.visibilityState='hidden';
+    if(mode==='identity') document.querySelector=()=>({getAttribute:()=>1});
+    const result=await step('send',{run:mode==='session'?2:1,text:'hi',selectors:{editor:'editor',send:'send'}});
+    assert.equal(result.ok?'ok':result.stage,mode);
+    assert.equal(clicks,mode==='ok'?1:0);
+    assert(writes<=1);
+    assert(!JSON.stringify(result).includes('secret'));
+  }
 });
