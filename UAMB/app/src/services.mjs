@@ -29,11 +29,11 @@ export function normalize(name, config) {
 export class Services {
   peers = new Map();
   constructor(node, notify = () => {}) { this.node = node; this.notify = notify; }
-  async start(spec, secret = '') {
+  async start(spec, secret = '', trustedEnv) {
     const config = normalize(spec.name, spec);
     if (config.type==='job') throw Error('固定命令需要工作目录');
     if (this.peers.has(config.name)) throw Error('服务已启动');
-    const peer = { config, secret, status:'连接中', tools:[], generation:randomUUID() };
+    const peer = { config, secret, trustedEnv, status:'连接中', tools:[], generation:randomUUID() };
     this.peers.set(config.name, peer);
     try { await this.connect(peer); }
     catch {
@@ -43,13 +43,13 @@ export class Services {
   }
   async connect(peer) {
     const {config,secret} = peer;
-    const client = new Client({name:'uamb-local', version:'0.7.0'});
+    const client = new Client({name:'uamb-local', version:'0.8.0'});
     peer.client = client;
     let transport;
     if (config.type === 'stdio') {
       const {command, args} = config;
       transport = new StdioClientTransport({ command: command === 'node' ? this.node : command,
-        args, stderr:'ignore', env: secret ? {MCP_TOKEN:secret} : {} });
+        args, stderr:'ignore', env: peer.trustedEnv ?? (secret ? {MCP_TOKEN:secret} : {}) });
     } else {
       const endpoint = new URL(config.url);
       if (endpoint.hostname !== '127.0.0.1' && !secret) throw Error('需要认证');

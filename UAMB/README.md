@@ -1,13 +1,13 @@
 # UAMB · Universal Agent MCP Bridge
-
-**网页优先 / Web first** · [通用扩展安装与自测 / Web setup](app/web/README.md) · [最新路线审核 / Roadmap review](docs/ACCEPTANCE-026.md) · [公开页检查 / Public checks](docs/COMPATIBILITY_MATRIX.md)
-[中文使用说明](app/中文使用说明.md) · [自动任务验收 / Automation evidence](docs/ACCEPTANCE-026.md)
-
-0.7 的自动任务在便携版中启用。选定工具、目标网址和任务后逐项核对本次授权，在目标标签页按 Alt+Shift+U，扩展自动发送清单、调用及结果。Chrome 和 Edge 已通过模拟网页测试。在线 AI 对话尚未验收。
-Portable 0.7 adds per-task authorization and automatic multi-turn execution. Grant specific tools for an exact chat URL and press Alt+Shift+U in that tab. Browser fixtures passed. Live AI conversations still need verification.
+**0.8.0 · [原版控制台与 AI 接入 / Upstream console and AI connections](app/PORTABLE.md)** · [中文使用说明](app/中文使用说明.md)
 
 
-[Windows / Linux x64 本地桌面预览 · UAMB Local 0.7](app/PORTABLE.md) · [构建 / Build](docs/BUILD_GUIDE.md#portable)
+0.8 恢复源项目主程序。ChatGPT 可用原版 OpenAI Secure MCP Tunnel，本机客户端可复用 Local 与 Chrome stdio，网页扩展在无原生接入时使用。真实站点兼容性仍需逐一验证。
+0.8 restores upstream main.js and its OpenAI Secure MCP Tunnel. Other local clients can use the original Local and Chrome servers. Browser automation is optional. Live platform coverage remains unverified.
+
+[便携构建 / Portable build](docs/BUILD_GUIDE.md#portable) · [路线复核 / Review](docs/devlogs/2026-12-23-UAMB-029.md) · [扩展 / Extension](app/web/README.md)
+
+## 早期版本记录 / Earlier versions
 
 [桌面注册与连接检测 / Desktop registration and connection test](docs/BUILD_GUIDE.md#web-setup)
 

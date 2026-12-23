@@ -191,7 +191,7 @@ test('duplicate deliveries never restart the task or resend a turn', async()=>{
       ops.push(op);
       return [{documentId:'doc',result:{ok:true,value:op==='read'?{uamb:input.turn}:true}}];
     }}};
-  const start=runInNewContext(automatic+'\nstartAuto',{chrome,crypto,setTimeout:queueMicrotask});
+  const start=runInNewContext(automatic+'\nstartAuto',{siteProfile:()=>({}),chrome,crypto,setTimeout:queueMicrotask});
   await start();
   const first={turn:'a',selectors:{}};
   await Promise.all([receive(first),receive(first)]);
@@ -264,4 +264,52 @@ test('remounted composers: recheck context, refuse modified drafts and never rei
     assert.equal(res.stage||res.value,({changed:'mismatch',empty:'uncertain',absent:'uncertain',
       disabled:'uncertain',account:'identity',hidden:'hidden',outgoing:'observed',restored:true,stale:true})[mode],mode);
   }
+});
+
+import {aiClient} from '../src/ai-client.js';
+test('native AI configuration and web grants use upstream Local MCP with the same saved folder policy',async t=>{
+  const dir=tmp(t);
+  const storage=tmp(t);
+  const settings={roots:[{name:'sample',path:dir,mode:'read-write'}],enableWrite:true,enableShell:false,
+    apiKey:'NEVER_EXPORT',localTunnelId:'NEVER_EXPORT'};
+  let allowed=false, exported;
+  const original=aiClient({base:resolve('.'),runtime:()=>process.execPath,storage,
+    settings:async()=>settings,confirm:async()=>allowed,copy:value=>{exported=value;}});
+  assert.equal(await original('copyLocal'),undefined);
+  assert.equal(exported,undefined);
+  allowed=true;
+  await original('copyLocal');
+  assert(!exported.includes('NEVER_EXPORT'));
+  const native=JSON.parse(exported).mcpServers.local;
+  const s=new Services(process.execPath);
+  t.after(()=>s.close());
+  await s.start({name:'native',command:native.command,args:native.args},'',native.env);
+  assert(!s.list()[0].tools.includes('run_command'));
+  const signal=new AbortController().signal;
+  const call=(key,args)=>s.grant([key]).get(key).call(args,signal);
+  const file={root:'sample',path:'hello.txt'};
+  await call('native/write_file',{...file,content:'from native'});
+  assert.equal(readFileSync(join(dir,'hello.txt'),'utf8'),'from native');
+  settings.enableWrite=false;
+  const {env,...spec}=await original('originalLocal');
+  await s.start(spec,'',env);
+  assert.match(JSON.stringify(await call('local/read_file',file)),/from native/);
+  assert.throws(()=>s.grant(['local/write_file']));
+  await assert.rejects(call('local/read_file',{...file,path:'../outside'}));
+  await original('copyChrome');
+  assert(JSON.parse(exported).mcpServers.chrome.args.includes('--autoConnect'));
+  assert(!exported.includes('NEVER_EXPORT'));
+});
+
+test('native config formats and exact site profiles preserve generic fallback',async()=>{
+  const {encode}=await import('../src/client-formats.js');
+  const spec={command:'C:\\My Apps\\node.exe',args:['C:\\新目录\\srv.js'],env:{ENABLE_WRITE:'false'}};
+  assert.deepEqual(JSON.parse(encode('vscode','local',spec)).servers.local,{type:'stdio',...spec});
+  assert.deepEqual(JSON.parse(encode('mcpServers','local',spec)).mcpServers.local,spec);
+  assert(encode('codex','local',spec).includes('command = '+JSON.stringify(spec.command)));
+  assert.throws(()=>encode('unknown','local',spec));
+  const match=runInNewContext(readFileSync('web/extension/sites.js','utf8')+'\nsiteProfile',{URL});
+  for(const site of ['chatgpt.com','claude.ai','gemini.google.com','chat.deepseek.com','www.doubao.com','chat.qwen.ai','www.kimi.com','grok.com'])
+    assert(match('https://'+site+'/c/1').editor);
+  assert.equal(match('https://chatgpt.com.example.org/').editor,undefined);
 });

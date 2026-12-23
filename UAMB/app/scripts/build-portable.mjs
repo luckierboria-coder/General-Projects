@@ -1,52 +1,52 @@
-// Local dashboard only. Run after build:web on the target OS with official Node 24.
-import { build } from 'esbuild';
-import { cp, mkdir, readFile, writeFile, rename, unlink, copyFile, readdir } from 'node:fs/promises';
-
-const win = process.platform === 'win32';
-if ((!win && process.platform !== 'linux') || process.arch !== 'x64' || !process.version.startsWith('v24.'))
+// Package the same application as npm start, including upstream service entry points.
+import {cp,mkdir,writeFile,rename,unlink,copyFile,access,mkdtemp,readdir} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {join,relative,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+const win = process.platform==='win32';
+if ((!win && process.platform!=='linux') || process.arch!=='x64' || !process.version.startsWith('v24.'))
   throw Error('Use x64 Node 24 on Windows or Linux');
-const out = 'dist/UAMB', app = out + '/resources/app', runtime = out + '/resources/node-runtime';
-await mkdir(out); // Never merge with a previously staged application.
-await cp('node_modules/electron/dist', out, {recursive:true});
-await unlink(out + '/resources/default_app.asar');
-await rename(out + (win ? '/electron.exe' : '/electron'), out + (win ? '/UAMB.exe' : '/UAMB'));
-await mkdir(runtime);
-await copyFile(process.execPath, runtime + (win ? '/node.exe' : '/node'));
-const license = await fetch('https://raw.githubusercontent.com/nodejs/node/' + process.version + '/LICENSE');
-if (!license.ok) throw Error('Missing Node license');
-await writeFile(runtime + '/LICENSE', await license.text());
-await cp('dist/uamb-web', app, {recursive:true});
-await mkdir(app + '/src/renderer', {recursive:true});
-await writeFile(app + '/package.json', JSON.stringify({name:'uamb-local', productName:'UAMB Local',
-  version:'0.7.2', main:'src/portable.js'}));
-for (const file of ['portable.js','dashboard.js','desktop-gateway.js','desktop-web.js',
-  'peer-approval.js','tool-sharing.js','renderer/desktop-gateway.js','renderer/automation.js','renderer/portable.css'])
-  await copyFile('src/' + file, app + '/src/' + file);
-await copyFile('src/portable-preload.js', app + '/src/preload.js');
-const {metafile} = await build({metafile:true,entryPoints:['src/automation.mjs','src/workspace.mjs','src/job.mjs','src/peer-health.mjs','src/peer-review.mjs'], bundle:true, platform:'node',
-  format:'esm', target:'node24', external:['zod'], outdir:app + '/src', outExtension:{'.js':'.mjs'},
-  banner:{js:"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"},
-  legalComments:'eof'});
-const html = await readFile('src/renderer/index.html', 'utf8');
-const panel = html.match(/<section class="card uamb-local"[\s\S]*?<\/section>/)?.[0];
-if (!panel || !panel.includes('webSetup')) throw Error('Dashboard unavailable');
-await writeFile(app + '/src/renderer/index.html', `<!doctype html><html lang="zh-CN"><head>
-<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
-<title>UAMB Local</title><link rel="stylesheet" href="portable.css"></head>
-<body><header><strong>UAMB</strong><span>本地桌面预览 / Local desktop preview · 0.7.2</span></header>
-${await readFile('src/renderer/automation.html','utf8')}
-${panel.replace('关闭窗口会保留服务，退出应用时停止。','关闭窗口将停止共享。').replace('id="webSetup"', 'id="webSetup" open')}
-<script src="automation.js"></script><script src="desktop-gateway.js"></script></body></html>`);
-await copyFile('web/README.md', out + '/WEB.md');
-await copyFile('PORTABLE.md', out + '/START-HERE.md');
-let notices = await readFile(app + '/THIRD_PARTY.txt', 'utf8');
-const dirs = new Set(Object.keys(metafile.inputs)
-  .map(file => file.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean));
-for (const dir of dirs) {
-  if (notices.split('\n').includes(dir)) continue;
-  const license = dir === 'node_modules/isarray' ? 'README.md' : (await readdir(dir)).find(name => /^licen[cs]e(\.|$)/i.test(name));
-  if (!license) throw Error('License missing for ' + dir);
-  notices += '\n' + dir + '\n' + await readFile(dir + '/' + license, 'utf8');
+const suffix=win?'.exe':'';
+const out='dist/UAMB', resources=out+'/resources', app=resources+'/app';
+const run=(file,args,opts={})=>execFileSync(file,args,{stdio:'inherit',...opts});
+const source=await mkdtemp(join(tmpdir(),'uamb-tunnel-'));
+run('git',['clone','--depth','1','--branch','v0.0.15','https://github.com/openai/tunnel-client.git',source]);
+if(execFileSync('git',['rev-parse','HEAD'],{cwd:source,encoding:'utf8'}).trim()!=='a390c168ff1b2d14e73a95991c186c6aba3ff5a0')
+  throw Error('Unexpected tunnel-client source revision');
+await mkdir('vendor/tunnel-client',{recursive:true});
+run('go',['build','-trimpath','-o',resolve('vendor/tunnel-client/tunnel-client'+suffix),'./cmd/client'],{cwd:source});
+await copyFile(join(source,'LICENSE'),'vendor/tunnel-client/LICENSE');
+await copyFile(join(source,'NOTICE'),'vendor/tunnel-client/NOTICE');
+run(process.execPath,['scripts/bundle-cloudflared.js',win?'win':'linux']);
+run(process.execPath,['bundled/browser-companion/patch.mjs']);
+await mkdir(out);
+await cp('node_modules/electron/dist',out,{recursive:true});
+await unlink(resources+'/default_app.asar');
+await rename(out+(win?'/electron.exe':'/electron'),out+'/UAMB'+suffix);
+await mkdir(resources+'/node-runtime');
+await copyFile(process.execPath,resources+'/node-runtime/node'+suffix);
+for(const [url,target] of [
+  ['https://raw.githubusercontent.com/nodejs/node/'+process.version+'/LICENSE','node-runtime/LICENSE'],
+  ['https://raw.githubusercontent.com/cloudflare/cloudflared/2026.12.0/LICENSE','cloudflared/LICENSE']
+]){
+  const response=await fetch(url);
+  if(!response.ok)throw Error('Missing license '+target);
+  await mkdir(join(resources,target,'..'),{recursive:true});
+  await writeFile(join(resources,target),await response.text());
 }
-await writeFile(app + '/THIRD_PARTY.txt', notices);
-await copyFile('中文使用说明.md',out + '/中文使用说明.md');
+for(const name of ['tunnel-client','cloudflared']) await cp('vendor/'+name,resources+'/'+name,{recursive:true});
+await mkdir(app);
+for(const dir of ['src','web','bundled','assets']) await cp(dir,app+'/'+dir,{recursive:true});
+for(const f of await readdir('.')) if(f.endsWith('.mjs')||f==='LICENSE') await copyFile(f,app+'/'+f);
+await writeFile(app+'/package.json',JSON.stringify({name:'uamb-local',productName:'UAMB',version:'0.8.0',main:'src/main.js'}));
+const packages=execFileSync(process.execPath,[process.env.npm_execpath,'ls','--omit=dev','--all','--parseable'],{encoding:'utf8'});
+for(const folder of packages.trim().split(/\r?\n/)){
+  const rel=relative(process.cwd(),folder);
+  if(!rel)continue;
+  if(rel.split(/[\\/]/)[0]!=='node_modules')throw Error('Unexpected package path');
+  await cp(folder,join(app,rel),{recursive:true,filter:file=>!relative(folder,file).split(/[\\/]/).includes('node_modules')});
+}
+for(const file of ['src/main.js','src/renderer/index.html','node_modules/@modelcontextprotocol/sdk/package.json',
+  'node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js']) await access(join(app,file));
+for(const [file,target] of [['web/README.md','WEB.md'],['PORTABLE.md','START-HERE.md'],['中文使用说明.md','中文使用说明.md']])
+  await copyFile(file,join(out,target));

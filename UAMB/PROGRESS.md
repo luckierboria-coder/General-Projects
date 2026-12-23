@@ -146,3 +146,10 @@ Portable 0.7 adds automatic turns on approved chat URLs, service management, tas
 agent/codex/uamb-028 · #39 b2dd527 → [动态编辑框与提前提交 / Remount and early submission](docs/devlogs/2026-12-23-UAMB-028.md)。本地复现旧版错过首轮请求，已在模拟页验证修复。真实 ChatGPT 访问受限。Reproduced the missed first request on fixtures. Live acceptance blocked.
 
 [PR #40](https://github.com/luckierboria-coder/General-Projects/pull/40) · f41197b · [Windows / Chrome / Edge CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51272589232)。本地 11 项任务及 4 项打包原生通信测试通过。真实对话仍待核查。Eleven local automation tests and four packaged native tests passed. Live chat remains unverified.
+
+## 2026-12-23 · UAMB-029
+
+agent/codex/uamb-029 · #40 fe3ebcf · [恢复原版主程序与扩展 AI 连接 / Restore original entry and extend AI connections](docs/devlogs/2026-12-23-UAMB-029.md)。原生调用优先，网页扩展补充。Native MCP first, optional web fallback.
+
+[PR #41](https://github.com/luckierboria-coder/General-Projects/pull/41) · 586d87b → bab105e → 8f5587a · [便携构建 / Portable CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51274989117) · [Windows 原版文件调用 / Windows upstream file calls](https://github.com/luckierboria-coder/General-Projects/actions/runs/51274637395/job/158387429358)。恢复原版总览和服务，新增三种客户端格式、八组候选网页规则，待验证在线账号。
+Restored upstream overview and services, added three client formats and eight candidate website profiles. Live accounts are unverified.

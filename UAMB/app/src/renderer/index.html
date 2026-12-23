@@ -7,7 +7,7 @@
 <title>MCP Bridge</title>
 <link href="styles.css" rel="stylesheet"/>
 <link href="peers.css" rel="stylesheet"/>
-<link href="app-shell.css" rel="stylesheet"/></head>
+<link href="app-shell.css" rel="stylesheet"/><link href="portable.css" rel="stylesheet"/></head>
 <body>
 <div class="app-shell">
 <aside class="sidebar">
@@ -18,7 +18,7 @@
 <span>PRIVATE MCP WORKSPACE</span>
 </div>
 <div class="brand-subtitle">By Advertpreneur</div></div>
-<nav aria-label="MCP Bridge areas" aria-orientation="vertical" role="tablist"><div class="nav-section-label">WORKSPACE</div><button aria-controls="panel-overview" aria-label="Overview" aria-selected="true" class="nav-item active" data-target="overview" id="tab-overview" role="tab" tabindex="0" title="Workspace overview and status" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><rect height="7" rx="1.5" width="7" x="3" y="3"></rect><rect height="7" rx="1.5" width="7" x="14" y="3"></rect><rect height="7" rx="1.5" width="7" x="3" y="14"></rect><rect height="7" rx="1.5" width="7" x="14" y="14"></rect></svg><span class="nav-label">Overview</span></button><button aria-controls="panel-connections" aria-label="Connections" aria-selected="false" class="nav-item" data-target="connections" id="tab-connections" role="tab" tabindex="-1" title="Start and stop MCP tunnels" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><rect height="7" rx="2" width="7" x="3" y="3"></rect><rect height="7" rx="2" width="7" x="14" y="14"></rect><path d="M10 6h3a3 3 0 0 1 3 3v5M14 11l2 3 3-2"></path></svg><span class="nav-label">Connections</span></button><button aria-controls="panel-folders" aria-label="Local folders" aria-selected="false" class="nav-item" data-target="folders" id="tab-folders" role="tab" tabindex="-1" title="Manage allowed folders and drives" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="nav-label">Local folders</span></button><button aria-controls="panel-browser" aria-label="Browser" aria-selected="false" class="nav-item" data-target="browser" id="tab-browser" role="tab" tabindex="-1" title="Chrome DevTools integration" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><path d="m5 5 5 5M14 13l4 6M14 9l7 0"></path></svg><span class="nav-label">Browser</span></button><button aria-controls="panel-peers" aria-label="Team peers" aria-selected="false" class="nav-item" data-target="peers" id="tab-peers" role="tab" tabindex="-1" title="Secure computer-to-computer access" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><rect height="9" rx="2" width="12" x="2" y="6"></rect><path d="M5 18h6M8 15v3"></path><rect height="9" rx="1" width="5" x="17" y="3"></rect><path d="m15 7 2-1m-1 6-2-2"></path></svg><span class="nav-label">Team peers</span></button><div class="nav-section-label">SYSTEM</div><button aria-controls="panel-fleet" aria-label="Managed devices" aria-selected="false" class="nav-item" data-target="fleet" id="tab-fleet" role="tab" tabindex="-1" title="Manage enrolled MCP Bridges" type="button"><svg aria-hidden="true" class="icon" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="19"><rect x="3" y="3" width="18" height="6" rx="2"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M12 9v3M6.5 15v-3h11v3"/></svg><span class="nav-label">Managed devices</span></button><button aria-controls="panel-activity" aria-label="Activity" aria-selected="false" class="nav-item" data-target="activity" id="tab-activity" role="tab" tabindex="-1" title="Logs and diagnostics" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span class="nav-label">Activity</span></button><button aria-controls="panel-settings" aria-label="Settings" aria-selected="false" class="nav-item" data-target="settings" id="tab-settings" role="tab" tabindex="-1" title="Credentials, permissions, and updates" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.9l.08.08-2.8 2.8-.08-.08a1.7 1.7 0 0 0-1.9-.34 1.7 1.7 0 0 0-1 1.55V21h-4v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.9.34l-.08.08-2.8-2.8.08-.08A1.7 1.7 0 0 0 4.68 15a1.7 1.7 0 0 0-1.55-1H3v-4h.13A1.7 1.7 0 0 0 4.68 9a1.7 1.7 0 0 0-.34-1.9l-.08-.08 2.8-2.8.08.08A1.7 1.7 0 0 0 9 4.68a1.7 1.7 0 0 0 1-1.55V3h4v.13A1.7 1.7 0 0 0 15 4.68a1.7 1.7 0 0 0 1.9-.34l.08-.08 2.8 2.8-.08.08A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21v4h-.05A1.7 1.7 0 0 0 19.4 15z"></path></svg><span class="nav-label">Settings</span><span class="nav-dirty" hidden="" id="settingsDirtyDot"></span></button></nav>
+<nav aria-label="MCP Bridge areas" aria-orientation="vertical" role="tablist"><div class="nav-section-label">WORKSPACE</div><button aria-controls="panel-overview" aria-label="Overview" aria-selected="true" class="nav-item active" data-target="overview" id="tab-overview" role="tab" tabindex="0" title="Workspace overview and status" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><rect height="7" rx="1.5" width="7" x="3" y="3"></rect><rect height="7" rx="1.5" width="7" x="14" y="3"></rect><rect height="7" rx="1.5" width="7" x="3" y="14"></rect><rect height="7" rx="1.5" width="7" x="14" y="14"></rect></svg><span class="nav-label">Overview</span></button><button aria-controls="panel-ai" aria-label="AI 接入" aria-selected="false" class="nav-item" data-target="ai" id="tab-ai" role="tab" tabindex="-1" type="button"><span class="nav-label">AI 接入</span></button><button aria-controls="panel-connections" aria-label="Connections" aria-selected="false" class="nav-item" data-target="connections" id="tab-connections" role="tab" tabindex="-1" title="Start and stop MCP tunnels" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><rect height="7" rx="2" width="7" x="3" y="3"></rect><rect height="7" rx="2" width="7" x="14" y="14"></rect><path d="M10 6h3a3 3 0 0 1 3 3v5M14 11l2 3 3-2"></path></svg><span class="nav-label">Connections</span></button><button aria-controls="panel-folders" aria-label="Local folders" aria-selected="false" class="nav-item" data-target="folders" id="tab-folders" role="tab" tabindex="-1" title="Manage allowed folders and drives" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M3 10h18"></path></svg><span class="nav-label">Local folders</span></button><button aria-controls="panel-browser" aria-label="Browser" aria-selected="false" class="nav-item" data-target="browser" id="tab-browser" role="tab" tabindex="-1" title="Chrome DevTools integration" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><path d="m5 5 5 5M14 13l4 6M14 9l7 0"></path></svg><span class="nav-label">Browser</span></button><button aria-controls="panel-peers" aria-label="Team peers" aria-selected="false" class="nav-item" data-target="peers" id="tab-peers" role="tab" tabindex="-1" title="Secure computer-to-computer access" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><rect height="9" rx="2" width="12" x="2" y="6"></rect><path d="M5 18h6M8 15v3"></path><rect height="9" rx="1" width="5" x="17" y="3"></rect><path d="m15 7 2-1m-1 6-2-2"></path></svg><span class="nav-label">Team peers</span></button><div class="nav-section-label">SYSTEM</div><button aria-controls="panel-fleet" aria-label="Managed devices" aria-selected="false" class="nav-item" data-target="fleet" id="tab-fleet" role="tab" tabindex="-1" title="Manage enrolled MCP Bridges" type="button"><svg aria-hidden="true" class="icon" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="19"><rect x="3" y="3" width="18" height="6" rx="2"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M12 9v3M6.5 15v-3h11v3"/></svg><span class="nav-label">Managed devices</span></button><button aria-controls="panel-activity" aria-label="Activity" aria-selected="false" class="nav-item" data-target="activity" id="tab-activity" role="tab" tabindex="-1" title="Logs and diagnostics" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span class="nav-label">Activity</span></button><button aria-controls="panel-settings" aria-label="Settings" aria-selected="false" class="nav-item" data-target="settings" id="tab-settings" role="tab" tabindex="-1" title="Credentials, permissions, and updates" type="button"><svg aria-hidden="true" class="icon" fill="none" focusable="false" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.9l.08.08-2.8 2.8-.08-.08a1.7 1.7 0 0 0-1.9-.34 1.7 1.7 0 0 0-1 1.55V21h-4v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.9.34l-.08.08-2.8-2.8.08-.08A1.7 1.7 0 0 0 4.68 15a1.7 1.7 0 0 0-1.55-1H3v-4h.13A1.7 1.7 0 0 0 4.68 9a1.7 1.7 0 0 0-.34-1.9l-.08-.08 2.8-2.8.08.08A1.7 1.7 0 0 0 9 4.68a1.7 1.7 0 0 0 1-1.55V3h4v.13A1.7 1.7 0 0 0 15 4.68a1.7 1.7 0 0 0 1.9-.34l.08-.08 2.8 2.8-.08.08A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21v4h-.05A1.7 1.7 0 0 0 19.4 15z"></path></svg><span class="nav-label">Settings</span><span class="nav-dirty" hidden="" id="settingsDirtyDot"></span></button></nav>
 <div class="sidebar-footer"><div class="sidebar-status">
 <span class="live-dot" id="sidebarDot"></span>
 <div>
@@ -51,13 +51,71 @@
 </div>
 <div class="page-side-action" id="pageSideAction"><span class="mini-check"></span> Private, local-first</div>
 </div>
-<section aria-labelledby="tab-overview" class="tab-panel" id="panel-overview" role="tabpanel" tabindex="0"><section class="hero overview-hero" id="overview">
+<section id="panel-ai" aria-labelledby="tab-ai" class="tab-panel" role="tabpanel" tabindex="0" hidden>
+<section class="card" id="ai-routes">
+<h2>选择 AI 的连接方式</h2>
+<p>先在「Local folders」保存授权目录，在「Settings」核对写入和终端权限。更改权限前请先停止相关服务。</p>
+<button class="ghost-btn" data-go="folders">管理目录</button> <button class="ghost-btn" data-go="settings">权限设置</button>
+<h3>ChatGPT · OpenAI Secure MCP Tunnel</h3>
+<p>在 Settings 配置密钥和隧道 ID，再从 Connections 启动 Local、Web 或 Meta。使用 ChatGPT 的 Tunnel 连接，无需向聊天框注入文字。</p>
+<button class="primary-btn" data-go="connections">管理原版连接</button>
+<h3>本机 AI · 原生 MCP</h3>
+<p>选择客户端格式，导入下方按钮生成的 stdio 配置，直接使用原版服务。仅粘贴到可信客户端的 MCP 设置，勿发到聊天框。停止和撤销请在客户端操作。支持本机 HTTP 的客户端也可使用本页底部的本地网关。</p>
+<label>客户端格式 <select id="clientFormat">
+<option value="mcpServers">Claude Desktop / Cursor / Gemini CLI · mcpServers</option>
+<option value="vscode">VS Code · mcp.json</option>
+<option value="codex">Codex · config.toml</option>
+</select></label>
+<button class="ghost-btn" id="copyLocal">复制 Local MCP 配置</button>
+<button class="ghost-btn" id="copyChrome">复制 Chrome MCP 配置</button>
+<p id="profileStatus" role="status"></p>
+<h3>其他 AI 网页 · 浏览器扩展</h3>
+<p>通过下方自动任务选择原版工具或其他 MCP 服务。优先使用手动选择器，再尝试站点预设及通用识别。真实兼容性取决于页面结构。</p>
+</section>
+<section id="automation" class="card">
+<div class="bar"><h2>自动任务</h2><span id="autoState">未授权</span><button id="cancelTask">取消任务</button><button id="panic">停止网页任务与本地网关</button></div>
+<p id="feedback" role="status">无原生 MCP 的网页可在下方“网页扩展”中注册并加载扩展。</p>
+<div class="columns">
 <div>
-<div class="eyebrow">READY WHEN YOU ARE</div>
-<h1>Your workspace. All connected.</h1>
-<p>A clear view of every active MCP tunnel, permission and connected resource.</p>
+<h3>1 · MCP 服务</h3>
+<div class="bar"><button id="originalLocal">使用已保存的本机目录</button><button id="originalChrome">连接 Chrome</button><button id="workspace">选择工作目录</button><button id="scan">发现配置</button><button id="importFile">导入文件</button></div>
+<div id="found"></div>
+<details id="auto-settings"><summary>添加或编辑服务</summary>
+<label>服务别名<input id="alias" maxlength="40" placeholder="design"></label>
+<label>传输<select id="transport"><option value="stdio">stdio</option><option value="http">Streamable HTTP</option><option value="sse">SSE</option><option value="job">固定命令 · 测试或编译</option></select></label>
+<label>程序路径或服务网址<input id="endpoint" placeholder="node 或 https://…/mcp"></label>
+<label id="argLabel">启动参数，每行一个<textarea id="args" rows="3"></textarea></label>
+<p>参数以明文保存在本机，请勿填写密钥。node 使用内置运行时。</p>
+<button id="auto-save">保存配置</button></details>
+<label>启动认证（可选，远程必填）<input id="secret" type="password" autocomplete="off" placeholder="单次 Bearer 令牌或 MCP_TOKEN"></label>
+<div id="services"></div>
+<h3>2 · 仅勾选本任务需要的工具</h3><div id="grants"></div>
 </div>
-<button class="ghost-btn" id="restartAll">Restart running services</button>
+<div>
+<h3>3 · 授权一项任务</h3>
+<label>当前对话完整网址<input id="href" type="url" placeholder="https://…"></label>
+<label>任务目标<textarea id="prompt" rows="4" placeholder="例如：列出目录，读取 README，概括运行方法"></textarea></label>
+<details><summary>网页适配 · 可选 CSS 选择器</summary>
+<label>输入框<input id="editor" placeholder="textarea"></label>
+<label>发送按钮<input id="send" placeholder="button.send-button"></label>
+<label>单条助手回复容器<input id="reply" placeholder="[data-role=assistant]"></label>
+<p>只匹配助手回答，切勿选中用户消息或整页。可按网站来源保存这三项，不保存对话地址或任务。</p>
+<div class="bar"><button id="saveAdapter">保存网站适配</button><button id="loadAdapter">读取适配</button><button id="resetAdapter">删除适配</button></div></details>
+<label>调用上限（1–100）<input id="limit" value="10" min="1" max="100" type="number"></label>
+<label><input id="enabled" type="checkbox">全自动模式 · 仅本任务，最长 15 分钟</label>
+<p>选定的工具可被网页调用，结果会直接发给该页面。不要授权敏感文件或不可信工具。</p>
+<button id="arm" class="primary-btn" disabled>核对并授权任务</button>
+<p>确认后回到指定的稳定对话页，按 Alt+Shift+U 开始。再次按下停止。切换标签或导航将中断。</p>
+</div></div>
+<details id="notesPanel"><summary>最终答复与项目笔记</summary>
+<p>答复只保留到下一次授权或退出。手动保存的笔记以明文留在本机，最多 100 条。仅在你添加到任务时随任务发送。</p>
+<pre id="answer"></pre>
+<textarea id="note" rows="4" maxlength="6000" placeholder="记录需要延续的决定、约束和下一步"></textarea>
+<div class="bar"><button id="capture">摘录本次答复</button><button id="saveNote">保存笔记</button></div>
+<div id="notes"></div>
+</details>
+<div class="bar"><h3>运行记录 · 最近 150 条</h3><button id="clearHistory">清空记录和答复</button></div>
+<div id="auto-activity" role="log"></div>
 </section>
 <section class="card uamb-local" aria-labelledby="gatewayTitle">
 <div class="gateway-row">
@@ -110,6 +168,15 @@ After registration, enable developer mode if permitted, load the unpacked folder
 <div id="gatewayPeers" role="status" aria-live="polite"></div>
 <button id="gatewayApprove" class="primary-btn" hidden>审核并批准 / Review and approve</button>
 </details>
+</section>
+</section>
+<section aria-labelledby="tab-overview" class="tab-panel" id="panel-overview" role="tabpanel" tabindex="0"><section class="hero overview-hero" id="overview">
+<div>
+<div class="eyebrow">READY WHEN YOU ARE</div>
+<h1>MCP Bridge · UAMB</h1>
+<p>管理本机文件、终端与浏览器。通过原生 MCP 或网页扩展连接 AI。</p>
+</div>
+<button class="primary-btn" data-go="ai">连接 AI</button><button class="ghost-btn" id="restartAll">Restart running services</button>
 </section>
 <section class="stats-grid">
 <article class="stat-card">
@@ -249,7 +316,7 @@ After registration, enable developer mode if permitted, load the unpacked folder
 <p>Allow Chrome remote debugging, then start Web MCP from the Connections tab.</p>
 <div class="browser-step"><span>1</span><div><strong>Enable Chrome debugging</strong><small>Open chrome://inspect/#remote-debugging in Chrome.</small></div></div>
 <div class="browser-step"><span>2</span><div><strong>Start the Web MCP tunnel</strong><small>The Bridge connects to your existing browser.</small></div></div>
-<div class="browser-step"><span>3</span><div><strong>Use browser tools in ChatGPT</strong><small>Access is limited to your authorized connection.</small></div></div>
+<div class="browser-step"><span>3</span><div><strong>Use browser tools in your connected AI</strong><small>Access is limited to your authorized connection.</small></div></div>
 <button class="outline-btn" data-go="connections" type="button">Open connections</button>
 </article>
 <article class="card browser-privacy">
@@ -426,11 +493,11 @@ After registration, enable developer mode if permitted, load the unpacked folder
 <div class="card-head">
 <div>
 <h2>Updates</h2>
-<p>Keep MCP Bridge current on Linux and Windows.</p>
+<p>UAMB 更新请通过项目 GitHub 下载，避免误装上游版本。</p>
 </div>
 <span class="status-pill" id="updateBadge">Not checked</span>
 </div>
-<div class="update-layout">
+<div class="update-layout" hidden>
 <div class="update-copy">
 <div class="info-row"><span>Current version</span><strong id="currentVersion">—</strong></div>
 <div class="info-row"><span>Latest release</span><strong id="latestVersion">—</strong></div>
@@ -475,6 +542,7 @@ After registration, enable developer mode if permitted, load the unpacked folder
 <button class="text-btn link" data-url="https://platform.openai.com/settings/organization/api-keys">Runtime API Keys</button>
 </footer></section></main>
 </div>
+<script src="automation.js"></script>
 <script src="desktop-gateway.js"></script>
 <script src="renderer.js"></script>
 <script src="peers.js"></script>

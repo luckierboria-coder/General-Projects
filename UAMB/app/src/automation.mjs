@@ -5,7 +5,7 @@ import path from 'node:path';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 
-export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}) {
+export function manager({runtime,base,storage,notify,confirm,choose,stopGateway,original}) {
   const saved = path.join(storage,'services.json'), history = path.join(storage,'history.json');
   fs.mkdirSync(storage,{recursive:true});
   function load(file) {
@@ -63,6 +63,16 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}
         }
         return {found,skipped};
       }
+      if (['originalLocal','originalChrome','copyLocal','copyChrome'].includes(op)) {
+        const spec=await original(op,data.format);
+        if (op.startsWith('copy')) return {copied:!!spec};
+        if (spec && epoch===before) {
+          const {env,...client}=spec;
+          await services.start(client,'',env);
+          record('已连接原版 MCP · '+spec.name);
+        }
+        return state();
+      }
       if (op==='note') {
         if (!data.text?.trim() || data.text.length>6000) throw Error('笔记限 6000 字符');
         const next = [{id:randomUUID(),text:data.text,time:new Date().toISOString()},...notes].slice(0,100);
@@ -74,7 +84,7 @@ export function manager({runtime,base,storage,notify,confirm,choose,stopGateway}
         persist(history,[]); logs=[]; answer='';
       } else if (op==='save') {
         const item = normalize(name,data);
-        if (name==='workspace') throw Error('该名称由内置服务保留');
+        if (['workspace','local','chrome'].includes(name)) throw Error('该名称由内置服务保留');
         if (services.peers.has(name)) throw Error('请先停止该服务');
         const next = configs.filter(c=>c.name!==name).concat(item);
         persist(saved,next); configs=next;

@@ -22,13 +22,22 @@ async function pageStep(op, input) {
       if (!keys.every((k,i)=>state.identity[i] === marker(k))) fail('identity');
     }
     check();
-    if (input.selectors) state.selectors = input.selectors;
+    if (input.selectors) {
+      state.selectors = input.selectors;
+      state.preferred = input.preferred;
+    }
     const { reply, send, editor } = state.selectors;
-    const replies = () => find(reply || '[data-message-author-role="assistant"],[data-role="assistant"],[data-author="assistant"],[data-testid="assistant-message"],model-response,.assistant-message,.message.assistant');
+    const preferred = state.preferred || {};
+    function controls(custom,hint,generic) {
+      if (custom) return find(custom);
+      const scoped = hint ? find(hint) : [];
+      return scoped.length ? scoped : find(generic);
+    }
+    const replies = () => controls(reply,preferred.reply,'[data-message-author-role="assistant"],[data-role="assistant"],[data-author="assistant"],[data-testid="assistant-message"],model-response,.assistant-message,.message.assistant');
     const generating = () => find('button[data-testid="stop-button"],button[aria-label*="停止生成"],button[aria-label="Stop generating"]').length > 0;
     if (op === 'send') {
       stage = 'editor';
-      const locate = () => find(editor || 'textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]');
+      const locate = () => controls(editor,preferred.editor,'textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]');
       const fields = locate();
       if (!fields.length) fail('missing');
       if (fields.length !== 1) fail('ambiguous');
@@ -98,7 +107,7 @@ async function pageStep(op, input) {
         if (++stable < 2) { problem = 'detached'; continue; }
         stage = 'button';
         const form = el.closest('form');
-        const targets = find(send || 'button[data-testid="send-button"],button[aria-label*="发送"],button[aria-label^="Send"],button[title="发送"],form button[type="submit"],button.send-button')
+        const targets = controls(send,preferred.send,'button[data-testid="send-button"],button[aria-label*="发送"],button[aria-label^="Send"],button[title="发送"],form button[type="submit"],button.send-button')
           .filter(b=>send || !form || form.contains(b));
         if (targets.length !== 1) { problem = targets.length ? 'multiple' : 'absent'; continue; }
         const button = targets[0];
@@ -143,6 +152,7 @@ async function startAuto() {
   if (!tab || running) return;
   const port = chrome.runtime.connectNative('org.uamb.web');
   const tabId = tab.id;
+  let preferred;
   const run = crypto.randomUUID(), seen = new Set();
   let documentId, stopped = false, pending = false, failed = false, phase = 'init';
   function report(stage) {
@@ -187,7 +197,7 @@ async function startAuto() {
     seen.add(message.turn);
     pending = true;
     try {
-      const delivery = await step('send',message);
+      const delivery = await step('send',{...message,preferred});
       if (stopped || failed) return;
       phase = 'read';
       for (let n=0; n<240 && !stopped && !failed; n++) {
@@ -202,6 +212,7 @@ async function startAuto() {
   try {
     badge('RUN');
     const href = await step('init');
+    preferred = siteProfile(href);
     port.postMessage({action:'automate',href});
   } catch { stop(); }
 }
