@@ -164,3 +164,5 @@ Chrome fixture passed with two local tool calls. Windows portable self-check pas
 ## 2026-12-24 · UAMB-031 · 0.8.2
 
 [PR #42](https://github.com/luckierboria-coder/General-Projects/pull/42) · [提交确认回归 / Submission regression](docs/devlogs/2026-12-24-UAMB-031.md)。线上未验收。Live verification pending.
+
+20ee071 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51502484813) · [Windows x64](https://github.com/luckierboria-coder/General-Projects/actions/runs/51502484813/artifacts/17734286181) · [扩展 / Extension](https://github.com/luckierboria-coder/General-Projects/actions/runs/51502484813/artifacts/17733398586)。八项通过，在线任务跳过。Eight jobs passed, public web skipped.
