@@ -36,3 +36,4 @@
 | UAMB-028 | Codex | 027 | 编辑框重建和自动提交处理，真实 ChatGPT 待验 / remount and auto-submit handling, live ChatGPT pending |
 | UAMB-029 | Codex | 028 | 恢复源程序，复用原版 MCP / restore upstream console and MCP services |
 | UAMB-030 | Codex | 029 | 区分点击与提交、回复阶段诊断 / delivery confirmation and reply diagnostics |
+| UAMB-031 | Codex | 030 | 提交阻断原因和消息定位 / editor blockers and message detection |

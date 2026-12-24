@@ -32,4 +32,45 @@ const result=await p.evaluate(async host=>{
 console.log(host,result);assert.deepEqual(result,[true,1,'hello abc','ok']);
 await p.close();
 }
+const page=await b.newPage();
+await page.setContent('<main></main><form><div id="prompt-textarea" class="ProseMirror" contenteditable="true"></div><button type="button" data-testid="send-button">Send</button></form>');
+await page.addScriptTag({content:readFileSync('web/extension/sites.js','utf8')+'\n'+readFileSync('web/extension/automatic.js','utf8').split('let running;')[0]});
+const evidence=await page.evaluate(async()=>{
+ const el=document.querySelector('#prompt-textarea'),main=document.querySelector('main');
+ const turn='1234567890abcdef1234567890abcdef';
+ const msg={run:1,turn,text:'task '+turn,selectors:{},preferred:siteProfile('https://chatgpt.com/c/fixed')};
+ let clicks=0;
+ document.querySelector('button').onclick=()=>clicks++;
+ el.oninput=()=>el.insertAdjacentHTML('beforeend','<img class="ProseMirror-separator" alt="" contenteditable="false">');
+ await pageStep('init',msg);
+ const send=await pageStep('send',msg);
+ main.innerHTML='<div hidden data-message-author-role="assistant">'+turn+'</div>';
+ const hidden=await pageStep('confirm',msg);
+ el.replaceChildren();
+ main.innerHTML='<div style="display:contents" data-message-author-role="user"><p>task '+turn+'</p></div>';
+ const user=await pageStep('confirm',msg);
+ main.innerHTML='<article data-turn="assistant"><div style="display:contents" data-message-author-role="assistant"><pre><code></code></pre></div></article>';
+ main.querySelector('code').textContent=JSON.stringify({uamb:turn,done:true,answer:'ok'});
+ await pageStep('read',msg);
+ const read=await pageStep('read',msg);
+ main.replaceChildren();
+ el.oninput=null;
+ await pageStep('init',msg);
+ const second=await pageStep('send',msg);
+ main.innerHTML='<article data-turn="assistant"><p>'+turn+'</p></article>';
+ const assistant=await pageStep('confirm',msg);
+ el.innerHTML='<img alt="attachment" src="data:,">';
+ await pageStep('init',msg);
+ const media=await pageStep('send',msg);
+ return {clicks,send,hidden,user,read,second,assistant,media};
+});
+console.log('Submission evidence',evidence);
+assert.equal(evidence.clicks,2);
+assert(evidence.send.trace.includes('separator'));
+assert.equal(evidence.hidden.value,null);
+assert(evidence.user.trace.includes('userPosted'));
+assert.equal(evidence.read.value?.answer,'ok');
+assert(evidence.assistant.trace.includes('assistantPosted'));
+assert.equal(evidence.media.stage,'blocked');
+assert(evidence.media.trace.includes('media'));
 }finally{await b.close()}

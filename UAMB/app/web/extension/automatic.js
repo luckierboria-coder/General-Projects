@@ -36,15 +36,41 @@ async function pageStep(op, input) {
       const scoped = hint ? find(hint) : [];
       return scoped.length ? scoped : find(generic);
     }
-    const replies = () => controls(reply,preferred.reply,'[data-message-author-role="assistant"],[data-role="assistant"],[data-author="assistant"],[data-testid="assistant-message"],model-response,.assistant-message,.message.assistant');
+    // A display:contents role wrapper has no box. Require a rendered descendant
+    // in that case, and keep composer controls on the strict visibility path.
+    const rendered = e => visible(e) || (e.nodeType===1 && getComputedStyle(e).display==='contents' &&
+      [...e.querySelectorAll('*')].some(visible));
+    const messageText = e => e.innerText || '';
+    const eligible = e => !e.isContentEditable && !e.closest('form,[role=textbox],[contenteditable=true]') &&
+      !e.querySelector('textarea,[role=textbox],[contenteditable=true]');
+    function messagesFor(role,custom,hint,generic,diagnose) {
+      const query = selector => [...document.querySelectorAll(selector)];
+      let selector=custom || hint || generic;
+      if (!custom && preferred.turnRoles) {
+        // Keep document order and avoid counting nested author/turn nodes twice.
+        const wrapper='[data-turn="'+role+'"]';
+        selector=generic+','+wrapper+':not(:has([data-message-author-role],'+generic+','+wrapper+'))';
+      }
+      let nodes=query(selector);
+      if (!custom && hint && selector===hint && !nodes.some(rendered)) nodes=query(generic);
+      const shown=nodes.filter(rendered);
+      const usable=shown.filter(eligible);
+      if (diagnose && !usable.length) note(role+(!nodes.length?'Absent':!shown.length?'Hidden':'Editor'));
+      return usable;
+    }
+    const replies = diagnose => messagesFor('assistant',reply,preferred.reply,'[data-message-author-role="assistant"],[data-role="assistant"],[data-author="assistant"],[data-testid="assistant-message"],model-response,.assistant-message,.message.assistant',diagnose);
     const generating = () => find('button[data-testid="stop-button"],button[aria-label*="停止生成"],button[aria-label="Stop generating"]').length > 0;
-    const users = () => find('[data-message-author-role="user"],[data-role="user"],[data-author="user"],[data-testid="user-message"]');
-    const fresh = (nodes,before) => nodes.some(e=>!e.isContentEditable &&
-      !e.closest('form,[role=textbox],[contenteditable=true]') &&
-      e.innerText !== before.get(e) && e.innerText.includes(input.turn));
+    const users = diagnose => messagesFor('user',null,null,'[data-message-author-role="user"],[data-role="user"],[data-author="user"],[data-testid="user-message"]',diagnose);
+    function fresh(nodes,before,role) {
+      if (!nodes.length) return false;
+      const changed=nodes.filter(e=>messageText(e)!==before.get(e));
+      if (changed.some(e=>messageText(e).includes(input.turn))) return true;
+      if (op==='confirm') note(role+(changed.length?'Mismatch':'Old'));
+      return false;
+    }
     function delivered() {
-      if (fresh(users(),state.users)) note('userPosted');
-      else if (fresh(replies(),state.replies)) note('assistantPosted');
+      if (fresh(users(op==='confirm'),state.users,'user')) note('userPosted');
+      else if (fresh(replies(op==='confirm'),state.replies,'assistant')) note('assistantPosted');
       else return false;
       state.confirmed = true;
       return true;
@@ -54,7 +80,9 @@ async function pageStep(op, input) {
       const locate = () => controls(editor,preferred.editor,'textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]');
       if (op === 'confirm') {
         if (input.turn !== state.turn) fail('sequence');
+        stage = 'reply';
         if (state.confirmed || delivered()) return result('observed');
+        stage = 'editor';
         const boxes = locate();
         if (boxes.length===1) {
           const box=boxes[0];
@@ -71,9 +99,23 @@ async function pageStep(op, input) {
       if (!fields.length) fail('missing');
       if (fields.length !== 1) fail('ambiguous');
       let el = fields[0];
-      const blocked = () => !(el instanceof HTMLTextAreaElement || el.isContentEditable) ||
-        el.matches(':disabled,[readonly],[aria-disabled=true],[aria-readonly=true]') ||
-        el.querySelector('img,video,iframe,[contenteditable=false]');
+      function blocked() {
+        const reject = reason => { note(reason); return true; };
+        if (!(el instanceof HTMLTextAreaElement || el.isContentEditable)) return reject('notEditable');
+        if (el.matches(':disabled,[aria-disabled=true]')) return reject('editorDisabled');
+        if (el.matches('[readonly],[aria-readonly=true]')) return reject('editorReadonly');
+        if (el instanceof HTMLTextAreaElement) return false;
+        for (const child of el.querySelectorAll('img,video,iframe,[contenteditable=false]')) {
+          // ProseMirror adds a source-less separator at a text boundary.
+          if (el.classList.contains('ProseMirror') &&
+              child.matches('img.ProseMirror-separator:not([src]):not([srcset])[alt=""]')) {
+            note('separator');
+            continue;
+          }
+          return reject(child.matches('img,video,iframe')?'media':'lockedChild');
+        }
+        return false;
+      }
       if (blocked()) fail('blocked');
       // ProseMirror renders one paragraph per line. innerText adds extra blank lines.
       const value = () => {
@@ -92,7 +134,7 @@ async function pageStep(op, input) {
       // A site may submit synchronously from the input handler. Snapshot BEFORE
       // inserting so even a complete first reply can still be read on the next poll.
       stage = 'reply';
-      const snapshot = nodes => new Map(nodes.map(e=>[e,e.innerText]));
+      const snapshot = nodes => new Map(nodes.map(e=>[e,messageText(e)]));
       state.users = snapshot(users());
       state.replies = snapshot(replies());
       state.last = null;
@@ -155,12 +197,12 @@ async function pageStep(op, input) {
     stage = 'reply';
     if (op !== 'read' || input.turn !== state.turn || !state.confirmed) fail('sequence');
     const wait = key => { state.last=null; note(key); return result(null); };
-    const messages = replies().filter(e=>!e.isContentEditable && !e.closest('form,[role=textbox]'));
+    const messages = replies();
     if (!messages.length) return wait('noAssistant');
-    const changed = messages.filter(e=>state.replies.get(e)!==e.innerText);
+    const changed = messages.filter(e=>state.replies.get(e)!==messageText(e));
     if (!changed.length) return wait('noNew');
     note('assistantFound');
-    const candidates = changed.filter(e=>e.innerText.includes(input.turn));
+    const candidates = changed.filter(e=>messageText(e).includes(input.turn));
     if (!candidates.length) return wait('wrongTurn');
     if (candidates.length>1) fail('ambiguousReply');
     note('turnFound');

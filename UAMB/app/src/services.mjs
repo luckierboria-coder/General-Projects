@@ -43,7 +43,7 @@ export class Services {
   }
   async connect(peer) {
     const {config,secret} = peer;
-    const client = new Client({name:'uamb-local', version:'0.8.1'});
+    const client = new Client({name:'uamb-local', version:'0.8.2'});
     peer.client = client;
     let transport;
     if (config.type === 'stdio') {

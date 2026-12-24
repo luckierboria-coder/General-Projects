@@ -1,7 +1,7 @@
 // Prefer scoped composer controls when present. All other hosts use generic
 // discovery. Profiles never grant permissions or bypass conversation checks.
 const siteProfiles = [
-  {hosts:['chatgpt.com','chat.openai.com'],editor:'#prompt-textarea',send:'button[data-testid="send-button"],button#composer-submit-button[aria-label*="Send" i],button#composer-submit-button[aria-label*="发送"]',reply:'[data-message-author-role="assistant"]'},
+  {hosts:['chatgpt.com','chat.openai.com'],turnRoles:true,editor:'#prompt-textarea',send:'button[data-testid="send-button"],button#composer-submit-button[aria-label*="Send" i],button#composer-submit-button[aria-label*="发送"]',reply:'[data-message-author-role="assistant"]'},
   {hosts:['claude.ai'],editor:'[contenteditable=true].ProseMirror',send:'button[aria-label="Send message"]',reply:'.font-claude-response'},
   {hosts:['gemini.google.com'],editor:'rich-textarea [contenteditable=true]',send:'button.send-button',reply:'model-response'},
   {hosts:['chat.deepseek.com'],editor:'textarea#chat-input',reply:'[data-role="assistant"]'},
@@ -12,6 +12,6 @@ const siteProfiles = [
 ];
 function siteProfile(href) {
   const host=new URL(href).hostname;
-  const {editor,send,reply}=siteProfiles.find(p=>p.hosts.includes(host)) || {};
-  return {editor,send,reply};
+  const {editor,send,reply,turnRoles}=siteProfiles.find(p=>p.hosts.includes(host)) || {};
+  return {editor,send,reply,turnRoles};
 }

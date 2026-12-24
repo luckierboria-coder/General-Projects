@@ -15,6 +15,12 @@ const stages = new Map(Object.entries({
   oversize:'回复过长', timeout:'等待有效回复超时', sequence:'任务消息顺序异常'
 }));
 const diagnostics = new Map(Object.entries({
+  notEditable:'编辑框不支持编辑',editorDisabled:'编辑框被禁用',editorReadonly:'编辑框为只读',
+  separator:'已忽略编辑器分隔图片',media:'编辑框含媒体元素',lockedChild:'编辑框含不可编辑子节点',
+  userAbsent:'未找到用户消息节点',userHidden:'用户消息节点不可见',userEditor:'用户节点属于编辑区',
+  assistantAbsent:'未找到助手消息节点',assistantHidden:'助手消息节点不可见',assistantEditor:'助手节点属于编辑区',
+  userOld:'用户消息未变化',userMismatch:'新增用户消息未匹配编号',
+  assistantOld:'助手消息未变化',assistantMismatch:'新增助手消息未匹配编号',
   inserted:'已插入草稿',insertFalse:'插入操作未返回成功',remount:'编辑框重建，重新定位',
   matched:'草稿核对一致',buttonReady:'发送按钮可用',clicked:'已点击，等待提交凭据',
   userPosted:'已确认本轮用户消息',assistantPosted:'已确认本轮助手回复',

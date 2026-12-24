@@ -35,7 +35,7 @@
     "build:gateway": "node scripts/build-gateway.mjs",
     "build:web": "npm run build:gateway && node scripts/build-web.mjs",
     "build:portable": "npm run build:web && node scripts/build-portable.mjs",
-    "test:web": "node tests/web-extension.mjs"
+    "test:web": "node tests/site-layouts.mjs && node tests/web-extension.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.18.2",
