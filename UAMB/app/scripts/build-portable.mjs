@@ -38,7 +38,7 @@ for(const name of ['tunnel-client','cloudflared']) await cp('vendor/'+name,resou
 await mkdir(app);
 for(const dir of ['src','web','bundled','assets']) await cp(dir,app+'/'+dir,{recursive:true});
 for(const f of await readdir('.')) if(f.endsWith('.mjs')||f==='LICENSE') await copyFile(f,app+'/'+f);
-await writeFile(app+'/package.json',JSON.stringify({name:'uamb-local',productName:'UAMB',version:'0.8.0',main:'src/main.js'}));
+await writeFile(app+'/package.json',JSON.stringify({name:'uamb-local',productName:'UAMB',version:'0.8.1',main:'src/main.js'}));
 const packages=execFileSync(process.execPath,[process.env.npm_execpath,'ls','--omit=dev','--all','--parseable'],{encoding:'utf8'});
 for(const folder of packages.trim().split(/\r?\n/)){
   const rel=relative(process.cwd(),folder);

@@ -153,3 +153,7 @@ agent/codex/uamb-029 · #40 fe3ebcf · [恢复原版主程序与扩展 AI 连接
 
 [PR #41](https://github.com/luckierboria-coder/General-Projects/pull/41) · 586d87b → bab105e → 8f5587a · [便携构建 / Portable CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51274989117) · [Windows 原版文件调用 / Windows upstream file calls](https://github.com/luckierboria-coder/General-Projects/actions/runs/51274637395/job/158387429358)。恢复原版总览和服务，新增三种客户端格式、八组候选网页规则，待验证在线账号。
 Restored upstream overview and services, added three client formats and eight candidate website profiles. Live accounts are unverified.
+
+## 2026-12-24 · UAMB-030 · 0.8.1
+
+agent/codex/uamb-030 · #41 e473a71 · [提交确认和接收分段日志 / Delivery confirmation and receipt traces](docs/devlogs/2026-12-24-UAMB-030.md)。真实网页未验收。Live acceptance pending.

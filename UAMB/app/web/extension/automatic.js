@@ -2,6 +2,9 @@
 async function pageStep(op, input) {
   // Chrome may discard exceptions thrown by injected scripts. Return only fixed codes.
   let stage = 'session';
+  const trace = [];
+  const note = key => { if (!trace.includes(key)) trace.push(key); };
+  const result = value => ({ok:true,value,trace});
   const fail = code => { stage = code; throw new Error(); };
   try {
     const visible = el => !el.closest('[inert],[aria-hidden=true]') &&
@@ -35,9 +38,35 @@ async function pageStep(op, input) {
     }
     const replies = () => controls(reply,preferred.reply,'[data-message-author-role="assistant"],[data-role="assistant"],[data-author="assistant"],[data-testid="assistant-message"],model-response,.assistant-message,.message.assistant');
     const generating = () => find('button[data-testid="stop-button"],button[aria-label*="停止生成"],button[aria-label="Stop generating"]').length > 0;
-    if (op === 'send') {
+    const users = () => find('[data-message-author-role="user"],[data-role="user"],[data-author="user"],[data-testid="user-message"]');
+    const fresh = (nodes,before) => nodes.some(e=>!e.isContentEditable &&
+      !e.closest('form,[role=textbox],[contenteditable=true]') &&
+      e.innerText !== before.get(e) && e.innerText.includes(input.turn));
+    function delivered() {
+      if (fresh(users(),state.users)) note('userPosted');
+      else if (fresh(replies(),state.replies)) note('assistantPosted');
+      else return false;
+      state.confirmed = true;
+      return true;
+    }
+    if (op === 'send' || op === 'confirm') {
       stage = 'editor';
       const locate = () => controls(editor,preferred.editor,'textarea,[contenteditable=true],[contenteditable=""],[contenteditable=plaintext-only]');
+      if (op === 'confirm') {
+        if (input.turn !== state.turn) fail('sequence');
+        if (state.confirmed || delivered()) return result('observed');
+        const boxes = locate();
+        if (boxes.length===1) {
+          const box=boxes[0];
+          const text=box instanceof HTMLTextAreaElement ? box.value : box.innerText;
+          note(text.trim() ? 'unsent' : 'cleared');
+        } else note(boxes.length ? 'ambiguous' : 'missing');
+        if (generating()) note('generating');
+        return result(null);
+      }
+      if (state.turn && state.turn === input.turn) fail('sequence');
+      state.turn = input.turn;
+      state.confirmed = false;
       const fields = locate();
       if (!fields.length) fail('missing');
       if (fields.length !== 1) fail('ambiguous');
@@ -63,17 +92,14 @@ async function pageStep(op, input) {
       // A site may submit synchronously from the input handler. Snapshot BEFORE
       // inserting so even a complete first reply can still be read on the next poll.
       stage = 'reply';
-      const users = () => find('[data-message-author-role="user"],[data-role="user"],[data-author="user"],[data-testid="user-message"]');
       const snapshot = nodes => new Map(nodes.map(e=>[e,e.innerText]));
-      const previousUsers = snapshot(users());
+      state.users = snapshot(users());
       state.replies = snapshot(replies());
       state.last = null;
-      const fresh = (nodes, before) => nodes.some(e=>!e.isContentEditable &&
-        !e.closest('form,[role=textbox],[contenteditable]') &&
-        e.innerText !== before.get(e) && e.innerText.includes(input.turn));
       if (generating()) fail('busy');
       stage = 'insert';
       const inserted = document.execCommand('insertText',false,input.text);
+      note(inserted ? 'inserted' : 'insertFalse');
       // Reacquire the unique editor every tick. Never insert twice, even when
       // the replacement is empty. Once submission is observed, only listen.
       let problem = 'mismatch', matched = false, stable = 0;
@@ -81,68 +107,90 @@ async function pageStep(op, input) {
         await new Promise(r=>setTimeout(r,100));
         check();
         stage = 'reply';
-        if (fresh(users(),previousUsers) || fresh(replies(),state.replies))
-          return {ok:true,value:'observed'};
-        if (generating()) return {ok:true,value:'uncertain'};
+        if (delivered()) return result('observed');
+        if (generating()) { note('generating'); return result('uncertain'); }
         stage = 'editor';
         const current = locate();
         if (current.length > 1) { stable = 0; problem = 'ambiguous'; continue; }
-        if (current[0] !== el) stable = 0;
+        if (current[0] !== el) note('remount');
         el = current[0];
-        if (!el?.isConnected || blocked()) { stable = 0; problem = 'detached'; continue; }
+        if (!el?.isConnected || blocked()) { note(el ? 'blocked' : 'missing'); stable = 0; problem = 'detached'; continue; }
         stage = 'mismatch';
         const actual = normalize(value());
         if (actual !== expected) {
           stable = 0;
           if (!actual) {
-            if (matched) return {ok:true,value:'uncertain'};
+            note('cleared');
+            if (matched) return result('uncertain');
             problem = inserted ? 'empty' : 'insert';
             continue;
           }
           if (!matched && n<5) { problem = 'mismatch'; continue; }
           fail('mismatch');
         }
+        note('matched');
         matched = true;
         // Allow the host to publish an outgoing message before clicking.
         if (++stable < 2) { problem = 'detached'; continue; }
         stage = 'button';
         const form = el.closest('form');
-        const targets = controls(send,preferred.send,'button[data-testid="send-button"],button[aria-label*="发送"],button[aria-label^="Send"],button[title="发送"],form button[type="submit"],button.send-button')
+        const specific = !send && preferred.send ? find(preferred.send) : [];
+        const targets = specific.length ? specific : controls(send,null,'button[data-testid="send-button"],button[aria-label*="发送"],button[aria-label^="Send"],button[title="发送"],form button[type="submit"],button.send-button')
           .filter(b=>send || !form || form.contains(b));
-        if (targets.length !== 1) { problem = targets.length ? 'multiple' : 'absent'; continue; }
+        if (targets.length !== 1) { problem = targets.length ? 'multiple' : 'absent'; note(problem); continue; }
         const button = targets[0];
         if (button.matches('[data-testid="stop-button"],[aria-label*="Stop" i],[aria-label*="停止"],[title*="停止"]')) fail('busy');
-        if (button.matches(':disabled,[aria-disabled=true]')) { problem = 'disabled'; continue; }
+        if (button.matches(':disabled,[aria-disabled=true]')) { problem = 'disabled'; note(problem); continue; }
         check();
         stage = 'click';
+        note('buttonReady');
         button.click();
-        return {ok:true,value:true};
+        note('clicked');
+        // A click is only an attempt. Do not click again if acknowledgement is late.
+        return result(delivered() ? 'observed' : 'uncertain');
       }
-      if (problem === 'empty' || problem === 'detached') return {ok:true,value:'uncertain'};
+      if (problem === 'empty' || problem === 'detached') return result('uncertain');
       fail(problem);
     }
     stage = 'reply';
-    function read() {
-      const candidates = replies().filter(e=>!e.isContentEditable && !e.closest('form,[role=textbox],[aria-busy=true]') &&
-        state.replies.get(e)!==e.innerText && e.innerText.includes(input.turn));
-      if (candidates.length>1) fail('ambiguousReply');
-      const last = candidates[0];
-      if (!last || last !== replies().at(-1) || generating()) {
-        state.last = null;
-        return null;
-      }
-      const blocks = [...last.querySelectorAll('pre code,pre:not(:has(code))')].filter(visible);
-      if (blocks.length>1) fail('blocks');
-      const raw = (blocks[0] || last).innerText.trim().replace(/^`{3}(?:json)?\s*([\s\S]*?)\s*`{3}$/i,'$1');
-      if (raw.length>20000) fail('oversize');
-      if (state.last !== raw) { state.last = raw; return null; }
-      try {
-        const parsed = JSON.parse(raw);
-        return parsed?.uamb === input.turn ? parsed : null;
-      } catch { return null; }
+    if (op !== 'read' || input.turn !== state.turn || !state.confirmed) fail('sequence');
+    const wait = key => { state.last=null; note(key); return result(null); };
+    const messages = replies().filter(e=>!e.isContentEditable && !e.closest('form,[role=textbox]'));
+    if (!messages.length) return wait('noAssistant');
+    const changed = messages.filter(e=>state.replies.get(e)!==e.innerText);
+    if (!changed.length) return wait('noNew');
+    note('assistantFound');
+    const candidates = changed.filter(e=>e.innerText.includes(input.turn));
+    if (!candidates.length) return wait('wrongTurn');
+    if (candidates.length>1) fail('ambiguousReply');
+    note('turnFound');
+    const last = candidates[0];
+    const later = messages.slice(messages.indexOf(last)+1);
+    if (later.some(e=>e.innerText.trim())) return wait('notLatest');
+    if (generating() || last.closest('[aria-busy=true]')) return wait('generating');
+    // Ignore copy controls, language headers and nested syntax-highlighting spans.
+    const blocks = [...last.querySelectorAll('pre,.cm-content')].filter(visible)
+      .filter(e=>!e.parentElement.closest('pre,.cm-content'));
+    if (blocks.length>1) fail('blocks');
+    const block = blocks[0];
+    const node = block?.querySelector('.cm-content') || block?.querySelector('code') || block || last;
+    note(block ? 'code' : 'plain');
+    const lines = [...node.querySelectorAll('.cm-line')].filter(visible);
+    let raw = lines.length ? lines.map(e=>e.innerText).join('\n') : node.innerText;
+    if (node===block && !lines.length) {
+      const copy=node.cloneNode(true);
+      copy.querySelectorAll('button,[role=button],svg,[aria-hidden=true]').forEach(e=>e.remove());
+      raw=copy.textContent;
     }
-    return {ok:true,value:read()};
-  } catch { return {ok:false,stage}; }
+    raw=raw.trim().replace(/^`{3}(?:json)?\s*([\s\S]*?)\s*`{3}$/i,'$1').replace(/^json\s*(?=\{)/i,'');
+    if (raw.length>20000) fail('oversize');
+    if (state.last !== raw) { state.last = raw; note('settling'); return result(null); }
+    let parsed;
+    try { parsed=JSON.parse(raw); } catch { note('invalidJson'); return result(null); }
+    if (parsed?.uamb !== input.turn) return wait('wrongTurn');
+    note('parsed');
+    return result(parsed);
+  } catch { return {ok:false,stage,trace}; }
 }
 
 let running;
@@ -152,7 +200,8 @@ async function startAuto() {
   if (!tab || running) return;
   const port = chrome.runtime.connectNative('org.uamb.web');
   const tabId = tab.id;
-  let preferred;
+  let preferred, currentTurn;
+  const reported = new Set();
   const run = crypto.randomUUID(), seen = new Set();
   let documentId, stopped = false, pending = false, failed = false, phase = 'init';
   function report(stage) {
@@ -172,6 +221,13 @@ async function startAuto() {
       target:documentId ? {tabId,documentIds:[documentId]} : {tabId}, func:pageStep,args:[op,{...input,run}]
     }).catch(()=>{ throw Error('inject'); });
     if (!frame || frame.error || !frame.result) throw Error('frame');
+    if (!stopped && !failed && currentTurn && frame.result.trace?.length) {
+      const codes=frame.result.trace.filter(code=>!reported.has(code));
+      if (codes.length) {
+        codes.forEach(code=>reported.add(code));
+        port.postMessage({action:'trace',turn:currentTurn,codes});
+      }
+    }
     if (!frame.result.ok) throw Error(frame.result.stage);
     documentId = frame.documentId;
     return frame.result.value;
@@ -196,17 +252,25 @@ async function startAuto() {
     if (pending || typeof message.turn !== 'string' || seen.size && message.selectors) return report('sequence');
     seen.add(message.turn);
     pending = true;
+    currentTurn = message.turn;
+    reported.clear();
     try {
       const delivery = await step('send',{...message,preferred});
       if (stopped || failed) return;
-      phase = 'read';
-      for (let n=0; n<240 && !stopped && !failed; n++) {
+      let confirmed = delivery === 'observed';
+      for (let n=0; !confirmed && n<240 && !stopped && !failed; n++) {
         await new Promise(resolve=>setTimeout(resolve,750));
+        if (stopped || failed) return;
+        confirmed = (await step('confirm',{turn:message.turn})) === 'observed';
+      }
+      if (!confirmed) return report('unconfirmed');
+      for (let n=0; n<240 && !stopped && !failed; n++) {
+        if (n) await new Promise(resolve=>setTimeout(resolve,750));
         if (stopped || failed) return;
         const request = await step('read',{turn:message.turn});
         if (request && !stopped && !failed) { pending = false; port.postMessage(request); return; }
       }
-      report(delivery === 'uncertain' ? 'unconfirmed' : 'timeout');
+      report('timeout');
     } catch (error) { report(error.message); }
   });
   try {
