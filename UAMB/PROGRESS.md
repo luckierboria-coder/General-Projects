@@ -157,3 +157,6 @@ Restored upstream overview and services, added three client formats and eight ca
 ## 2026-12-24 · UAMB-030 · 0.8.1
 
 agent/codex/uamb-030 · #41 e473a71 · [提交确认和接收分段日志 / Delivery confirmation and receipt traces](docs/devlogs/2026-12-24-UAMB-030.md)。真实网页未验收。Live acceptance pending.
+
+[PR #42](https://github.com/luckierboria-coder/General-Projects/pull/42) · 90f0130 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51497594576) · [Windows x64](https://github.com/luckierboria-coder/General-Projects/actions/runs/51497594576/artifacts/17731588383) · [网页扩展 / Extension](https://github.com/luckierboria-coder/General-Projects/actions/runs/51497594576/artifacts/17733040041)。Chrome 模拟页面与本机两次调用通过，Windows 便携版自检通过。真实站点 HTTP 403。
+Chrome fixture passed with two local tool calls. Windows portable self-check passed. HTTP 403 blocked live validation.
