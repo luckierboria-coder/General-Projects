@@ -14,6 +14,24 @@ const stages = new Map(Object.entries({
   reply:'回复选择器或读取失败', ambiguousReply:'回复不唯一', blocks:'回复包含多个代码块',
   oversize:'回复过长', timeout:'等待有效回复超时', sequence:'任务消息顺序异常'
 }));
+const diagnostics = new Map(Object.entries({
+  notEditable:'编辑框不支持编辑',editorDisabled:'编辑框被禁用',editorReadonly:'编辑框为只读',
+  separator:'已忽略编辑器分隔图片',media:'编辑框含媒体元素',lockedChild:'编辑框含不可编辑子节点',
+  userAbsent:'未找到用户消息节点',userHidden:'用户消息节点不可见',userEditor:'用户节点属于编辑区',
+  assistantAbsent:'未找到助手消息节点',assistantHidden:'助手消息节点不可见',assistantEditor:'助手节点属于编辑区',
+  userOld:'用户消息未变化',userMismatch:'新增用户消息未匹配编号',
+  assistantOld:'助手消息未变化',assistantMismatch:'新增助手消息未匹配编号',
+  inserted:'已插入草稿',insertFalse:'插入操作未返回成功',remount:'编辑框重建，重新定位',
+  matched:'草稿核对一致',buttonReady:'发送按钮可用',clicked:'已点击，等待提交凭据',
+  userPosted:'已确认本轮用户消息',assistantPosted:'已确认本轮助手回复',
+  unsent:'输入框仍有草稿，尚未确认提交，不会重发',cleared:'输入框已空，尚未确认提交',
+  generating:'页面仍显示生成中',noAssistant:'未定位到助手消息',noNew:'未发现新增助手消息',
+  assistantFound:'发现新增助手消息',turnFound:'匹配本轮编号',wrongTurn:'尚未匹配本轮编号',
+  notLatest:'存在更新的助手消息',code:'已提取代码块',plain:'已提取消息正文',
+  settling:'等待回复稳定',invalidJson:'JSON 解析失败',parsed:'JSON 解析成功',
+  disabled:'发送按钮禁用',multiple:'发送按钮不唯一',absent:'未找到发送按钮',
+  missing:'暂未找到编辑框',ambiguous:'多个编辑框',blocked:'编辑框暂不可写'
+}));
 function frame(data) {
   const body = Buffer.from(JSON.stringify(data));
   if (body.length > 56000) throw Error('消息过长');
@@ -48,16 +66,23 @@ export async function arm(plan, grants, log) {
     let data = Buffer.alloc(0), started = false;
     client.on('error',()=>finish('通道异常'));
     client.on('close',()=>finish('网页连接中断'));
-    client.on('data', async chunk => {
+    // Native Messaging frames can be split or coalesced on the local socket.
+    // Consume diagnostics synchronously, preserving the single in-flight tool rule.
+    client.on('data', chunk => {
+      data = Buffer.concat([data,chunk]);
+      while (!ended && data.length>=4) {
+        const size=data.readUInt32LE();
+        if (!size || size>24000) return finish('请求长度异常');
+        if (data.length<size+4) return;
+        const body=data.subarray(4,size+4);
+        data=data.subarray(size+4);
+        void handle(body);
+      }
+    });
+    async function handle(body) {
       try {
         if (busy || ended) throw Error('并发请求');
-        data = Buffer.concat([data,chunk]);
-        if (data.length<4) return;
-        const size = data.readUInt32LE();
-        if (size>24000 || data.length>size+4) throw Error('请求长度异常');
-        if (data.length<size+4) return;
-        const msg = JSON.parse(data.subarray(4));
-        data = Buffer.alloc(0);
+        const msg = JSON.parse(body);
         if (!started) {
           if (msg.action !== 'automate' || msg.href !== plan.href) throw Error('网页地址不符');
           started = true;
@@ -71,13 +96,20 @@ export async function arm(plan, grants, log) {
           log('已连接，发送任务与清单');
           return;
         }
+        if (msg.action==='trace' && !msg.uamb) {
+          if (msg.turn!==turn || !Array.isArray(msg.codes) || msg.codes.length>32) return finish('诊断消息无效');
+          const events=msg.codes.map(k=>diagnostics.get(k)).filter(Boolean);
+          if (events.length) log('第 '+(count+1)+' 轮 · '+events.join(' · '));
+          return;
+        }
         if (msg.error) {
-          const phase = msg.phase === 'read' ? '轮询回复' : count ? '发送工具结果' : '发送任务与清单';
+          const phase = msg.phase === 'read' ? '轮询回复' : msg.phase === 'confirm' ? '确认提交' : count ? '发送工具结果' : '发送任务与清单';
           const detail = stages.get(msg.stage) || '页面未就绪、会话变化或发送失败';
           return finish('第 '+(count+1)+' 轮 · '+phase+' · '+detail);
         }
         if (msg.action === 'automate') return finish('重复启动，已停止');
         if (msg.uamb !== turn) throw Error('轮次不匹配');
+        log('第 '+(count+1)+' 轮 · 本机已收到匹配消息');
         if (msg.done === true && !msg.tool && typeof msg.answer === 'string') return finish('已完成',msg.answer.slice(0,12000));
         const grant = grants.get(msg.tool);
         if (!grant || !msg.arguments || typeof msg.arguments !== 'object' || Array.isArray(msg.arguments) ||
@@ -98,7 +130,7 @@ export async function arm(plan, grants, log) {
         finish(['网页地址不符','轮次不匹配','达到调用上限','结果过长','未授权或请求格式错误',
           '并发请求','服务已变化或参数无效'].includes(error.message) ? error.message : '调用未完成，请核查执行结果');
       }
-    });
+    }
   });
   const timer = setTimeout(()=>finish('任务超时'), 15*60*1000);
   function finish(reason = '已取消',answer) {

@@ -189,7 +189,7 @@ test('duplicate deliveries never restart the task or resend a turn', async()=>{
     tabs:{query:async()=>[{id:1}],onRemoved:noop,onUpdated:noop,onActivated:noop},
     scripting:{async executeScript({args:[op,input]}) {
       ops.push(op);
-      return [{documentId:'doc',result:{ok:true,value:op==='read'?{uamb:input.turn}:true}}];
+      return [{documentId:'doc',result:{ok:true,value:op==='read'?{uamb:input.turn}:op==='confirm'?'observed':true}}];
     }}};
   const start=runInNewContext(automatic+'\nstartAuto',{siteProfile:()=>({}),chrome,crypto,setTimeout:queueMicrotask});
   await start();
@@ -197,7 +197,7 @@ test('duplicate deliveries never restart the task or resend a turn', async()=>{
   await Promise.all([receive(first),receive(first)]);
   await receive({turn:'b'});
   await receive(first);
-  assert.deepEqual(ops,['init','send','read','send','read']);
+  assert.deepEqual(ops,['init','send','confirm','read','send','confirm','read']);
   assert.deepEqual(sent.map(m=>m.action||m.uamb),['automate','a','b']);
 });
 
@@ -262,7 +262,7 @@ test('remounted composers: recheck context, refuse modified drafts and never rei
     assert.equal(writes,1);
     assert.equal(clicks,['restored','stale'].includes(mode)?1:0,mode);
     assert.equal(res.stage||res.value,({changed:'mismatch',empty:'uncertain',absent:'uncertain',
-      disabled:'uncertain',account:'identity',hidden:'hidden',outgoing:'observed',restored:true,stale:true})[mode],mode);
+      disabled:'uncertain',account:'identity',hidden:'hidden',outgoing:'observed',restored:'uncertain',stale:'uncertain'})[mode],mode);
   }
 });
 
@@ -312,4 +312,64 @@ test('native config formats and exact site profiles preserve generic fallback',a
   for(const site of ['chatgpt.com','claude.ai','gemini.google.com','chat.deepseek.com','www.doubao.com','chat.qwen.ai','www.kimi.com','grok.com'])
     assert(match('https://'+site+'/c/1').editor);
   assert.equal(match('https://chatgpt.com.example.org/').editor,undefined);
+});
+
+test('ignored click stays unconfirmed until manual submit; no reinsertion or second click',async()=>{
+  const node={closest:()=>null,checkVisibility:()=>true,getBoundingClientRect:()=>({width:1,height:1}),
+    querySelector:()=>null,querySelectorAll:()=>[],matches:()=>false,isConnected:true};
+  class HTMLTextAreaElement {}
+  let clicks=0,writes=0;
+  const field=Object.assign(new HTMLTextAreaElement(),node,{value:'',focus(){}});
+  const button={...node,click(){clicks++;}};
+  const assistant=[];
+  const document={visibilityState:'visible',activeElement:field,querySelector:()=>null,
+    querySelectorAll:s=>s==='editor'?[field]:s==='send'?[button]:s==='assistant'?assistant:[],
+    execCommand(){field.value='private task 123';writes++;return true;}};
+  const step=runInNewContext(automatic.split('let running;')[0]+'\npageStep',
+    {document,location:{href:'https://example.org'},HTMLTextAreaElement,setTimeout:queueMicrotask});
+  const msg={run:1,turn:'123'};
+  await step('init',msg);
+  const send=await step('send',{...msg,text:'private task 123',selectors:{editor:'editor',send:'send',reply:'assistant'}});
+  assert.equal(send.value,'uncertain');
+  assert(send.trace.includes('clicked'));
+  for(let i=0;i<4;i++)assert((await step('confirm',msg)).trace.includes('unsent'));
+  assert.equal((await step('read',msg)).stage,'sequence');
+  assert.equal((await step('send',msg)).stage,'sequence');
+  field.value='';
+  assert((await step('confirm',msg)).trace.includes('cleared'));
+  assistant.push({...node,innerText:'{"uamb":"123",'});
+  assert.equal((await step('confirm',msg)).value,'observed');
+  await step('read',msg);
+  assert((await step('read',msg)).trace.includes('invalidJson'));
+  assistant[0].innerText=JSON.stringify({uamb:'123',tool:'workspace/list',arguments:{path:'.'}});
+  await step('read',msg);
+  assert.equal((await step('read',msg)).value.tool,'workspace/list');
+  assert.equal(clicks,1); assert.equal(writes,1);
+});
+
+test('split and coalesced native frames preserve trace ordering and redact page data',async t=>{
+  const dir=tmp(t);
+  const key=process.platform==='win32'?'USERPROFILE':'HOME';
+  const old=process.env[key];process.env[key]=dir;
+  t.after(()=>{process.env[key]=old;});
+  const grants=new Map([['demo/list',{schema:{type:'object'}}]]);
+  const href='https://example.org/';
+  const logs=[];
+  const task=await arm(taskPlan({href,limit:1,prompt:'test'},grants),grants,m=>logs.push(m));
+  t.after(()=>task.stop());
+  const socket=connect(address(readFileSync(ticket(),'utf8')));
+  t.after(()=>socket.destroy());
+  function frame(msg){
+    const body=Buffer.from(JSON.stringify(msg)),header=Buffer.alloc(4);
+    header.writeUInt32LE(body.length);return Buffer.concat([header,body]);
+  }
+  socket.write(frame({action:'automate',href}));
+  const {turn}=JSON.parse((await once(socket,'data'))[0].subarray(4));
+  const frames=Buffer.concat([frame({action:'trace',turn,codes:['unsent','secret']}),
+    frame({action:'trace',turn,codes:['parsed']}),frame({uamb:turn,done:true,answer:'secret'})]);
+  socket.write(frames.subarray(0,3));
+  socket.write(frames.subarray(3));
+  await once(socket,'data');
+  assert.match(logs.join(' '),/仍有草稿.*解析成功.*本机已收到.*已完成/);
+  assert(!logs.join('').includes('secret') && !logs.join('').includes(turn));
 });

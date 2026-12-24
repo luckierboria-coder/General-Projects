@@ -392,6 +392,73 @@ try {
     assert(!sent[0].includes('private'));
     assert.equal(JSON.parse(JSON.parse(sent[2]).result).text,'轮次2');
     console.log('AUTO browser + native + stdio two calls and completion OK');
+    // Real Chrome + extension + native transport; the conversation alone is synthetic.
+    const folder=join(temp,'workspace030');
+    mkdirSync(folder);
+    const phrase='晴空 '+crypto.randomUUID().slice(0,8);
+    writeFileSync(join(folder,'hello.txt'),phrase);
+    const {manager}=await import('../src/automation.mjs');
+    const desktop=manager({runtime:process.execPath,base:resolve('src'),storage:temp,
+      notify:()=>{},choose:async()=>folder,confirm:async()=>true,stopGateway:async()=>{}});
+    try {
+      await desktop.dispatch('workspace');
+      await open('localhost','/a',diagnostic);
+      await page.bringToFront();
+      await page.evaluate(()=>{
+        document.body.innerHTML='<form><textarea id="prompt-textarea"></textarea><button type="button" data-testid="send-button">发送</button></form>';
+        window.clicks=0;
+        const box=document.querySelector('textarea');
+        document.querySelector('button').onclick=()=>{
+          const text=box.value;
+          const i=++window.clicks;
+          // The first acknowledgement arrives after the first confirmation probe.
+          setTimeout(()=>{
+            box.value='';
+            const user=document.createElement('article');
+            user.dataset.messageAuthorRole='user';
+            user.textContent=text;
+            document.body.append(user);
+            const result=i>1?JSON.parse(text):null;
+            const uamb=result?result.next:text.match(/本轮编号 ([a-f0-9]{32})/)[1];
+            if(i===2 && !result.result.includes('hello.txt')) throw Error('list failed');
+            const request=i===1?{uamb,tool:'workspace/list',arguments:{path:'.'}}:
+              i===2?{uamb,tool:'workspace/read',arguments:{path:'hello.txt'}}:
+              {uamb,done:true,answer:result.result};
+            const reply=document.createElement('article');
+            reply.dataset.messageAuthorRole='assistant';
+            reply.innerHTML='<pre><button>Copy</button><div class="cm-content"></div></pre>';
+            for (const line of JSON.stringify(request,null,2).split('\n')) {
+              const div=document.createElement('div');
+              div.className='cm-line';div.textContent=line;
+              reply.querySelector('.cm-content').append(div);
+            }
+            document.body.append(reply);
+            const tail=document.createElement('article');
+            tail.dataset.messageAuthorRole='assistant';
+            tail.innerHTML='<br>';
+            document.body.append(tail);
+          },i===1?1100:50);
+        };
+      });
+      await desktop.dispatch('arm',{href:page.url(),limit:2,tools:['workspace/list','workspace/read'],
+        prompt:'先列出根目录，再读取 hello.txt，最后准确返回文件中的短语'});
+      await click('#automatic');
+      let state;
+      for(let i=0;i<80;i++){
+        await new Promise(resolve=>setTimeout(resolve,400));
+        state=await desktop.dispatch('state');
+        if(!state.active)break;
+      }
+      const events=state.logs.map(e=>e.message);
+      console.log('CHROME FIXTURE',events);
+      assert(events.some(m=>m.includes('输入框仍有草稿')));
+      assert.equal(events.filter(m=>m.includes('本机已收到匹配消息')).length,3);
+      assert.deepEqual(events.filter(m=>m.startsWith('执行 ')),['执行 1 · workspace/list','执行 2 · workspace/read']);
+      assert.equal(await page.evaluate(()=>window.clicks),3);
+      assert.equal(state.answer,phrase);
+      assert(!events.join('').includes(phrase));
+      console.log('CHROME FIXTURE desktop answer matches random hello.txt phrase');
+    } finally { await desktop.stop(); }
   } finally {
     await services.close();
     process.env.HOME = previous;

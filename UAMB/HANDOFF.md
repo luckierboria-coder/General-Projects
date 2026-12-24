@@ -112,3 +112,13 @@ Review acceptance, security and log before changes. Use the portable build for a
 
 [PR #41](https://github.com/luckierboria-coder/General-Projects/pull/41) · 8f5587a · [路线与证据 / Review](docs/devlogs/2026-12-23-UAMB-029.md)。保留 main.js、原版服务及控制台，平台差异放在接入层。真实隧道、原生客户端和聊天网页分别验收。不要恢复独立的 portable.js 界面。
 Preserve main.js, upstream services and dashboard. Adapt client connections only. Verify real tunnels, native clients and live websites separately. Do not reintroduce the alternate portable renderer.
+
+## UAMB-030 · 0.8.1
+
+[PR #42](https://github.com/luckierboria-coder/General-Projects/pull/42) · 90f0130 · [证据 / Evidence](docs/devlogs/2026-12-24-UAMB-030.md)。在线验收仍待完成。固定 ChatGPT 对话，保持前台，仅授权 workspace/list 和 workspace/read，上限 2。按一次 Alt+Shift+U，核对三次提交、两次执行与最终短语。仅保留脱敏阶段日志。
+Live acceptance pending. Use a stable foreground ChatGPT conversation and a single shortcut with only list/read granted. Check three submissions, two calls and the final phrase. Retain redacted stages only.
+
+## UAMB-031 · 0.8.2
+
+[PR #42](https://github.com/luckierboria-coder/General-Projects/pull/42) · 20ee071 · [回归 / Regression](docs/devlogs/2026-12-24-UAMB-031.md)。下一步在真实 ChatGPT 查看编辑框阻断原因及两类消息定位结果，保持原授权和一次启动。不得根据模拟测试宣布在线验收通过。
+Next verify editor blockers and both role traces in live ChatGPT with the original grants and a single start. Synthetic results cannot establish live acceptance.

@@ -153,3 +153,16 @@ agent/codex/uamb-029 · #40 fe3ebcf · [恢复原版主程序与扩展 AI 连接
 
 [PR #41](https://github.com/luckierboria-coder/General-Projects/pull/41) · 586d87b → bab105e → 8f5587a · [便携构建 / Portable CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51274989117) · [Windows 原版文件调用 / Windows upstream file calls](https://github.com/luckierboria-coder/General-Projects/actions/runs/51274637395/job/158387429358)。恢复原版总览和服务，新增三种客户端格式、八组候选网页规则，待验证在线账号。
 Restored upstream overview and services, added three client formats and eight candidate website profiles. Live accounts are unverified.
+
+## 2026-12-24 · UAMB-030 · 0.8.1
+
+agent/codex/uamb-030 · #41 e473a71 · [提交确认和接收分段日志 / Delivery confirmation and receipt traces](docs/devlogs/2026-12-24-UAMB-030.md)。真实网页未验收。Live acceptance pending.
+
+[PR #42](https://github.com/luckierboria-coder/General-Projects/pull/42) · 90f0130 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51497594576) · [Windows x64](https://github.com/luckierboria-coder/General-Projects/actions/runs/51497594576/artifacts/17731588383) · [网页扩展 / Extension](https://github.com/luckierboria-coder/General-Projects/actions/runs/51497594576/artifacts/17733040041)。Chrome 模拟页面与本机两次调用通过，Windows 便携版自检通过。真实站点 HTTP 403。
+Chrome fixture passed with two local tool calls. Windows portable self-check passed. HTTP 403 blocked live validation.
+
+## 2026-12-24 · UAMB-031 · 0.8.2
+
+[PR #42](https://github.com/luckierboria-coder/General-Projects/pull/42) · [提交确认回归 / Submission regression](docs/devlogs/2026-12-24-UAMB-031.md)。线上未验收。Live verification pending.
+
+20ee071 · [CI](https://github.com/luckierboria-coder/General-Projects/actions/runs/51502484813) · [Windows x64](https://github.com/luckierboria-coder/General-Projects/actions/runs/51502484813/artifacts/17734286181) · [扩展 / Extension](https://github.com/luckierboria-coder/General-Projects/actions/runs/51502484813/artifacts/17733398586)。八项通过，在线任务跳过。Eight jobs passed, public web skipped.

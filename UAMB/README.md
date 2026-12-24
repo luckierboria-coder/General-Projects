@@ -1,5 +1,5 @@
 # UAMB · Universal Agent MCP Bridge
-**0.8.0 · [原版控制台与 AI 接入 / Upstream console and AI connections](app/PORTABLE.md)** · [中文使用说明](app/中文使用说明.md)
+**0.8.2 · [原版控制台与 AI 接入 / Upstream console and AI connections](app/PORTABLE.md)** · [中文使用说明](app/中文使用说明.md)
 
 
 0.8 恢复源项目主程序。ChatGPT 可用原版 OpenAI Secure MCP Tunnel，本机客户端可复用 Local 与 Chrome stdio，网页扩展在无原生接入时使用。真实站点兼容性仍需逐一验证。
