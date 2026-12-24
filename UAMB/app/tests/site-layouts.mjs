@@ -2,7 +2,7 @@
 import {puppeteer} from '../node_modules/chrome-devtools-mcp/build/src/third_party/index.js';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const b=await puppeteer.launch({executablePath:process.env.CHROME_PATH || '/usr/bin/chromium',pipe:true,headless:true});
+const b=await puppeteer.launch({executablePath:process.env.CHROME_PATH || '/usr/bin/chromium',pipe:true,headless:true,args:process.env.GITHUB_ACTIONS==='true'?['--no-sandbox']:[]});
 try{
 for(const [host,field,send,reply] of [
  ['chatgpt.com','<div contenteditable="true" id="prompt-textarea"></div>','data-testid="send-button"','<article data-message-author-role="assistant"></article>'],
